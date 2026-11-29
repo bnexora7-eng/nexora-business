@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="alpinoss-icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="alpinoss-icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#07111f">
 <meta name="description" content="ALPINOSS is an independent multi-sector business initiative developing technology, digital products, online services and commercial ventures.">
 <meta property="og:type" content="website">
@@ -78,4 +82,13 @@ body{background:radial-gradient(ellipse at 15% 4%,#0b3451 0,transparent 38%),rad
 <div class="card"><div class="eyebrow">Start a project enquiry</div><h3>Tell us what you need</h3><p class="sub">Choose the type of work and describe the result you want in the project enquiry form. It is non-binding and does not take payment or create an automatic order.</p><a class="btn" href="order.html">Open project enquiry form</a><p class="fine" style="margin-top:14px">The form prepares an email in your email application. Review it and press Send to submit your enquiry. No payment is requested at this stage.</p></div></div></section>
 </main>
 <section class="wrap footer-nav" aria-label="ALPINOSS navigation"><a class="footer-brand" href="./">ALPINOSS<small>GLOBAL PLATFORM · MANY POSSIBILITIES.</small></a><nav class="footer-links"><a href="company/">Company</a><a href="app/">Platform</a><a href="payment-integrity-demo/demo.html">Technology</a><a href="#services">Marketplace</a><a href="#enquiry">Community</a><a href="account/">Account</a><a href="privacy/">Privacy</a></nav></section><footer class="wrap footer"><span>© 2026 ALPINOSS</span><span><a href="privacy/">Privacy notice</a> · <a href="mailto:alpinoosalpinoos@gmail.com">Contact</a></span></footer>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("ALPINOSS service worker registration failed:", error);
+    });
+  });
+}
+</script>
 </body></html>
