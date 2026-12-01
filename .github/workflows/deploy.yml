@@ -82,14 +82,16 @@ jobs:
           done
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
-          grep -q 'assets/alpinoss-hero.svg' /tmp/alpinoss-site.html
+          grep -q 'class="brand-emblem"' /tmp/alpinoss-site.html
+          grep -q 'portalBlue' /tmp/alpinoss-site.html
+          for section in technology marketplace community about; do
+            grep -q "id="$section"" /tmp/alpinoss-site.html
+            grep -q "href="#$section"" /tmp/alpinoss-site.html
+          done
           grep -q '../assets/alpinoss-official.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-site.html
-          curl --fail --silent --show-error --location "$URL/assets/alpinoss-hero.svg" -o /tmp/alpinoss-hero.svg
-          test -s /tmp/alpinoss-hero.svg
-          grep -q '<svg' /tmp/alpinoss-hero.svg
-          echo "PASS: ALPINOSS hero artwork and all four workspace menu sections are present."
+          echo "PASS: ALPINOSS inline portal artwork and all four homepage menu destinations are present."
           curl --fail --silent --show-error --location "$URL/order.html" -o /tmp/alpinoss-order.html
           grep -q "Project enquiry" /tmp/alpinoss-order.html
           grep -q "Prepare email enquiry" /tmp/alpinoss-order.html
