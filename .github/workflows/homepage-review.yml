@@ -1,0 +1,61 @@
+name: ALPINOSS homepage review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "assets/**"
+      - ".github/workflows/homepage-review.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  homepage-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Validate homepage structure and local destinations
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import sys
+
+          root = Path(".")
+          page = root / "index.html"
+          source = page.read_text(encoding="utf-8")
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links, self.images, self.ids = [], [], set()
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if a.get("id"): self.ids.add(a["id"])
+                  if tag == "a" and a.get("href"): self.links.append(a["href"])
+                  if tag in ("img", "script") and a.get("src"): self.images.append(a["src"])
+                  if tag == "link" and a.get("href"): self.images.append(a["href"])
+          parser = Check()
+          parser.feed(source)
+          errors = []
+          for value in parser.links + parser.images:
+              parsed = urlparse(value)
+              if parsed.scheme or value.startswith(("#", "//")): continue
+              path = value.split("#", 1)[0].split("?", 1)[0]
+              if not path: continue
+              target = (root / path.lstrip("./"))
+              if target.is_dir(): target = target / "index.html"
+              if not target.exists(): errors.append(f"Missing local target: {value}")
+          for section in ("about", "areas", "getting-started", "services", "contact"):
+              if section not in parser.ids: errors.append(f"Missing section id: {section}")
+          for phrase in ("ALPINOSS", "NEXT LEVEL", "Technology", "Marketplace", "Community", "Useful ideas. Clear ways to get started"):
+              if phrase not in source: errors.append(f"Missing required content: {phrase}")
+          if 'name="viewport"' not in source: errors.append("Missing responsive viewport meta tag")
+          if "prefers-reduced-motion" not in source: errors.append("Missing reduced-motion support")
+          if "assets/alpinoss-hero.svg" not in source: errors.append("New ALPINOSS hero emblem reference missing")
+          if errors:
+              print("\n".join(errors)); sys.exit(1)
+          print(f"PASS: homepage parsed; {len(parser.links)} links and {len(parser.images)} local assets checked.")
+          PY

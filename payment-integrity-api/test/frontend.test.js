@@ -24,9 +24,14 @@ test("member workspace page has valid JavaScript and all required product sectio
     assert.ok(html.includes(endpoint), "missing API integration: " + endpoint);
   }
   assert.doesNotMatch(html, /id="ai-form"/, "disabled AI generation must not be presented as an active form");
-  assert.match(html, /AI generation is not active/, "workspace must explain why live AI generation is unavailable");
+  assert.match(html, /Live AI planning is switched off/, "workspace must explain why live AI generation is unavailable");
   assert.match(html, /Authorization:\s*"Bearer "\s*\+\s*token/);
   assert.doesNotMatch(script, /\.innerHTML\s*=/, "untrusted API content must not be inserted as HTML");
+  assert.match(html, /<section id="gate" class="panel hidden">/, "sign-in gate must start hidden");
+  assert.match(html, /<div id="workspace-app" class="hidden">/, "private workspace must start hidden");
+  assert.match(html, /<button id="signout" type="button" hidden>/, "sign-out must start hidden");
+  assert.match(script, /if\(!token\)\{showGate/, "missing session must reveal the sign-in gate");
+  assert.match(script, /gate\.classList\.add\("hidden"\);app\.classList\.remove\("hidden"\);\$\("signout"\)\.hidden=false;/, "workspace must appear only after session verification");
 });
 
 test("account dashboard links to the member workspace", async () => {
@@ -47,22 +52,20 @@ test("project enquiry form prepares a local email without a third-party form pro
   assert.doesNotMatch(html, /formsubmit\\.co|formsubmit|form-processing provider/i, "enquiry must not claim to use a third-party processor");
 });
 
-test("central ALPINOSS pricing page exposes indicative prices and individually agreed terms", async () => {
+test("central ALPINOSS pricing page explains individually agreed project pricing", async () => {
   const homePath = new URL("../../index.html", import.meta.url);
   const pricingPath = new URL("../../pricing/index.html", import.meta.url);
   const home = await readFile(homePath, "utf8");
   const pricing = await readFile(pricingPath, "utf8");
   assert.match(home, /href="pricing\//);
-  for (const price of ["€149", "€295", "€495", "From €950", "€950–€2,500", "€5,000–€15,000+"]) {
-    assert.ok(pricing.includes(price), "missing published price: " + price);
-  }
-  assert.match(pricing, /prices above are indicative starting points/i);
-  assert.match(pricing, /final price, scope, deliverables and timeline are discussed and agreed/i);
-  assert.match(pricing, /payment method, schedule and any milestones are also agreed individually/i);
+  assert.match(pricing, /One-time project pricing/i);
+  assert.match(pricing, /discuss the price with you before any work begins/i);
+  assert.match(pricing, /the price, scope, deliverables and timeline are agreed before work starts/i);
+  assert.match(pricing, /Payment method, timing and any project milestones are agreed individually/i);
   assert.doesNotMatch(pricing, /50% upfront|50% after delivery|30% upfront/i);
-  assert.match(pricing, /one-time payments/i);
+  assert.match(pricing, /You can review the proposal and decide whether you want to proceed/i);
   assert.doesNotMatch(pricing, /29\.99|monthly membership fee|subscription checkout/i);
-  assert.match(pricing, /no monthly membership or recurring platform fee/i);
+  assert.match(pricing, /We do not offer a mandatory monthly membership or recurring platform fee/i);
   assert.doesNotMatch(pricing, /29\.99|monthly membership fee|subscription checkout/i);
 });
 

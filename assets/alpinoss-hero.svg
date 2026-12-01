@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+<title id="title">ALPINOSS — NEXT LEVEL TOGETHER</title>
+<desc id="desc">An original cinematic emblem built from layered titanium forms, a luminous blue energy core and flowing bioluminescent arcs.</desc>
+<defs>
+ <linearGradient id="titanium" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8ffff"/><stop offset=".16" stop-color="#718fa5"/><stop offset=".3" stop-color="#f4fbff"/><stop offset=".48" stop-color="#34536d"/><stop offset=".67" stop-color="#d8eaf2"/><stop offset=".84" stop-color="#54738a"/><stop offset="1" stop-color="#faffff"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#dffaff"/><stop offset=".35" stop-color="#41d8ff"/><stop offset=".7" stop-color="#0876ba"/><stop offset="1" stop-color="#062b50"/></linearGradient>
+ <linearGradient id="core" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#eaffff"/><stop offset=".25" stop-color="#75f1ff"/><stop offset=".58" stop-color="#12a9e8"/><stop offset="1" stop-color="#075080"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5d5"/><stop offset=".45" stop-color="#d5a85e"/><stop offset="1" stop-color="#795024"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#23c8f5" stop-opacity=".55"/><stop offset=".55" stop-color="#0b7eb8" stop-opacity=".18"/><stop offset="1" stop-color="#061b32" stop-opacity="0"/></radialGradient>
+ <filter id="blueGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="17" result="blur"/><feColorMatrix in="blur" type="matrix" values="0 0 0 0 .05 0 0 0 0 .68 0 0 0 0 1 0 0 0 .9 0" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="32"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<ellipse cx="600" cy="405" rx="430" ry="390" fill="url(#aura)"/>
+<ellipse cx="600" cy="830" rx="330" ry="34" fill="#020b17" opacity=".55" filter="url(#shadow)"/>
+<!-- luminous orbital architecture -->
+<g fill="none" stroke-linecap="round">
+ <path d="M170 500C215 145 890 45 1050 420" stroke="#52dfff" stroke-opacity=".28" stroke-width="3"/>
+ <path d="M135 540C225 845 850 930 1075 525" stroke="url(#edge)" stroke-opacity=".8" stroke-width="7" filter="url(#blueGlow)"/>
+ <path d="M205 580C360 760 805 810 1005 540" stroke="#baf8ff" stroke-opacity=".68" stroke-width="2"/>
+ <path d="M260 300C430 75 785 75 950 300" stroke="#9defff" stroke-opacity=".24" stroke-width="2" stroke-dasharray="3 15"/>
+</g>
+<!-- energy halo -->
+<circle cx="600" cy="390" r="285" fill="none" stroke="#1db8ed" stroke-opacity=".14" stroke-width="34" filter="url(#softGlow)"/>
+<circle cx="600" cy="390" r="255" fill="none" stroke="#7eeaff" stroke-opacity=".32" stroke-width="2"/>
+<circle cx="600" cy="390" r="238" fill="none" stroke="#d7fbff" stroke-opacity=".15" stroke-width="1" stroke-dasharray="2 12"/>
+<!-- central original A / shield architecture -->
+<g stroke-linejoin="round">
+ <path d="M600 92 905 590 820 650 600 300 380 650 295 590Z" fill="#061a2d" stroke="#07111d" stroke-width="26"/>
+ <path d="M600 92 905 590 820 650 600 300 380 650 295 590Z" fill="url(#titanium)" stroke="url(#edge)" stroke-width="9"/>
+ <path d="M600 132 850 570 790 604 600 285 410 604 350 570Z" fill="#102d43" stroke="#d9f6ff" stroke-opacity=".75" stroke-width="3"/>
+ <path d="M600 132 850 570 790 604 600 285 410 604 350 570Z" fill="none" stroke="#54ddff" stroke-width="4" filter="url(#blueGlow)"/>
+ <!-- segmented armor -->
+ <path d="M600 160 675 295 615 270 600 244 585 270 525 295Z" fill="#f3fbff" stroke="#6ca5bf" stroke-width="5"/>
+ <path d="m370 565 205-310-35 140-125 204Z" fill="#284a61" stroke="#bdeeff" stroke-width="4"/>
+ <path d="m830 565-205-310 35 140 125 204Z" fill="#365b72" stroke="#e9fbff" stroke-width="4"/>
+ <path d="m430 575 170-260 170 260-65-25-105-165-105 165Z" fill="#071d31" stroke="#5ddfff" stroke-width="5"/>
+ <!-- core crystal -->
+ <path d="m600 330 94 151-94 70-94-70Z" fill="#061a2c" stroke="#7beaff" stroke-width="6" filter="url(#blueGlow)"/>
+ <path d="m600 345 68 132-68 48-68-48Z" fill="url(#core)" stroke="#e6ffff" stroke-width="4"/>
+ <path d="m600 365 31 110-31 27-31-27Z" fill="#eaffff" opacity=".78"/>
+ <path d="m505 520 95 35 95-35-42 76H547Z" fill="url(#gold)" stroke="#fff1c8" stroke-width="3"/>
+ <!-- lower shield -->
+ <path d="m405 625 195 74 195-74-45 92-150 75-150-75Z" fill="#102a40" stroke="url(#titanium)" stroke-width="8"/>
+ <path d="m480 665 120 46 120-46-120 96Z" fill="#07182a" stroke="#3cc9f2" stroke-width="4"/>
+</g>
+<!-- energy filaments and particles -->
+<g fill="none" stroke-linecap="round" filter="url(#blueGlow)">
+ <path d="M270 640C365 730 430 755 520 770" stroke="#51e4ff" stroke-width="4" opacity=".8"/>
+ <path d="M930 640C835 730 770 755 680 770" stroke="#51e4ff" stroke-width="4" opacity=".8"/>
+ <path d="M390 205 455 260M810 205 745 260" stroke="#a9f5ff" stroke-width="3"/>
+</g>
+<g fill="#c8fbff"><circle cx="255" cy="460" r="5"/><circle cx="945" cy="460" r="5"/><circle cx="335" cy="245" r="4"/><circle cx="865" cy="245" r="4"/><circle cx="245" cy="665" r="3"/><circle cx="955" cy="665" r="3"/><circle cx="600" cy="70" r="5"/></g>
+<g text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900">
+ <text x="600" y="890" font-size="104" letter-spacing="19" fill="#03111f" stroke="#03111f" stroke-width="20" paint-order="stroke">ALPINOSS</text>
+ <text x="600" y="890" font-size="104" letter-spacing="19" fill="url(#titanium)" stroke="#6cbed9" stroke-width="2" paint-order="stroke">ALPINOSS</text>
+ <path d="M245 925H955" stroke="url(#gold)" stroke-width="3"/>
+ <text x="600" y="970" font-size="27" letter-spacing="13" fill="#d8f5ff">NEXT LEVEL TOGETHER</text>
+</g>
+</svg>
