@@ -1,10 +1,6 @@
 name: NEXORA isolated PostgreSQL restore test
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/nexora-restore-test.yml"
   workflow_dispatch:
     inputs:
       backup_stamp:
@@ -26,7 +22,7 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_USER: nexora_test
-          POSTGRES_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          POSTGRES_PASSWORD: restore_test_ephemeral_only
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
@@ -44,7 +40,7 @@ jobs:
       PGHOST: 127.0.0.1
       PGPORT: "5432"
       PGUSER: nexora_test
-      PGPASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      PGPASSWORD: restore_test_ephemeral_only
       PGDATABASE: postgres
 
     steps:
@@ -53,9 +49,14 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$BACKUP_STAMP" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "::error::Invalid UTC backup stamp"; exit 1; }
-          [[ -n "$BACKUP_ENCRYPTION_KEY" ]] || { echo "::error::BACKUP_ENCRYPTION_KEY secret is missing"; exit 1; }
-          [[ -n "$GH_TOKEN" ]] || { echo "::error::BACKUP_READ_TOKEN secret is missing"; exit 1; }
-          [[ "${#BACKUP_ENCRYPTION_KEY}" -ge 24 ]] || { echo "::error::Backup key is shorter than 24 characters"; exit 1; }
+          missing=()
+          [[ -n "$BACKUP_ENCRYPTION_KEY" ]] || missing+=("BACKUP_ENCRYPTION_KEY")
+          [[ -n "$GH_TOKEN" ]] || missing+=("BACKUP_READ_TOKEN")
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing required GitHub Actions secret(s): %s. Restore was not attempted.\n' "${missing[*]}"
+            exit 1
+          fi
+          [[ "${#BACKUP_ENCRYPTION_KEY}" -ge 24 ]] || { echo "::error::BACKUP_ENCRYPTION_KEY must be at least 24 characters"; exit 1; }
           echo "Backup selection and required secret presence validated; secret values are not displayed."
 
       - name: Check out NEXORA restore tooling
