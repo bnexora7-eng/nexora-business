@@ -1,0 +1,95 @@
+name: ALPINOSS SERVER GUARDIAN
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: alpinoss-server-guardian
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    name: Check production services
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check Render API and PostgreSQL readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://nexora-payment-integrity-api.onrender.com/ready"
+          status="$(curl --retry 2 --retry-delay 5 --silent --show-error --output /tmp/ready.json --write-out '%{http_code}' --max-time 30 "$URL")"
+          if [ "$status" != "200" ]; then
+            echo "::error::API readiness endpoint returned HTTP $status"
+            cat /tmp/ready.json || true
+            exit 1
+          fi
+          node -e 'const x=require("/tmp/ready.json"); if(x.status!=="ready"||x.database!=="connected") { console.error("API/database readiness failed:",x); process.exit(1); } console.log("PASS: API ready; PostgreSQL connected.");'
+
+      - name: Check public ALPINOSS pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://bnexora7-eng.github.io/nexora-business"
+          for path in "/" "/account/" "/account/verify.html" "/account/forgot-password.html" "/account/reset-password.html" "/account-deletion/" "/privacy/"; do
+            status="$(curl --retry 2 --retry-delay 3 --silent --show-error --output /tmp/page.html --write-out '%{http_code}' --max-time 25 "$BASE$path")"
+            if [ "$status" != "200" ] || [ ! -s /tmp/page.html ]; then
+              echo "::error::Page $path failed (HTTP $status or empty response)"
+              exit 1
+            fi
+            echo "PASS: $path"
+          done
+
+      - name: Check privacy disclosure and account deletion endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://bnexora7-eng.github.io/nexora-business"
+          curl --retry 2 --retry-delay 3 --fail --silent --show-error "$BASE/privacy/" -o /tmp/privacy.html
+          grep -qi "Brevo" /tmp/privacy.html
+          if grep -qi "FormSubmit" /tmp/privacy.html; then
+            echo "::error::Unexpected legacy FormSubmit reference in privacy page"
+            exit 1
+          fi
+          curl --retry 2 --retry-delay 3 --fail --silent --show-error "$BASE/account-deletion/" -o /tmp/delete.html
+          grep -q "/v1/auth/delete-request" /tmp/delete.html
+          echo "PASS: privacy disclosure and account deletion route."
+
+      - name: Open or update a GitHub incident when a check fails
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "ALPINOSS SERVER GUARDIAN: production check failed";
+            const { owner, repo } = context.repo;
+            const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = [
+              "The automated production monitor detected a failed check.",
+              "",
+              `- Time: ${new Date().toISOString()}`,
+              `- Workflow run: ${runUrl}`,
+              `- Commit: ${context.sha}`,
+              "",
+              "Inspect the failed job and Render service events/logs. This alert does not attempt an automatic restart or modify production data."
+            ].join("\n");
+            const open = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", per_page: 100
+            });
+            const existing = open.data.find(issue => issue.title === title && !issue.pull_request);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: existing.number, body
+              });
+              core.info(`Updated existing incident #${existing.number}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner, repo, title, body
+              });
+              core.info(`Created incident #${created.data.number}`);
+            }
