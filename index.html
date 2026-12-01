@@ -136,30 +136,37 @@ footer{display:none}
 @keyframes sectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
-/* MATRIX visual direction: abstract digital world, no people or franchise assets */
-:root{--matrix-green:#52ff76}
-body{background:#020704;color:#e8ffec}
-header{background:#030b06ed;border-bottom:1px solid #164c24;box-shadow:0 8px 34px #000b}
-.brand{color:#eaffed;text-shadow:0 0 16px #36ff6750}
-.menu summary{background:#07180b;border-color:#26733a;color:#caffd2}
-.menu-panel{background:#030b06;border-color:#1d6b31}
-.menu-tile,.tile-market,.tile-community,.tile-world{background:linear-gradient(145deg,#0b2811,#030b06);border-color:#1c6b31}
-.menu-tile:before{border-color:#52ff7666}.menu-tile:hover{border-color:#79ff91;box-shadow:0 12px 34px #16ff4a30}
-.menu-tile strong{color:#eaffed}.menu-tile small,.tile-no{color:#9bcfa5}
-.tile-icon,.tile-market .tile-icon,.tile-community .tile-icon,.tile-world .tile-icon{color:#64ff83;text-shadow:0 0 20px #39ff66}
-.logo-stage{background:radial-gradient(ellipse at 50% 49%,#0a3515 0,#041009 37%,#020704 76%);isolation:isolate}
-.logo-stage:before{content:"";position:absolute;inset:-15%;z-index:-2;width:auto;aspect-ratio:auto;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 7.5%,#39ff6810 7.55%,transparent 7.8% 12.5%),repeating-linear-gradient(0deg,transparent 0 47px,#42ff6810 48px,transparent 49px 96px),radial-gradient(ellipse at center,#0d4c1c55,transparent 62%);filter:none;animation:matrixPulse 7s ease-in-out infinite alternate}
-.logo-stage:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent 0%,#42ff7609 48%,transparent 52%);background-size:100% 9px;opacity:.48}
-.matrix-rain{position:absolute;inset:0;display:flex;justify-content:space-around;overflow:hidden;pointer-events:none;opacity:.62;mask-image:radial-gradient(ellipse at center,#000 5%,#0009 48%,transparent 83%)}
-.matrix-rain span{writing-mode:vertical-rl;white-space:nowrap;letter-spacing:7px;font:700 13px/1.4 ui-monospace,monospace;color:#50ff70;text-shadow:0 0 10px #24ff4c;opacity:.28;animation:matrixFall 10s linear infinite}
-.matrix-rain span:nth-child(3n){animation-duration:14s;opacity:.4;color:#a6ffb1}.matrix-rain span:nth-child(3n + 1){animation-duration:8s;opacity:.2}.matrix-rain span:nth-child(even){animation-delay:-5s}
-.matrix-emblem{width:min(55vw,430px);max-height:47vh;filter:drop-shadow(0 0 24px #28ff5c55);animation:matrixHover 6s ease-in-out infinite}
-.wordmark{background:linear-gradient(180deg,#f1fff3 0%,#a7ffb5 30%,#eaffed 48%,#4fae62 72%,#d9ffe0 100%);-webkit-background-clip:text;background-clip:text;text-shadow:0 0 26px #26ff4b3b;letter-spacing:.18em}
-.brand-slogan{color:#75ff8e;text-shadow:0 0 14px #28ff4b55;letter-spacing:.4em}
-.matrix-scanline{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,#6aff8210 50%,transparent 52%);background-size:100% 7px;opacity:.3}
-@keyframes matrixFall{from{transform:translateY(-28%)}to{transform:translateY(28%)}}@keyframes matrixHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes matrixPulse{from{opacity:.48;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
-@media(max-width:620px){.matrix-emblem{width:min(76vw,330px);max-height:40vh}.matrix-rain span{font-size:10px;letter-spacing:5px}}
-@media(prefers-reduced-motion:reduce){.matrix-rain span,.matrix-emblem,.logo-stage:before{animation:none!important}}
+</style>
+<style id="alpinoss-luxury-cabin">
+:root{color-scheme:dark;--cabin-black:#080706;--cabin-graphite:#171411;--cabin-leather:#503723;--cabin-gold:#c2a477;--cabin-ivory:#f3ecdf}
+html,body{background:var(--cabin-black);color:var(--cabin-ivory)}
+.topline{height:2px;background:linear-gradient(90deg,#090807,#6e5237 25%,#d0b181 50%,#6e5237 75%,#090807)}
+header{background:linear-gradient(180deg,#14100df5,#090807f5);border-bottom:1px solid #554638;box-shadow:0 12px 45px #000d}
+.brand{color:#f4eee4;text-shadow:0 2px 20px #c7a77b20}
+.menu summary{background:linear-gradient(145deg,#30251c,#100e0c);border-color:#9b805b;color:#f5ead9}
+.menu summary:hover{background:#403022;border-color:#e0c18f}
+.menu-panel{background:linear-gradient(150deg,#241c15,#0b0908);border:1px solid #80684c;box-shadow:0 30px 90px #000e}
+.menu-tile,.tile-market,.tile-community,.tile-world{background:linear-gradient(145deg,#33271d,#100e0c 78%);border-color:#725a40}
+.menu-tile:before{border-color:#d2b58a55}
+.menu-tile:hover{border-color:#e0c18f;box-shadow:0 15px 40px #b58b4824}
+.menu-tile strong{color:#fff8ed}.menu-tile small,.tile-no{color:#d0bea5}
+.tile-icon,.menu-tile .tile-icon{color:#d9bd91;text-shadow:0 0 18px #c6a66f55}
+.tile-market{background:linear-gradient(145deg,#503322,#130d0a);border-color:#98704b}
+.tile-market .tile-icon{color:#e0b889}
+.tile-community{background:linear-gradient(145deg,#35302a,#100d0b)}
+.tile-world{background:linear-gradient(145deg,#3b3832,#11100e)}
+.hero{background:transparent}
+.logo-stage{background:radial-gradient(ellipse at 50% 43%,#8d684433 0,transparent 35%),radial-gradient(ellipse at 50% 100%,#7a4d2a22 0,transparent 45%),linear-gradient(135deg,#17130f 0%,#090807 52%,#17120e 100%);isolation:isolate}
+.logo-stage:before{inset:0;z-index:-3;width:auto;aspect-ratio:auto;border-radius:0;filter:none;animation:none;background:repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 5px),repeating-linear-gradient(135deg,#0000 0 3px,#ffffff04 3px 4px,transparent 4px 8px),radial-gradient(ellipse at 50% 50%,#8c6a4530,transparent 58%)}
+.logo-stage:after{content:"";position:absolute;inset:5% 7%;z-index:-1;pointer-events:none;border:1px solid #c5a77b2a;border-radius:48% 48% 43% 43%;box-shadow:inset 0 0 70px #c49a6420,0 0 55px #c49a6410}
+.alpinoss-emblem{width:min(45vw,350px);max-height:42vh;filter:drop-shadow(0 22px 34px #000e) drop-shadow(0 0 20px #c7a77b35);animation:cabinFloat 8s ease-in-out infinite}
+.wordmark{background:linear-gradient(180deg,#fffdf8 0%,#d7c8b3 22%,#8c8173 45%,#fff5e5 59%,#9c8b75 82%,#eee2d0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 32px #000,0 0 25px #e2c99a18;letter-spacing:.23em}
+.brand-slogan{color:#d9c09a;text-shadow:0 0 16px #c6a66f2e;letter-spacing:.46em}
+.menu-extras a{color:#d4c3ac!important;border-color:#5a4938}
+.menu-extras a:hover{background:#30251b!important}
+@keyframes cabinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:620px){.alpinoss-emblem{width:min(68vw,295px);max-height:37vh}.wordmark{letter-spacing:.15em}.brand-slogan{letter-spacing:.26em}}
+@media(prefers-reduced-motion:reduce){.alpinoss-emblem{animation:none!important}}
 </style>
 </head>
 <body>
@@ -177,8 +184,8 @@ header{background:#030b06ed;border-bottom:1px solid #164c24;box-shadow:0 8px 34p
 </nav></div></header>
 <main>
 <section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage">
-<svg class="brand-emblem matrix-emblem" viewBox="0 0 520 420" role="img" aria-label="ALPINOSS digital matrix emblem"><defs><linearGradient id="ms" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".45" stop-color="#858c95"/><stop offset="1" stop-color="#eef1f4"/></linearGradient><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".4" stop-color="#c5cbd2"/><stop offset="1" stop-color="#9d1427"/></linearGradient><filter id="mglow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="#090a0d" stroke="#aeb4bc" stroke-width="15"/><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="none" stroke="url(#ms)" stroke-width="7"/><path d="M260 111 413 365H340L260 232 180 365H107Z" fill="#17191e" stroke="#d9dde2" stroke-width="4" filter="url(#mglow)"/><path d="M260 153 319 253 260 350 201 253Z" fill="#0b2a12" stroke="url(#mg)" stroke-width="5"/><path d="M260 174 294 253 260 311 226 253Z" fill="#e2e5e9" opacity=".92" filter="url(#mglow)"/><path d="M260 190V300M224 253H296M185 342H335" stroke="#e1ffe5" stroke-width="3"/><path d="M85 365H435M132 328H388M177 291H343" stroke="#a6192e" stroke-width="2" opacity=".72"/></svg>
-<div class="matrix-rain" aria-hidden="true"><span>010101100101</span><span>101001011010</span><span>001101101001</span><span>110010010110</span><span>010110101001</span><span>101101001011</span><span>001011010110</span><span>110101001101</span><span>010010110101</span><span>101100101010</span><span>001011101001</span><span>110100101101</span><span>011010010110</span><span>100101101001</span><span>010110010101</span><span>101001101010</span></div><div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div><div class="matrix-scanline" aria-hidden="true"></div>
+<svg class="brand-emblem alpinoss-emblem" viewBox="0 0 520 420" role="img" aria-label="ALPINOSS precision emblem"><defs><linearGradient id="ms" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".45" stop-color="#858c95"/><stop offset="1" stop-color="#eef1f4"/></linearGradient><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".4" stop-color="#c5cbd2"/><stop offset="1" stop-color="#9d1427"/></linearGradient><filter id="mglow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="#090a0d" stroke="#aeb4bc" stroke-width="15"/><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="none" stroke="url(#ms)" stroke-width="7"/><path d="M260 111 413 365H340L260 232 180 365H107Z" fill="#17191e" stroke="#d9dde2" stroke-width="4" filter="url(#mglow)"/><path d="M260 153 319 253 260 350 201 253Z" fill="#382719" stroke="url(#mg)" stroke-width="5"/><path d="M260 174 294 253 260 311 226 253Z" fill="#e2e5e9" opacity=".92" filter="url(#mglow)"/><path d="M260 190V300M224 253H296M185 342H335" stroke="#e1ffe5" stroke-width="3"/><path d="M85 365H435M132 328H388M177 291H343" stroke="#c2a477" stroke-width="2" opacity=".72"/></svg>
+<div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div>
 </div></section>
 
 <section class="section" id="about"><div class="wrap">
@@ -278,106 +285,3 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-<style id="alpinoss-grand-touring-identity">
-:root{--matrix-green:#bd2034}
-body{background:#050608;color:#f2f2f3}
-.topline{height:2px;background:linear-gradient(90deg,#090a0d,#8c929a 30%,#c2a16b 50%,#9f172b 72%,#090a0d)}
-header{background:#08090bf0;border-bottom:1px solid #35383e;box-shadow:0 12px 42px #000b}
-.brand{color:#f5f5f5;text-shadow:0 2px 18px #ffffff18;letter-spacing:.24em}
-.menu summary{background:linear-gradient(145deg,#191b20,#090a0c);border-color:#6d727a;color:#f4f4f5;box-shadow:inset 0 1px #ffffff18,0 5px 18px #0008}
-.menu summary:hover{background:#262930;border-color:#c5a16b;color:#fff}
-.menu-panel{background:linear-gradient(150deg,#17191e,#07080a);border:1px solid #666b73;box-shadow:0 28px 90px #000e}
-.menu-tile,.tile-market,.tile-community,.tile-world{background:linear-gradient(145deg,#292c32,#0b0c0f 78%);border-color:#51555d}
-.menu-tile:before{border-color:#c6a66f55}
-.menu-tile:hover{border-color:#c6a66f;box-shadow:0 15px 40px #b58b4824}
-.menu-tile strong{color:#fff}.menu-tile small,.tile-no{color:#b9bbc0}
-.tile-icon,.tile-market .tile-icon,.tile-community .tile-icon,.tile-world .tile-icon{color:#c6a66f;text-shadow:0 0 18px #c6a66f55}
-.tile-market{background:linear-gradient(145deg,#39151c,#0d0b0e);border-color:#77313d}
-.tile-market .tile-icon{color:#e14a5b}
-.tile-community{background:linear-gradient(145deg,#292b30,#0c0d10)}
-.tile-world{background:linear-gradient(145deg,#34363b,#101114)}
-.logo-stage{background:
- radial-gradient(ellipse at 50% 42%,#34363b 0,#17191d 26%,#090a0d 62%,#030405 100%);
- isolation:isolate}
-.logo-stage:before{inset:0;z-index:-3;width:auto;aspect-ratio:auto;border-radius:0;
- background:
- radial-gradient(ellipse at 50% 54%,#b7a17a22 0,transparent 37%),
- linear-gradient(115deg,transparent 0 47%,#ffffff08 48%,transparent 49% 100%),
- repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 5px);
- filter:none;animation:none}
-.logo-stage:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:linear-gradient(112deg,transparent 0 48%,#a7192d 48.15%,#d8b77c 48.35%,transparent 48.6% 100%);
- opacity:.5;mask-image:linear-gradient(180deg,transparent,#000 22%,#000 82%,transparent)}
-.matrix-rain{display:none}
-.matrix-scanline{display:none}
-.logo-orbit{border-color:#b9a17a35}
-.orbit-one{width:min(65vw,570px);border:1px solid #c5a66c55;box-shadow:0 0 0 16px #ffffff05,0 0 60px #c5a66c12}
-.orbit-two{width:min(78vw,690px);border:1px solid #ffffff12;border-style:solid;opacity:.7}
-.matrix-emblem{width:min(48vw,365px);max-height:43vh;filter:drop-shadow(0 22px 30px #000c) drop-shadow(0 0 22px #b9a17a25);animation:grandEmblem 8s ease-in-out infinite}
-.wordmark{background:linear-gradient(180deg,#fff 0%,#d8dbe0 24%,#8d929a 49%,#f4f4f2 63%,#777d85 83%,#e6e7e9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 32px #000,0 0 24px #ffffff15;letter-spacing:.23em}
-.brand-slogan{color:#d7c19a;text-shadow:0 0 16px #c6a66f2e;letter-spacing:.48em}
-.menu-extras a{color:#c7c9cd!important;border-color:#45484e}
-.menu-extras a:hover{background:#282a30!important}
-@keyframes grandEmblem{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
-@media(max-width:620px){.matrix-emblem{width:min(70vw,305px);max-height:38vh}.wordmark{letter-spacing:.16em}.brand-slogan{letter-spacing:.28em}}
-@media(prefers-reduced-motion:reduce){.matrix-emblem{animation:none!important}}
-</style>
-
-<style id="alpinoss-bugatti-cabin-atmosphere">
-/* A bespoke luxury-cabin atmosphere: carbon, deep graphite, saddle leather and warm metal. */
-:root{--matrix-green:#c2a477}
-body{background:#080706;color:#f3eee6}
-.topline{background:linear-gradient(90deg,#090807,#4b3929 25%,#c2a477 50%,#4b3929 75%,#090807)}
-header{background:linear-gradient(180deg,#100e0cfa,#090807f5);border-bottom:1px solid #554638;box-shadow:0 12px 45px #000d}
-.brand{color:#f4eee4;text-shadow:0 2px 20px #c7a77b20}
-.menu summary{background:linear-gradient(145deg,#28221c,#100e0c);border-color:#887052;color:#f1e7d8;box-shadow:inset 0 1px #fff2,0 6px 22px #0009}
-.menu summary:hover{background:#352a20;border-color:#d0b181}
-.menu-panel{background:linear-gradient(150deg,#211b16,#0b0908);border:1px solid #80684c;box-shadow:0 30px 90px #000e}
-.menu-tile,.tile-market,.tile-community,.tile-world{background:linear-gradient(145deg,#30261d,#100e0c 78%);border-color:#66523c}
-.menu-tile:before{border-color:#d2b58a55}
-.menu-tile:hover{border-color:#d9bd91;box-shadow:0 15px 40px #b58b4824}
-.menu-tile strong{color:#fff8ed}.menu-tile small,.tile-no{color:#c6b59e}
-.tile-icon,.tile-market .tile-icon,.tile-community .tile-icon,.tile-world .tile-icon{color:#d2b58a;text-shadow:0 0 18px #c6a66f55}
-.tile-market{background:linear-gradient(145deg,#4b3023,#130d0a);border-color:#896044}
-.tile-market .tile-icon{color:#d2a477}
-.tile-community{background:linear-gradient(145deg,#30251d,#100d0b)}
-.tile-world{background:linear-gradient(145deg,#34302a,#11100e)}
-.logo-stage{
- background:
- radial-gradient(ellipse at 50% 43%,#8d684433 0,transparent 35%),
- radial-gradient(ellipse at 50% 100%,#7a4d2a22 0,transparent 45%),
- linear-gradient(135deg,#17130f 0%,#090807 52%,#17120e 100%);
-}
-.logo-stage:before{
- inset:0;z-index:-3;width:auto;aspect-ratio:auto;border-radius:0;filter:none;animation:none;
- background:
- repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 5px),
- repeating-linear-gradient(135deg,#00000000 0 3px,#ffffff04 3px 4px,transparent 4px 8px),
- radial-gradient(ellipse at 50% 50%,#8c6a4530,transparent 58%);
-}
-.logo-stage:after{
- content:"";position:absolute;inset:5% 7%;z-index:-1;pointer-events:none;border:1px solid #c5a77b2a;border-radius:48% 48% 43% 43%;
- box-shadow:inset 0 0 70px #c49a6420,0 0 55px #c49a6410;
-}
-.matrix-rain,.matrix-scanline{display:none}
-.matrix-emblem{
- width:min(45vw,350px);max-height:42vh;
- filter:drop-shadow(0 22px 34px #000e) drop-shadow(0 0 20px #c7a77b35);
- animation:cabinFloat 8s ease-in-out infinite;
-}
-.wordmark{
- background:linear-gradient(180deg,#fffdf8 0%,#d7c8b3 22%,#8c8173 45%,#fff5e5 59%,#9c8b75 82%,#eee2d0 100%);
- -webkit-background-clip:text;background-clip:text;color:transparent;
- text-shadow:0 8px 32px #000,0 0 25px #e2c99a18;letter-spacing:.23em;
-}
-.brand-slogan{color:#d9c09a;text-shadow:0 0 16px #c6a66f2e;letter-spacing:.46em}
-.menu-extras a{color:#d4c3ac!important;border-color:#5a4938}
-.menu-extras a:hover{background:#30251b!important}
-@keyframes cabinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@media(max-width:620px){
- .matrix-emblem{width:min(68vw,295px);max-height:37vh}
- .wordmark{letter-spacing:.15em}
- .brand-slogan{letter-spacing:.26em}
-}
-@media(prefers-reduced-motion:reduce){.matrix-emblem{animation:none!important}}
-</style>
