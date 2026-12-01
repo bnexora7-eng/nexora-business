@@ -78,4 +78,4 @@ We understand that a conventional business loan may require formal business regi
 We would appreciate a short online meeting or a written referral to the right team. We can provide a focused walkthrough of the current prototype and discuss a realistic, measurable first pilot.
 
 **ALPINOSS BUSINESS**  
-Project contact: alpinooslpinoos@gmail.com
+Project contact: alpinoosalpinoos@gmail.com
