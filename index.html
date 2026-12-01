@@ -92,6 +92,50 @@ footer{padding:34px 0 44px;color:#637d8d;font-size:12px}
 @media(max-width:850px){.hero-inner{grid-template-columns:1fr .82fr}.navlinks{gap:12px}.navlinks>a{font-size:10px}.areas{grid-template-columns:1fr 1fr}.area:last-child{grid-column:1/-1}.about-grid,.contact-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.wrap{width:min(100% - 28px,1180px)}.nav{min-height:66px}.navlinks>a{display:none}.hero{margin-top:14px;min-height:0;border-radius:22px}.hero-inner{grid-template-columns:1fr;padding:31px 22px 25px;gap:10px}.hero h1{font-size:clamp(45px,13vw,68px)}.hero-intro{font-size:15px;margin-top:18px}.hero-art-wrap{min-height:220px}.hero-art{max-height:260px;width:min(88%,350px)}.hero-caption{right:4px;bottom:0}.section{padding:62px 0}.audience{grid-template-columns:1fr}.areas{grid-template-columns:1fr}.area:last-child{grid-column:auto}.area{min-height:0}.pricing-band{align-items:flex-start;flex-direction:column;padding:25px}.btn{min-height:46px}.trustline{gap:9px 15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* ALPINOSS minimal landing + animated navigation tiles */
+body{background:radial-gradient(ellipse at 50% 30%,#123b5a 0,#07182a 58%,#040d18 100%);color:#eaf8ff}
+header{background:#071726e8;border-bottom:1px solid #28516b;box-shadow:0 8px 30px #0004}
+.brand{color:#eaf8ff;letter-spacing:.22em}
+.hero{margin-top:0;min-height:calc(100svh - 82px);border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+.hero:before,.hero:after{display:none}
+.logo-stage{position:relative;min-height:calc(100svh - 82px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:35px 20px;overflow:hidden}
+.logo-stage:before{content:"";position:absolute;width:min(78vw,680px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#087dbb44 0,transparent 68%);filter:blur(16px);animation:auraPulse 5s ease-in-out infinite alternate}
+.brand-emblem{position:relative;width:min(53vw,390px);min-width:230px;max-height:47vh;overflow:visible;filter:drop-shadow(0 0 26px #1dbce966);animation:emblemFloat 7s ease-in-out infinite}
+.wordmark{position:relative;margin-top:8px;font-size:clamp(43px,8vw,82px);line-height:1;font-weight:950;letter-spacing:.2em;padding-left:.2em;background:linear-gradient(180deg,#fff 0%,#b5d5e4 28%,#fff 42%,#68869b 62%,#e8faff 82%,#7e9bae 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 9px 28px #00a9e533}
+.brand-slogan{position:relative;margin-top:17px;font-size:clamp(10px,1.5vw,14px);letter-spacing:.42em;padding-left:.42em;color:#9bdff1;font-weight:700}
+.logo-orbit{position:absolute;border:1px solid #55d9f52a;border-radius:50%;pointer-events:none}
+.orbit-one{width:min(78vw,650px);aspect-ratio:1;animation:orbitSpin 34s linear infinite}
+.orbit-two{width:min(92vw,780px);aspect-ratio:1;border-style:dashed;opacity:.5;animation:orbitSpin 52s linear infinite reverse}
+.menu summary{color:#e7f8ff;border-color:#4b91ac;background:#0d2b42;padding:11px 18px;font-weight:800;letter-spacing:.16em}
+.menu summary:hover{background:#124360;color:#fff}
+.menu-panel{width:min(580px,calc(100vw - 28px));padding:14px;grid-template-columns:1fr 1fr;gap:10px;background:#081c2c;border:1px solid #28617b;border-radius:22px;box-shadow:0 25px 80px #0009}
+.menu-tile{position:relative;min-height:132px;padding:17px;border-radius:15px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#f1fbff!important;border:1px solid #3c728b;background:linear-gradient(145deg,#164866,#0a253c);transition:transform .28s,border-color .28s,box-shadow .28s}
+.menu-tile:before{content:"";position:absolute;width:130px;height:130px;right:-42px;top:-48px;border:1px solid #9deaff66;border-radius:35%;transform:rotate(35deg);transition:transform .45s}
+.menu-tile:hover{transform:translateY(-5px) scale(1.015);border-color:#8beaff;box-shadow:0 12px 30px #20bce833}
+.menu-tile:hover:before{transform:rotate(75deg) scale(1.2)}
+.menu-tile strong{font-size:17px;letter-spacing:.03em;position:relative}
+.menu-tile small{font-size:10px;color:#b9dbe9;position:relative;margin-top:3px}
+.tile-no{position:absolute;top:12px;left:15px;font-size:9px;letter-spacing:.2em;color:#a6d9e8}
+.tile-icon{position:absolute;right:17px;top:12px;font-size:31px;color:#9beaff;text-shadow:0 0 20px #42c8f6}
+.tile-market{background:linear-gradient(145deg,#5b472b,#1e3040);border-color:#8e754e}
+.tile-market .tile-icon{color:#f3cb83}
+.tile-community{background:linear-gradient(145deg,#14564f,#0a2939);border-color:#397e76}
+.tile-community .tile-icon{color:#8cebd3}
+.tile-world{background:linear-gradient(145deg,#303e6b,#102942);border-color:#566d9c}
+.tile-world .tile-icon{color:#b4c9ff}
+.menu-extras{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px 4px 2px}
+.menu-extras a{font-size:10px!important;color:#a9d8e9!important;padding:7px 10px!important;border:1px solid #254b62;border-radius:30px}
+.menu-extras a:hover{background:#143c55!important}
+.section{display:none;color:#15364b;background:#f4f9fb}
+.section.is-open{display:block;animation:sectionIn .35s ease both}
+footer{display:none}
+@keyframes emblemFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(.6deg)}}
+@keyframes auraPulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes sectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
 </style>
 </head>
 <body>
@@ -99,22 +143,43 @@ footer{padding:34px 0 44px;color:#637d8d;font-size:12px}
 <header><div class="wrap nav">
 <a class="brand" href="./" aria-label="ALPINOSS home">ALPINOSS</a>
 <nav class="navlinks" aria-label="Main navigation">
-<a href="#about">About</a><a href="#areas">What you can do</a><a href="#getting-started">How it works</a><a href="#contact">Contact</a>
-<details class="menu"><summary>Explore ▾</summary><div class="menu-panel">
-<a href="#areas">Technology and digital tools</a><a href="#areas">Services and offers</a><a href="#areas">People and community</a><a href="#getting-started">How to get started</a><a href="pricing/">Prices</a><a href="privacy/">Privacy</a><a href="#contact">Contact us</a>
+<details class="menu" id="main-menu"><summary>EXPLORE MENU <span aria-hidden="true">＋</span></summary><div class="menu-panel">
+<a class="menu-tile tile-tech" href="#technology"><span class="tile-no">01</span><span class="tile-icon">✧</span><strong>Technology</strong><small>Digital tools &amp; innovation</small></a>
+<a class="menu-tile tile-market" href="#marketplace"><span class="tile-no">02</span><span class="tile-icon">◇</span><strong>Marketplace</strong><small>Services &amp; opportunities</small></a>
+<a class="menu-tile tile-community" href="#community"><span class="tile-no">03</span><span class="tile-icon">◎</span><strong>Community</strong><small>People &amp; collaboration</small></a>
+<a class="menu-tile tile-world" href="#about"><span class="tile-no">04</span><span class="tile-icon">⌘</span><strong>About ALPINOSS</strong><small>Our vision &amp; contact</small></a>
+<div class="menu-extras"><a href="#getting-started">How it works</a><a href="pricing/">Prices</a><a href="privacy/">Privacy</a><a href="#contact">Contact</a></div>
 </div></details>
 </nav></div></header>
 <main>
-<section class="wrap hero" aria-label="Welcome to ALPINOSS"><div class="hero-inner">
-<div>
-<div class="kicker">Technology, opportunities and people</div>
-<h1>ALPINOSS</h1>
-<p class="slogan">NEXT LEVEL <span>TOGETHER</span></p>
-<p class="hero-intro">A place to discover useful digital tools, services, business opportunities and people to work with. You do not need to be a technology expert to get started.</p>
-<div class="actions"><a class="btn btn-primary" href="#areas">See what you can do</a><a class="btn btn-ghost" href="#getting-started">How it works</a></div>
-<div class="trustline"><span>Ideas into action</span><span>Technology with purpose</span><span>Built to evolve</span></div>
-</div>
-<div class="hero-art-wrap"><img class="hero-art" src="assets/alpinoss-hero.svg" alt="ALPINOSS emblem with global network and NEXT LEVEL TOGETHER wordmark"><span class="hero-caption">Many possibilities. One direction.</span></div>
+<section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage">
+<svg class="brand-emblem" viewBox="0 0 420 420" role="img" aria-label="Original ALPINOSS metallic energy emblem">
+<defs>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4ffff"/><stop offset=".18" stop-color="#7895a8"/><stop offset=".38" stop-color="#f8ffff"/><stop offset=".62" stop-color="#49677e"/><stop offset=".82" stop-color="#d9f3fa"/><stop offset="1" stop-color="#39566d"/></linearGradient>
+ <linearGradient id="bluecore" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9ffff"/><stop offset=".28" stop-color="#53eaff"/><stop offset=".62" stop-color="#078bd6"/><stop offset="1" stop-color="#153d9a"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#39dfff" stop-opacity=".7"/><stop offset="1" stop-color="#1478c8" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="210" cy="210" r="190" fill="url(#aura)" opacity=".8"/>
+<g fill="none" stroke="url(#metal)" stroke-width="8" stroke-linejoin="round">
+ <path d="M210 25 335 92 390 210 335 328 210 395 85 328 30 210 85 92Z"/>
+ <path d="M210 49 316 105 365 210 316 315 210 371 104 315 55 210 104 105Z" stroke-width="3" opacity=".8"/>
+ <path d="M210 58 258 117 322 145 294 210 322 275 258 303 210 362 162 303 98 275 126 210 98 145 162 117Z" stroke-width="5"/>
+ <path d="M210 58 210 130 162 117M210 130 258 117M126 210 178 210 162 303M294 210 242 210 258 303M210 362 210 290" stroke-width="4"/>
+</g>
+<g fill="url(#metal)" stroke="#d7faff" stroke-width="1.5">
+ <path d="m210 68 35 55-35 33-35-33Z"/><path d="m82 150 75 13-27 47-55-1Z"/>
+ <path d="m338 150-75 13 27 47 55-1Z"/><path d="m82 270 75-13-27-47-55 1Z"/>
+ <path d="m338 270-75-13 27-47 55 1Z"/><path d="m210 352-35-55 35-33 35 33Z"/>
+</g>
+<path d="m210 112 71 42 27 56-27 56-71 42-71-42-27-56 27-56Z" fill="#082a48" stroke="#76eaff" stroke-width="3" filter="url(#glow)"/>
+<path d="m210 133 52 30 20 47-20 47-52 30-52-30-20-47 20-47Z" fill="url(#bluecore)" stroke="#d9ffff" stroke-width="3"/>
+<path d="m210 157 27 16 11 37-38 53-38-53 11-37Z" fill="#eaffff" opacity=".85" filter="url(#glow)"/>
+<path d="M210 25V83M395 210h-58M210 395v-58M25 210h58" stroke="#6deaff" stroke-width="3" opacity=".85" filter="url(#glow)"/>
+<g fill="#a8f5ff" filter="url(#glow)"><circle cx="210" cy="25" r="5"/><circle cx="390" cy="210" r="5"/><circle cx="210" cy="395" r="5"/><circle cx="30" cy="210" r="5"/></g>
+</svg>
+<div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div>
+<div class="logo-orbit orbit-one"></div><div class="logo-orbit orbit-two"></div>
 </div></section>
 
 <section class="section" id="about"><div class="wrap">
