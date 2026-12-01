@@ -48,9 +48,9 @@ jobs:
               target = (root / path.lstrip("./"))
               if target.is_dir(): target = target / "index.html"
               if not target.exists(): errors.append(f"Missing local target: {value}")
-          for section in ("about", "areas", "services", "contact"):
+          for section in ("about", "areas", "getting-started", "services", "contact"):
               if section not in parser.ids: errors.append(f"Missing section id: {section}")
-          for phrase in ("ALPINOSS", "NEXT LEVEL", "Technology", "Marketplace", "Community", "More than a name"):
+          for phrase in ("ALPINOSS", "NEXT LEVEL", "Technology", "Marketplace", "Community", "Useful ideas. Clear ways to get started"):
               if phrase not in source: errors.append(f"Missing required content: {phrase}")
           if 'name="viewport"' not in source: errors.append("Missing responsive viewport meta tag")
           if "prefers-reduced-motion" not in source: errors.append("Missing reduced-motion support")
