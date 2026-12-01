@@ -2,8 +2,16 @@ name: ALPINOSS SERVER GUARDIAN
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/alpinoss-server-guardian.yml"
   schedule:
     - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/alpinoss-server-guardian.yml"
 
 permissions:
   contents: read
@@ -11,39 +19,75 @@ permissions:
 
 concurrency:
   group: alpinoss-server-guardian
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   monitor:
-    name: Check production services
+    name: Production health and diagnostics
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Check Render API and PostgreSQL readiness
+      - name: Check API readiness, database connection and response time
+        id: api
         shell: bash
         run: |
           set -euo pipefail
           URL="https://nexora-payment-integrity-api.onrender.com/ready"
-          status="$(curl --retry 2 --retry-delay 5 --silent --show-error --output /tmp/ready.json --write-out '%{http_code}' --max-time 30 "$URL")"
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          metrics="$(curl --retry 2 --retry-delay 5 --silent --show-error --output "$response" --write-out '%{http_code} %{time_total} %{time_connect} %{time_starttransfer}' --connect-timeout 10 --max-time 35 "$URL")"
+          read -r status total connect ttfb <<< "$metrics"
+          echo "http_status=$status" >> "$GITHUB_OUTPUT"
+          echo "total_seconds=$total" >> "$GITHUB_OUTPUT"
+          echo "ttfb_seconds=$ttfb" >> "$GITHUB_OUTPUT"
           if [ "$status" != "200" ]; then
-            echo "::error::API readiness endpoint returned HTTP $status"
-            cat /tmp/ready.json || true
+            echo "::error::API readiness returned HTTP $status (total ${total}s)"
+            cat "$response" || true
             exit 1
           fi
-          node -e 'const x=require("/tmp/ready.json"); if(x.status!=="ready"||x.database!=="connected") { console.error("API/database readiness failed:",x); process.exit(1); } console.log("PASS: API ready; PostgreSQL connected.");'
+          node -e 'const fs=require("fs"); const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(x.status!=="ready"||x.database!=="connected") { console.error("API/database readiness failed:",x); process.exit(1); } console.log("PASS: API ready; PostgreSQL connected.");' "$response"
+          echo "API response: ${total}s total; ${ttfb}s until first byte; ${connect}s connection."
 
-      - name: Check public ALPINOSS pages
+      - name: Check public ALPINOSS pages and response times
+        id: pages
         shell: bash
         run: |
           set -euo pipefail
           BASE="https://bnexora7-eng.github.io/nexora-business"
+          failed=0
           for path in "/" "/account/" "/account/verify.html" "/account/forgot-password.html" "/account/reset-password.html" "/account-deletion/" "/privacy/"; do
-            status="$(curl --retry 2 --retry-delay 3 --silent --show-error --output /tmp/page.html --write-out '%{http_code}' --max-time 25 "$BASE$path")"
-            if [ "$status" != "200" ] || [ ! -s /tmp/page.html ]; then
-              echo "::error::Page $path failed (HTTP $status or empty response)"
+            output="$(mktemp)"
+            metrics="$(curl --retry 2 --retry-delay 3 --silent --show-error --output "$output" --write-out '%{http_code} %{time_total}' --connect-timeout 10 --max-time 30 "$BASE$path" || true)"
+            status="$(awk '{print $1}' <<< "$metrics")"
+            elapsed="$(awk '{print $2}' <<< "$metrics")"
+            if [ "$status" != "200" ] || [ ! -s "$output" ]; then
+              echo "::error::Page $path failed (HTTP ${status:-no-response}; ${elapsed:-unknown}s)"
+              failed=1
+            else
+              echo "PASS: $path (${elapsed}s)"
+            fi
+            rm -f "$output"
+          done
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+
+      - name: Check HTTPS certificate validity
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in nexora-payment-integrity-api.onrender.com bnexora7-eng.github.io; do
+            expiry="$(echo | timeout 15 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)"
+            if [ -z "$expiry" ]; then
+              echo "::error::Could not read HTTPS certificate for $host"
               exit 1
             fi
-            echo "PASS: $path"
+            expiry_epoch="$(date -d "$expiry" +%s)"
+            now_epoch="$(date +%s)"
+            days_left="$(( (expiry_epoch - now_epoch) / 86400 ))"
+            echo "$host certificate expires: $expiry (${days_left} days remaining)"
+            if [ "$days_left" -lt 7 ]; then
+              echo "::error::HTTPS certificate for $host expires in less than 7 days"
+              exit 1
+            fi
           done
 
       - name: Check privacy disclosure and account deletion endpoint
@@ -51,18 +95,42 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://bnexora7-eng.github.io/nexora-business"
-          curl --retry 2 --retry-delay 3 --fail --silent --show-error "$BASE/privacy/" -o /tmp/privacy.html
+          curl --retry 2 --retry-delay 3 --fail --silent --show-error --max-time 25 "$BASE/privacy/" -o /tmp/privacy.html
           grep -qi "Brevo" /tmp/privacy.html
           if grep -qi "FormSubmit" /tmp/privacy.html; then
             echo "::error::Unexpected legacy FormSubmit reference in privacy page"
             exit 1
           fi
-          curl --retry 2 --retry-delay 3 --fail --silent --show-error "$BASE/account-deletion/" -o /tmp/delete.html
+          curl --retry 2 --retry-delay 3 --fail --silent --show-error --max-time 25 "$BASE/account-deletion/" -o /tmp/delete.html
           grep -q "/v1/auth/delete-request" /tmp/delete.html
           echo "PASS: privacy disclosure and account deletion route."
 
+      - name: Publish health report
+        if: always()
+        shell: bash
+        env:
+          API_OUTCOME: ${{ steps.api.outcome }}
+          API_STATUS: ${{ steps.api.outputs.http_status }}
+          API_TOTAL: ${{ steps.api.outputs.total_seconds }}
+          API_TTFB: ${{ steps.api.outputs.ttfb_seconds }}
+          PAGES_OUTCOME: ${{ steps.pages.outcome }}
+        run: |
+          {
+            echo "## ALPINOSS SERVER GUARDIAN"
+            echo ""
+            echo "| Check | Result | Detail |"
+            echo "|---|---|---|"
+            echo "| API + PostgreSQL readiness | ${API_OUTCOME:-not-run} | HTTP ${API_STATUS:-n/a} |"
+            echo "| API response time | ${API_OUTCOME:-not-run} | Total ${API_TOTAL:-n/a}s; TTFB ${API_TTFB:-n/a}s |"
+            echo "| Public pages | ${PAGES_OUTCOME:-not-run} | Seven routes checked |"
+            echo "| HTTPS certificates | see step above | API and GitHub Pages |"
+            echo "| Privacy + account deletion route | see step above | Static content checks |"
+            echo ""
+            echo "This monitor is read-only. It does not restart services or modify production data."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Open or update a GitHub incident when a check fails
-        if: failure()
+        if: failure() && github.event_name != 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
@@ -76,8 +144,8 @@ jobs:
               `- Workflow run: ${runUrl}`,
               `- Commit: ${context.sha}`,
               "",
-              "Inspect the failed job and Render service events/logs. This alert does not attempt an automatic restart or modify production data."
-            ].join("\n");
+              "Inspect the failed step and relevant Render service events/logs. This alert does not attempt an automatic restart or modify production data."
+            ].join("\\n");
             const open = await github.rest.issues.listForRepo({
               owner, repo, state: "open", per_page: 100
             });
