@@ -1818,7 +1818,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && pathname === "/health") {
       if (pool) await pool.query("SELECT 1");
-      return send(res, 200, { status: "ok", service: "nexora-payment-integrity-api", mode: pool ? "database" : "demo-only" });
+      return send(res, 200, { status: "ok", service: "ALPINOSS Platform API", mode: pool ? "database" : "demo-only", ai: { enabled: Boolean(AI_API_KEY) && AI_MONTHLY_TOKEN_LIMIT > 0, model: AI_MODEL } });
     }
     const backupStatusMatch = /^\/internal\/backup\/([0-9a-f-]{36})$/.exec(pathname);
     if (req.method === "GET" && pathname === "/internal/restore/encryption-key") return await handleRestoreEncryptionKey(req, res);
