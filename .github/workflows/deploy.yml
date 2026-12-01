@@ -83,7 +83,8 @@ jobs:
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
           grep -q 'class="brand-emblem"' /tmp/alpinoss-site.html
-          grep -q 'portalBlue' /tmp/alpinoss-site.html
+          grep -q 'matrix-emblem' /tmp/alpinoss-site.html
+          grep -q 'matrix-rain' /tmp/alpinoss-site.html
           for section in technology marketplace community about; do
             grep -Fq "id=\"$section\"" /tmp/alpinoss-site.html
             grep -Fq "href=\"#$section\"" /tmp/alpinoss-site.html
