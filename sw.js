@@ -1,4 +1,4 @@
-const CACHE_NAME = "alpinoss-shell-v6";
+const CACHE_NAME = "alpinoss-shell-v7";
 const BASE_URL = new URL("./", self.location).href;
 const APP_FILES = [
   BASE_URL,
