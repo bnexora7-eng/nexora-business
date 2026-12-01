@@ -253,6 +253,54 @@ async function handleGitHubActionsSecretPermissionTest(req, res) {
     cleanup: deleteStatus === 204 ? "deleted" : "not_present"
   });
 }
+const RESTORE_SECRETS_REPOSITORY = "bnexora7-eng/nexora-private-backups";
+
+async function syncBackupEncryptionKeyToRestoreRepository() {
+  if (process.env.SYNC_BACKUP_KEY_TO_RESTORE_REPO !== "true") return;
+  const token = String(process.env.GITHUB_TOKEN || "").trim();
+  const plaintext = String(process.env.BACKUP_ENCRYPTION_KEY || "");
+  if (!token || !plaintext) {
+    console.error("ALPINOSS restore-secret sync skipped: required server configuration is missing");
+    return;
+  }
+  const endpoint = "https://api.github.com/repos/" + RESTORE_SECRETS_REPOSITORY + "/actions/secrets";
+  const headers = {
+    Authorization: "Bearer " + token,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "ALPINOSS-restore-secret-sync"
+  };
+  try {
+    const keyResponse = await fetch(endpoint + "/public-key", {
+      headers,
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!keyResponse.ok) {
+      console.error("ALPINOSS restore-secret sync could not read target public key; GitHub HTTP", keyResponse.status);
+      return;
+    }
+    const keyData = await keyResponse.json();
+    if (typeof keyData?.key !== "string" || typeof keyData?.key_id !== "string") {
+      console.error("ALPINOSS restore-secret sync stopped: invalid GitHub public-key response");
+      return;
+    }
+    const encryptedValue = await sealGitHubActionsSecret(keyData.key, plaintext);
+    const putResponse = await fetch(endpoint + "/BACKUP_ENCRYPTION_KEY", {
+      method: "PUT",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ encrypted_value: encryptedValue, key_id: keyData.key_id }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (putResponse.status === 201 || putResponse.status === 204) {
+      console.log("ALPINOSS restore-secret sync succeeded; key transferred encrypted to the private restore repository");
+    } else {
+      console.error("ALPINOSS restore-secret sync was denied; GitHub HTTP", putResponse.status);
+    }
+  } catch (error) {
+    console.error("ALPINOSS restore-secret sync failed:", error.name || "request error");
+  }
+}
+
 async function handleBackupPreflight(req, res) {
   if (!backupAuthorized(req)) return send(res, 401, { error: "Authentication required" });
   if (!pool || !DATABASE_URL) return send(res, 503, { error: "Database is not configured" });
@@ -1803,7 +1851,7 @@ const server = createServer(async (req, res) => {
 server.headersTimeout = 15_000;
 server.requestTimeout = 30_000;
 server.keepAliveTimeout = 5_000;
-server.listen(PORT, "0.0.0.0", () => console.log("NEXORA Payment Integrity API listening on port " + PORT));
+server.listen(PORT, "0.0.0.0", () => { console.log("NEXORA Payment Integrity API listening on port " + PORT); void syncBackupEncryptionKeyToRestoreRepository(); });
 async function shutdown() {
   server.close(async () => {
     const child = activeBackupChild;
