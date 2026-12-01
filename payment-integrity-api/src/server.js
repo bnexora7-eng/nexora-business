@@ -253,51 +253,64 @@ async function handleGitHubActionsSecretPermissionTest(req, res) {
     cleanup: deleteStatus === 204 ? "deleted" : "not_present"
   });
 }
-const RESTORE_SECRETS_REPOSITORY = "bnexora7-eng/nexora-private-backups";
+const RESTORE_OIDC_REPOSITORY = "bnexora7-eng/nexora-private-backups";
+const RESTORE_OIDC_AUDIENCE = "https://nexora-payment-integrity-api.onrender.com/alpinoss-restore";
+const RESTORE_OIDC_WORKFLOW_REF = "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/main";
 
-async function syncBackupEncryptionKeyToRestoreRepository() {
-  if (process.env.SYNC_BACKUP_KEY_TO_RESTORE_REPO !== "true") return;
-  const token = String(process.env.GITHUB_TOKEN || "").trim();
-  const plaintext = String(process.env.BACKUP_ENCRYPTION_KEY || "");
-  if (!token || !plaintext) {
-    console.error("ALPINOSS restore-secret sync skipped: required server configuration is missing");
-    return;
-  }
-  const endpoint = "https://api.github.com/repos/" + RESTORE_SECRETS_REPOSITORY + "/actions/secrets";
-  const headers = {
-    Authorization: "Bearer " + token,
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "ALPINOSS-restore-secret-sync"
-  };
+async function handleRestoreEncryptionKey(req, res) {
+  const token = bearerToken(req);
+  if (!token) return send(res, 401, { error: "GitHub Actions OIDC token required" });
   try {
-    const keyResponse = await fetch(endpoint + "/public-key", {
-      headers,
+    const parts = token.split(".");
+    if (parts.length !== 3) return send(res, 401, { error: "Invalid OIDC token" });
+    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    if (header.alg !== "RS256" || typeof header.kid !== "string") {
+      return send(res, 401, { error: "Unsupported OIDC token" });
+    }
+
+    const jwksResponse = await fetch("https://token.actions.githubusercontent.com/.well-known/jwks", {
       signal: AbortSignal.timeout(10000)
     });
-    if (!keyResponse.ok) {
-      console.error("ALPINOSS restore-secret sync could not read target public key; GitHub HTTP", keyResponse.status);
-      return;
-    }
-    const keyData = await keyResponse.json();
-    if (typeof keyData?.key !== "string" || typeof keyData?.key_id !== "string") {
-      console.error("ALPINOSS restore-secret sync stopped: invalid GitHub public-key response");
-      return;
-    }
-    const encryptedValue = await sealGitHubActionsSecret(keyData.key, plaintext);
-    const putResponse = await fetch(endpoint + "/BACKUP_ENCRYPTION_KEY", {
-      method: "PUT",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ encrypted_value: encryptedValue, key_id: keyData.key_id }),
-      signal: AbortSignal.timeout(15000)
-    });
-    if (putResponse.status === 201 || putResponse.status === 204) {
-      console.log("ALPINOSS restore-secret sync succeeded; key transferred encrypted to the private restore repository");
-    } else {
-      console.error("ALPINOSS restore-secret sync was denied; GitHub HTTP", putResponse.status);
-    }
+    if (!jwksResponse.ok) return send(res, 503, { error: "GitHub OIDC verification is temporarily unavailable" });
+    const jwks = await jwksResponse.json();
+    const jwk = Array.isArray(jwks.keys) ? jwks.keys.find((item) => item.kid === header.kid && item.kty === "RSA") : null;
+    if (!jwk) return send(res, 401, { error: "Unrecognized OIDC signing key" });
+
+    const publicKey = crypto.createPublicKey({ key: jwk, format: "jwk" });
+    const signedContent = Buffer.from(parts[0] + "." + parts[1], "utf8");
+    const signature = Buffer.from(parts[2], "base64url");
+    const signatureValid = crypto.verify(
+      "RSA-SHA256",
+      signedContent,
+      { key: publicKey, padding: crypto.constants.RSA_PKCS1_PADDING },
+      signature
+    );
+    if (!signatureValid) return send(res, 401, { error: "OIDC signature verification failed" });
+
+    const now = Math.floor(Date.now() / 1000);
+    const audienceValid = claims.aud === RESTORE_OIDC_AUDIENCE ||
+      (Array.isArray(claims.aud) && claims.aud.includes(RESTORE_OIDC_AUDIENCE));
+    const subject = "repo:" + RESTORE_OIDC_REPOSITORY + ":ref:refs/heads/main";
+    const claimsValid =
+      claims.iss === "https://token.actions.githubusercontent.com" &&
+      audienceValid &&
+      claims.sub === subject &&
+      claims.repository === RESTORE_OIDC_REPOSITORY &&
+      claims.repository_owner === "bnexora7-eng" &&
+      claims.ref === "refs/heads/main" &&
+      claims.event_name === "workflow_dispatch" &&
+      claims.workflow_ref === RESTORE_OIDC_WORKFLOW_REF &&
+      Number.isFinite(claims.exp) && claims.exp > now &&
+      (!Number.isFinite(claims.nbf) || claims.nbf <= now + 30);
+    if (!claimsValid) return send(res, 403, { error: "This GitHub Actions workflow is not authorized" });
+
+    const encryptionKey = String(process.env.BACKUP_ENCRYPTION_KEY || "");
+    if (encryptionKey.length < 24) return send(res, 503, { error: "Backup encryption key is not configured" });
+    return send(res, 200, { key: encryptionKey });
   } catch (error) {
-    console.error("ALPINOSS restore-secret sync failed:", error.name || "request error");
+    console.error("ALPINOSS restore OIDC verification failed:", error.name || "verification error");
+    return send(res, 503, { error: "Could not verify GitHub Actions identity" });
   }
 }
 
@@ -1796,6 +1809,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { status: "ok", service: "nexora-payment-integrity-api", mode: pool ? "database" : "demo-only" });
     }
     const backupStatusMatch = /^\/internal\/backup\/([0-9a-f-]{36})$/.exec(pathname);
+    if (req.method === "GET" && pathname === "/internal/restore/encryption-key") return await handleRestoreEncryptionKey(req, res);
     if (req.method === "GET" && pathname === "/internal/backup/preflight") return await handleBackupPreflight(req, res);
     if (req.method === "POST" && pathname === "/internal/backup/github-actions-secrets-permission-test") {
       return await handleGitHubActionsSecretPermissionTest(req, res);
@@ -1851,7 +1865,7 @@ const server = createServer(async (req, res) => {
 server.headersTimeout = 15_000;
 server.requestTimeout = 30_000;
 server.keepAliveTimeout = 5_000;
-server.listen(PORT, "0.0.0.0", () => { console.log("NEXORA Payment Integrity API listening on port " + PORT); void syncBackupEncryptionKeyToRestoreRepository(); });
+server.listen(PORT, "0.0.0.0", () => console.log("NEXORA Payment Integrity API listening on port " + PORT));
 async function shutdown() {
   server.close(async () => {
     const child = activeBackupChild;
