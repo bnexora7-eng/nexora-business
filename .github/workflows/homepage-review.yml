@@ -54,7 +54,7 @@ jobs:
               if phrase not in source: errors.append(f"Missing required content: {phrase}")
           if 'name="viewport"' not in source: errors.append("Missing responsive viewport meta tag")
           if "prefers-reduced-motion" not in source: errors.append("Missing reduced-motion support")
-          if "assets/alpinoss-official.jpg" not in source: errors.append("Official logo reference missing")
+          if "assets/alpinoss-hero.svg" not in source: errors.append("New ALPINOSS hero emblem reference missing")
           if errors:
               print("\n".join(errors)); sys.exit(1)
           print(f"PASS: homepage parsed; {len(parser.links)} links and {len(parser.images)} local assets checked.")
