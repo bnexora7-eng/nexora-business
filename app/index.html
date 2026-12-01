@@ -76,6 +76,10 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 @media(max-width:520px){.top{height:52px}.hero{padding:28px 0 12px}.tabs{gap:11px;padding:15px 0 24px}.tabs button{min-height:155px;padding:17px 16px}.tabs button strong{font-size:15px;letter-spacing:.09em}.tabs button small{font-size:11px;max-width:85%}.tab-symbol{right:17px;top:15px}.tab-plus{right:15px;bottom:9px}}
 @media(max-width:360px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{min-height:145px;padding:14px 12px}.tabs button strong{font-size:13px}}
 
+
+
+/* Final responsive safeguard: keep the four workspace areas in a 2×2 mobile grid */
+@media(max-width:700px){#workspace-app .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 </head>
 <body>
