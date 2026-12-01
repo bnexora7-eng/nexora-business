@@ -668,7 +668,7 @@ async function authRateLimited(req) {
 }
 function bearerToken(req) {
   const header = String(req.headers.authorization || "");
-  const match = /^Bearer ([A-Za-z0-9_-]{40,})$/.exec(header);
+  const match = /^Bearer ([A-Za-z0-9_.-]{40,})$/.exec(header);
   return match ? match[1] : null;
 }
 async function createUserSession(userId) {
