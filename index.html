@@ -249,6 +249,21 @@ footer{display:none}
 <span>© 2026 ALPINOSS</span>
 </div></footer>
 <script>
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener("click", event => {
+    const target = document.querySelector(link.getAttribute("href"));
+    if (!target) return;
+    const section = target.closest(".section");
+    if (section) {
+      event.preventDefault();
+      document.querySelectorAll(".section.is-open").forEach(item => item.classList.remove("is-open"));
+      section.classList.add("is-open");
+      document.getElementById("main-menu")?.removeAttribute("open");
+      history.replaceState(null, "", link.getAttribute("href"));
+      window.scrollTo({top: section.offsetTop - 78, behavior: "smooth"});
+    }
+  });
+});
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(error => {
