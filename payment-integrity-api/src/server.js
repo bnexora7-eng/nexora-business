@@ -292,18 +292,22 @@ async function handleRestoreEncryptionKey(req, res) {
     const audienceValid = claims.aud === RESTORE_OIDC_AUDIENCE ||
       (Array.isArray(claims.aud) && claims.aud.includes(RESTORE_OIDC_AUDIENCE));
     const subject = "repo:" + RESTORE_OIDC_REPOSITORY + ":ref:refs/heads/main";
-    const claimsValid =
-      claims.iss === "https://token.actions.githubusercontent.com" &&
-      audienceValid &&
-      claims.sub === subject &&
-      claims.repository === RESTORE_OIDC_REPOSITORY &&
-      claims.repository_owner === "bnexora7-eng" &&
-      claims.ref === "refs/heads/main" &&
-      claims.event_name === "workflow_dispatch" &&
-      claims.workflow_ref === RESTORE_OIDC_WORKFLOW_REF &&
-      Number.isFinite(claims.exp) && claims.exp > now &&
-      (!Number.isFinite(claims.nbf) || claims.nbf <= now + 30);
-    if (!claimsValid) return send(res, 403, { error: "This GitHub Actions workflow is not authorized" });
+    const failedClaims = [];
+    if (claims.iss !== "https://token.actions.githubusercontent.com") failedClaims.push("iss");
+    if (!audienceValid) failedClaims.push("aud");
+    if (claims.sub !== subject) failedClaims.push("sub");
+    if (claims.repository !== RESTORE_OIDC_REPOSITORY) failedClaims.push("repository");
+    if (claims.repository_owner !== "bnexora7-eng") failedClaims.push("repository_owner");
+    if (claims.ref !== "refs/heads/main") failedClaims.push("ref");
+    if (claims.event_name !== "workflow_dispatch") failedClaims.push("event_name");
+    if (claims.workflow_ref !== RESTORE_OIDC_WORKFLOW_REF) failedClaims.push("workflow_ref");
+    if (!Number.isFinite(claims.exp) || claims.exp <= now) failedClaims.push("exp");
+    if (Number.isFinite(claims.nbf) && claims.nbf > now + 30) failedClaims.push("nbf");
+    if (failedClaims.length) {
+      // Log claim names only; never log the JWT, claim values, or encryption key.
+      console.warn("ALPINOSS restore OIDC claims rejected:", failedClaims.join(","));
+      return send(res, 403, { error: "This GitHub Actions workflow is not authorized" });
+    }
 
     const encryptionKey = String(process.env.BACKUP_ENCRYPTION_KEY || "");
     if (encryptionKey.length < 24) return send(res, 503, { error: "Backup encryption key is not configured" });
