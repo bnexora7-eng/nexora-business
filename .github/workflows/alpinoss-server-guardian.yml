@@ -29,6 +29,7 @@ jobs:
     steps:
       - name: Check API readiness, database connection and response time
         id: api
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -50,6 +51,7 @@ jobs:
 
       - name: Check Render API metrics for production service and PostgreSQL
         id: render_metrics
+        continue-on-error: true
         if: github.event_name != 'pull_request'
         shell: bash
         env:
@@ -107,6 +109,7 @@ jobs:
 
       - name: Check public ALPINOSS pages and response times
         id: pages
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -128,6 +131,8 @@ jobs:
           if [ "$failed" -ne 0 ]; then exit 1; fi
 
       - name: Check HTTPS certificate validity
+        id: certificates
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -148,6 +153,8 @@ jobs:
           done
 
       - name: Check privacy disclosure and account deletion endpoint
+        id: privacy
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -192,7 +199,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update a GitHub incident when a check fails
-        if: failure() && github.event_name != 'pull_request'
+        if: (failure() || steps.api.outcome == 'failure' || steps.render_metrics.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.certificates.outcome == 'failure' || steps.privacy.outcome == 'failure') && github.event_name != 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
@@ -223,3 +230,26 @@ jobs:
               });
               core.info(`Created incident #${created.data.number}`);
             }
+
+      - name: Enforce final production check result
+        if: always()
+        shell: bash
+        env:
+          API_OUTCOME: ${{ steps.api.outcome }}
+          RENDER_METRICS_OUTCOME: ${{ steps.render_metrics.outcome }}
+          PAGES_OUTCOME: ${{ steps.pages.outcome }}
+          CERTIFICATES_OUTCOME: ${{ steps.certificates.outcome }}
+          PRIVACY_OUTCOME: ${{ steps.privacy.outcome }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for check in API_OUTCOME RENDER_METRICS_OUTCOME PAGES_OUTCOME CERTIFICATES_OUTCOME PRIVACY_OUTCOME; do
+            outcome="${!check}"
+            echo "$check: ${outcome:-unknown}"
+            if [ "$outcome" = "failure" ]; then failed=1; fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::One or more production checks failed. See the health report and incident issue."
+            exit 1
+          fi
+          echo "PASS: all applicable production checks completed successfully."
