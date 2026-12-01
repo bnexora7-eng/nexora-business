@@ -2,12 +2,12 @@
   "expo": {
     "name": "ALPINOSS",
     "slug": "alpinoss",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.alpinoss.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": []
     },
     "extra": {
