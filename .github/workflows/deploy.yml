@@ -216,8 +216,17 @@ jobs:
             if (await page.locator('[data-tab="' + key + '"]').count() !== 1) throw new Error("Missing workspace menu item: " + key);
           }
           await page.setViewportSize({ width: 390, height: 844 });
-          const columns = await page.locator(".tabs").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-          if (columns !== 2) throw new Error("Mobile workspace menu should have two columns; got " + columns);
+          const mobileMenu = page.locator("#workspace-app nav.tabs");
+          const mobileLayout = await mobileMenu.evaluate(el => ({
+            columns: getComputedStyle(el).gridTemplateColumns,
+            display: getComputedStyle(el).display,
+            parentId: el.parentElement?.id,
+            inlineStyle: el.getAttribute("style"),
+            className: el.className
+          }));
+          console.log("ALPINOSS_MOBILE_LAYOUT", JSON.stringify(mobileLayout));
+          const columns = mobileLayout.columns.trim().split(/\s+/).length;
+          if (columns !== 2) throw new Error("Mobile workspace menu should have two columns; got " + mobileLayout.columns);
           console.log("PASS ALPINOSS member workspace stays hidden until session verification");
           console.log("PASS ALPINOSS mobile 2x2 menu, single official intro artwork and four menu entries");
           console.log("PASS ALPINOSS AI feature is accurately marked unavailable until server configuration is approved");
