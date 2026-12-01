@@ -304,8 +304,13 @@ async function handleRestoreEncryptionKey(req, res) {
     if (!Number.isFinite(claims.exp) || claims.exp <= now) failedClaims.push("exp");
     if (Number.isFinite(claims.nbf) && claims.nbf > now + 30) failedClaims.push("nbf");
     if (failedClaims.length) {
-      // Log claim names only; never log the JWT, claim values, or encryption key.
-      console.warn("ALPINOSS restore OIDC claims rejected:", failedClaims.join(","));
+      // The signed subject is an identity label, not a credential. Log it only
+      // when mismatched so the exact GitHub subject format can be corrected.
+      console.warn("ALPINOSS restore OIDC claims rejected:", JSON.stringify({
+        failed: failedClaims,
+        actual_subject: failedClaims.includes("sub") ? String(claims.sub || "").slice(0, 256) : undefined,
+        expected_subject: failedClaims.includes("sub") ? subject : undefined
+      }));
       return send(res, 403, { error: "This GitHub Actions workflow is not authorized" });
     }
 
