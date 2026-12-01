@@ -22,6 +22,8 @@
     "typescript": "~5.9.2"
   },
   "overrides": {
-    "postcss": "8.5.33"
+    "postcss": "8.5.33",
+    "cross-spawn": "7.1.0",
+    "tar": "8.0.0"
   }
 }
