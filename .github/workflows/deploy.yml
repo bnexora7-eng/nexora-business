@@ -78,21 +78,21 @@ jobs:
           echo "PASS: ALPINOSS operator quotation page is published."
           curl --fail --silent --show-error --location "$URL/app/" -o /tmp/alpinoss-app.html
           grep -q "ALPINOSS Workspace" /tmp/alpinoss-app.html
-          grep -q "AI generation is not active" /tmp/alpinoss-app.html
+          grep -q "AI planning is not available yet" /tmp/alpinoss-app.html
           ! grep -q 'id="ai-form"' /tmp/alpinoss-app.html
-          for section in PLATFORM TECHNOLOGY MARKETPLACE COMMUNITY; do
+          for section in "MY SPACE" "DIGITAL TOOLS" MARKETPLACE COMMUNITY; do
             grep -q "$section" /tmp/alpinoss-app.html
           done
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
-          grep -q 'assets/alpinoss-official.jpg' /tmp/alpinoss-site.html
+          grep -q 'assets/alpinoss-hero.svg' /tmp/alpinoss-site.html
           grep -q '../assets/alpinoss-official.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-site.html
-          curl --fail --silent --show-error --location "$URL/assets/alpinoss-official.jpg" -o /tmp/alpinoss-logo.jpg
-          test -s /tmp/alpinoss-logo.jpg
-          file /tmp/alpinoss-logo.jpg | grep -qi "jpeg image data"
-          echo "PASS: original ALPINOSS logo and all four workspace menu sections are present."
+          curl --fail --silent --show-error --location "$URL/assets/alpinoss-hero.svg" -o /tmp/alpinoss-hero.svg
+          test -s /tmp/alpinoss-hero.svg
+          grep -q '<svg' /tmp/alpinoss-hero.svg
+          echo "PASS: ALPINOSS hero artwork and all four workspace menu sections are present."
           curl --fail --silent --show-error --location "$URL/order.html" -o /tmp/alpinoss-order.html
           grep -q "Project enquiry" /tmp/alpinoss-order.html
           grep -q "Prepare email enquiry" /tmp/alpinoss-order.html
@@ -203,31 +203,24 @@ jobs:
             }
             console.log("PASS: ACCEPT, REVIEW and REJECT render correctly in the public browser demo.");
 
-          // Verify the real ALPINOSS workspace menu, logo asset and mobile 2x2 layout.
+          // Verify the public ALPINOSS workspace protects member-only content before authentication.
           await page.goto("https://bnexora7-eng.github.io/nexora-business/app/?menu-check=" + Date.now(), { waitUntil: "networkidle", timeout: 60000 });
-          await page.locator("#workspace-app").waitFor({ state: "visible" });
-          if (await page.locator("#ai-form").count() !== 0) throw new Error("Disabled AI form must not be presented as active");
-          if (!(await page.getByText("AI generation is not active.", { exact: false }).count())) throw new Error("AI disabled-state explanation is missing");
           await page.locator("#gate").waitFor({ state: "visible" });
+          if (await page.locator("#workspace-app").isVisible()) throw new Error("Member workspace must remain hidden before session verification");
+          if (!(await page.locator("#signout").isHidden())) throw new Error("Sign-out must remain hidden before authentication");
+          if (await page.locator("#ai-form").count() !== 0) throw new Error("Disabled AI form must not be presented as active");
+          if (!(await page.getByText("AI planning is not available yet.", { exact: false }).count())) throw new Error("AI disabled-state explanation is missing");
           const introLogo = page.locator("#alpinoss-intro img");
-          if (await introLogo.count() !== 1) throw new Error("Expected exactly one full-screen ALPINOSS intro artwork");
+          if (await introLogo.count() !== 1) throw new Error("Expected exactly one official ALPINOSS opening artwork");
           if (!(await introLogo.evaluate(img => img.complete && img.naturalWidth > 0))) throw new Error("Official ALPINOSS intro artwork did not load");
-          if (await page.locator(".brand-visual img").count() !== 0) throw new Error("A duplicate logo must not appear in the workspace menu");
-          await page.locator("#alpinoss-intro").waitFor({ state: "hidden", timeout: 10000 });
           for (const key of ["business", "technology", "marketplace", "community"]) {
-            const tab = page.locator('[data-tab="' + key + '"]');
-            await tab.click();
-            if (await tab.getAttribute("aria-pressed") !== "true") throw new Error("Menu state did not update for " + key);
-            if (!(await page.locator("#tab-" + key).isVisible())) throw new Error("Menu panel did not open for " + key);
-            for (const other of ["business", "technology", "marketplace", "community"].filter(item => item !== key)) {
-              if (await page.locator("#tab-" + other).isVisible()) throw new Error("Unexpected visible panel: " + other);
-            }
-            console.log("PASS ALPINOSS menu " + key.toUpperCase());
+            if (await page.locator('[data-tab="' + key + '"]').count() !== 1) throw new Error("Missing workspace menu item: " + key);
           }
           await page.setViewportSize({ width: 390, height: 844 });
           const columns = await page.locator(".tabs").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
           if (columns !== 2) throw new Error("Mobile workspace menu should have two columns; got " + columns);
-          console.log("PASS ALPINOSS mobile 2x2 menu, single intro artwork and no duplicate menu logo");
+          console.log("PASS ALPINOSS member workspace stays hidden until session verification");
+          console.log("PASS ALPINOSS mobile 2x2 menu, single official intro artwork and four menu entries");
           console.log("PASS ALPINOSS AI feature is accurately marked unavailable until server configuration is approved");
           } finally {
             await browser.close();
