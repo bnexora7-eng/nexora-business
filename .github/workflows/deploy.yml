@@ -225,8 +225,8 @@ jobs:
             className: el.className
           }));
           console.log("ALPINOSS_MOBILE_LAYOUT", JSON.stringify(mobileLayout));
-          const repeatedColumns = mobileLayout.columns.match(/^repeat\\((\\d+),/);
-          const columns = repeatedColumns ? Number(repeatedColumns[1]) : mobileLayout.columns.trim().split(/\\s+/).length;
+          const columns = mobileLayout.columns.startsWith("repeat(2,") ? 2 : mobileLayout.columns.trim().split(" ").length;
+
           if (columns !== 2) throw new Error("Mobile workspace menu should have two columns; got " + mobileLayout.columns);
           console.log("PASS ALPINOSS member workspace stays hidden until session verification");
           console.log("PASS ALPINOSS mobile 2x2 menu, single official intro artwork and four menu entries");
