@@ -94,6 +94,59 @@ footer{padding:32px 0 42px;color:#9eb6c4;font-size:12px}
 @media(max-width:850px){.hero-inner{grid-template-columns:1fr .8fr}.navlinks{gap:12px}.navlinks>a{font-size:10px}.areas{grid-template-columns:1fr 1fr}.area:last-child{grid-column:1/-1}.about-grid,.contact-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.wrap{width:min(100% - 28px,1160px)}.nav{min-height:66px}.navlinks>a{display:none}.hero{margin-top:15px;min-height:0}.hero-inner{grid-template-columns:1fr;padding:30px 22px;gap:12px}.hero h1{font-size:clamp(43px,13vw,66px)}.hero-intro{font-size:15px;margin-top:17px}.hero-art-wrap{min-height:190px}.hero-art{max-height:230px;width:min(82%,330px)}.hero-caption{right:4px;bottom:0}.section{padding:60px 0}.audience{grid-template-columns:1fr}.areas{grid-template-columns:1fr}.area:last-child{grid-column:auto}.area{min-height:0}.pricing-band{align-items:flex-start;flex-direction:column;padding:25px}.btn{min-height:45px}.trustline{gap:9px 15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+
+/* ALPINOSS presentation refinement: brighter, welcoming premium technology palette */
+:root{color-scheme:light;--ink:#f4f8fb;--ink2:#eaf2f7;--panel:#ffffff;--line:#cbdde8;--white:#10283b;--muted:#526d80;--cyan:#087fa8;--blue:#147fbd;--gold:#a96b24;--mint:#168a78}
+body{background:linear-gradient(180deg,#f7fbfd 0%,#edf5f8 48%,#f8fbfc 100%);color:#10283b}
+header{background:#f8fcfdf2;border-bottom:1px solid #d5e4ec;box-shadow:0 6px 24px #163c5010}
+.brand{color:#10283b;text-shadow:none}
+.navlinks>a,.menu summary{color:#3d5a6e}
+.menu summary{border-color:#bdd2df}
+.menu-panel{background:#fff;border-color:#c8dbe5;box-shadow:0 18px 45px #163c5020}
+.menu-panel a{color:#29485d}.menu-panel a:hover{background:#e8f4f8;color:#075c7d}
+.hero{border-color:#b9d8e5;background:radial-gradient(ellipse at 78% 30%,#7bd8e777 0,transparent 42%),radial-gradient(ellipse at 12% 100%,#b4e8d766 0,transparent 43%),linear-gradient(120deg,#e7f5fa,#d9edf5 56%,#e7f4ef);box-shadow:0 24px 60px #17445a18}
+.hero:before{background-image:linear-gradient(#247b9b12 1px,transparent 1px),linear-gradient(90deg,#247b9b12 1px,transparent 1px)}
+.hero:after{border-color:#247b9b24;box-shadow:0 0 0 34px #247b9b08,0 0 0 72px #247b9b06,0 0 90px #44bfe51f}
+.kicker{color:#087fa8}
+.slogan{color:#18374b}.slogan span{color:#9a641f}
+.hero-intro{color:#456276}
+.btn-primary{background:linear-gradient(110deg,#3cb9d9,#72d6c3);color:#082b3c;box-shadow:0 10px 28px #2b9db52b}
+.btn-ghost{border-color:#8baebe;color:#24475c;background:#ffffffa8}
+.hero-art{filter:drop-shadow(0 18px 30px #1a52602b)}
+.hero-caption{color:#4d7182}
+.trustline{color:#456779}
+.trustline span:before{box-shadow:0 0 10px #168a7840}
+.section{border-bottom-color:#d8e6ed}
+.lead{color:#526d80}
+.about-copy,.vision-card{border-color:#cbdde8;background:linear-gradient(145deg,#fff,#edf5f8);box-shadow:0 12px 35px #173f5510}
+.about-copy p{color:#526d80}
+.vision-card{background:radial-gradient(ellipse at 90% 10%,#a7e4e455,transparent 52%),linear-gradient(145deg,#e5f4f7,#f3f8f7)}
+.vision-card p{color:#496678}
+.vision-card:after{border-color:#168a7828;box-shadow:0 0 0 22px #168a7808,0 0 0 46px #168a7806}
+.audience article{background:#fff;border-color:#d1e1e9;box-shadow:0 8px 24px #173f5509}
+.audience strong{color:#19394d}.audience p{color:#5c7586}
+.area{border-color:#cbdde8;background:linear-gradient(155deg,#fff,#edf5f8);box-shadow:0 12px 30px #173f550d}
+.area:hover{border-color:#63b9ce;box-shadow:0 18px 40px #173f5517,0 0 22px #55cbe214}
+.area-icon{background:#e3f4f8;border-color:#b5dce7;color:#087fa8}
+.area:nth-child(2) .area-icon{color:#9a641f;background:#fbf1e2;border-color:#ead3ae}
+.area:nth-child(3) .area-icon{color:#168a78;background:#e4f5f0;border-color:#b8e1d5}
+.area-index{color:#68899b}
+.area h3{color:#17394e}
+.area p{color:#536e80}
+.area ul{color:#3d5d70}
+.area-link{color:#087fa8}
+.area:nth-child(2) .area-link{color:#99621e}.area:nth-child(3) .area-link{color:#168a78}
+.pricing-band{border-color:#c3d9e4;background:linear-gradient(105deg,#e3f2f7,#f5f8f7 65%,#f7f0e5);box-shadow:0 12px 30px #173f550c}
+.pricing-band p{color:#536e80}
+.contact-panel{border-color:#cbdde8;background:linear-gradient(145deg,#fff,#edf5f8);box-shadow:0 12px 30px #173f550c}
+.contact-panel p{color:#536e80}
+.contact-email{color:#087fa8}
+.note{border-left-color:#c08a42;background:#fbf4e8;color:#6b542f}
+footer{color:#637d8d}
+.footer-brand{color:#17394e}.footer-brand small{color:#087fa8}
+.footer-links a{color:#526d80}.footer-links a:hover{color:#087fa8}
+@media(max-width:620px){.hero{background:radial-gradient(ellipse at 78% 28%,#7bd8e766 0,transparent 48%),linear-gradient(145deg,#e7f5fa,#e4f1ed)}}
+
 </style>
 </head>
 <body>
