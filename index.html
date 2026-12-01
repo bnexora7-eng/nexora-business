@@ -136,6 +136,30 @@ footer{display:none}
 @keyframes sectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
+/* MATRIX visual direction: abstract digital world, no people or franchise assets */
+:root{--matrix-green:#52ff76}
+body{background:#020704;color:#e8ffec}
+header{background:#030b06ed;border-bottom:1px solid #164c24;box-shadow:0 8px 34px #000b}
+.brand{color:#eaffed;text-shadow:0 0 16px #36ff6750}
+.menu summary{background:#07180b;border-color:#26733a;color:#caffd2}
+.menu-panel{background:#030b06;border-color:#1d6b31}
+.menu-tile,.tile-market,.tile-community,.tile-world{background:linear-gradient(145deg,#0b2811,#030b06);border-color:#1c6b31}
+.menu-tile:before{border-color:#52ff7666}.menu-tile:hover{border-color:#79ff91;box-shadow:0 12px 34px #16ff4a30}
+.menu-tile strong{color:#eaffed}.menu-tile small,.tile-no{color:#9bcfa5}
+.tile-icon,.tile-market .tile-icon,.tile-community .tile-icon,.tile-world .tile-icon{color:#64ff83;text-shadow:0 0 20px #39ff66}
+.logo-stage{background:radial-gradient(ellipse at 50% 49%,#0a3515 0,#041009 37%,#020704 76%);isolation:isolate}
+.logo-stage:before{content:"";position:absolute;inset:-15%;z-index:-2;width:auto;aspect-ratio:auto;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 7.5%,#39ff6810 7.55%,transparent 7.8% 12.5%),repeating-linear-gradient(0deg,transparent 0 47px,#42ff6810 48px,transparent 49px 96px),radial-gradient(ellipse at center,#0d4c1c55,transparent 62%);filter:none;animation:matrixPulse 7s ease-in-out infinite alternate}
+.logo-stage:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent 0%,#42ff7609 48%,transparent 52%);background-size:100% 9px;opacity:.48}
+.matrix-rain{position:absolute;inset:0;display:flex;justify-content:space-around;overflow:hidden;pointer-events:none;opacity:.62;mask-image:radial-gradient(ellipse at center,#000 5%,#0009 48%,transparent 83%)}
+.matrix-rain span{writing-mode:vertical-rl;white-space:nowrap;letter-spacing:7px;font:700 13px/1.4 ui-monospace,monospace;color:#50ff70;text-shadow:0 0 10px #24ff4c;opacity:.28;animation:matrixFall 10s linear infinite}
+.matrix-rain span:nth-child(3n){animation-duration:14s;opacity:.4;color:#a6ffb1}.matrix-rain span:nth-child(3n + 1){animation-duration:8s;opacity:.2}.matrix-rain span:nth-child(even){animation-delay:-5s}
+.matrix-emblem{width:min(55vw,430px);max-height:47vh;filter:drop-shadow(0 0 24px #28ff5c55);animation:matrixHover 6s ease-in-out infinite}
+.wordmark{background:linear-gradient(180deg,#f1fff3 0%,#a7ffb5 30%,#eaffed 48%,#4fae62 72%,#d9ffe0 100%);-webkit-background-clip:text;background-clip:text;text-shadow:0 0 26px #26ff4b3b;letter-spacing:.18em}
+.brand-slogan{color:#75ff8e;text-shadow:0 0 14px #28ff4b55;letter-spacing:.4em}
+.matrix-scanline{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,#6aff8210 50%,transparent 52%);background-size:100% 7px;opacity:.3}
+@keyframes matrixFall{from{transform:translateY(-28%)}to{transform:translateY(28%)}}@keyframes matrixHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes matrixPulse{from{opacity:.48;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@media(max-width:620px){.matrix-emblem{width:min(76vw,330px);max-height:40vh}.matrix-rain span{font-size:10px;letter-spacing:5px}}
+@media(prefers-reduced-motion:reduce){.matrix-rain span,.matrix-emblem,.logo-stage:before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -153,28 +177,8 @@ footer{display:none}
 </nav></div></header>
 <main>
 <section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage">
-<svg class="brand-emblem" viewBox="0 0 420 420" role="img" aria-label="ALPINOSS cosmic energy portal">
-<defs>
- <linearGradient id="portalMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8ffff"/><stop offset=".35" stop-color="#789caf"/><stop offset=".62" stop-color="#e7faff"/><stop offset="1" stop-color="#52758b"/></linearGradient>
- <linearGradient id="portalBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c9ffff"/><stop offset=".4" stop-color="#4be4ff"/><stop offset="1" stop-color="#087bd0"/></linearGradient>
- <filter id="portalGlow"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<circle cx="210" cy="210" r="155" fill="none" stroke="#38c9f5" stroke-width="1.5" opacity=".17"/>
-<circle cx="210" cy="210" r="128" fill="none" stroke="#83eaff" stroke-width="1" stroke-dasharray="2 13" opacity=".6"/>
-<path d="M210 54 C297 54 366 123 366 210 C366 297 297 366 210 366" fill="none" stroke="url(#portalMetal)" stroke-width="19" stroke-linecap="round"/>
-<path d="M210 366 C123 366 54 297 54 210 C54 123 123 54 210 54" fill="none" stroke="url(#portalMetal)" stroke-width="19" stroke-linecap="round" opacity=".92"/>
-<path d="M210 91 C276 91 329 144 329 210 C329 276 276 329 210 329" fill="none" stroke="#56dfff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-<path d="M210 329 C144 329 91 276 91 210 C91 144 144 91 210 91" fill="none" stroke="#56dfff" stroke-width="3" stroke-linecap="round" opacity=".4"/>
-<path d="M154 210 Q210 132 266 210 Q210 288 154 210Z" fill="#0b3858" stroke="url(#portalBlue)" stroke-width="3" filter="url(#portalGlow)"/>
-<path d="M181 210 Q210 169 239 210 Q210 251 181 210Z" fill="url(#portalBlue)" filter="url(#portalGlow)"/>
-<path d="M210 184 L224 210 L210 236 L196 210Z" fill="#f1ffff" opacity=".95"/>
-<circle cx="210" cy="54" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
-<circle cx="366" cy="210" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
-<circle cx="210" cy="366" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
-<circle cx="54" cy="210" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
-</svg>
-<div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div>
-<div class="logo-orbit orbit-one"></div><div class="logo-orbit orbit-two"></div>
+<svg class="brand-emblem matrix-emblem" viewBox="0 0 520 420" role="img" aria-label="ALPINOSS digital matrix emblem"><defs><linearGradient id="ms" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0fff2"/><stop offset=".45" stop-color="#8fbd99"/><stop offset="1" stop-color="#d5ffe0"/></linearGradient><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2ffe6"/><stop offset=".4" stop-color="#65ff83"/><stop offset="1" stop-color="#00a832"/></linearGradient><filter id="mglow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="#06150a" stroke="#1b6e30" stroke-width="15"/><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="none" stroke="url(#ms)" stroke-width="7"/><path d="M260 111 413 365H340L260 232 180 365H107Z" fill="#071d0d" stroke="#43ef68" stroke-width="4" filter="url(#mglow)"/><path d="M260 153 319 253 260 350 201 253Z" fill="#0b2a12" stroke="url(#mg)" stroke-width="5"/><path d="M260 174 294 253 260 311 226 253Z" fill="#72ff8b" opacity=".92" filter="url(#mglow)"/><path d="M260 190V300M224 253H296M185 342H335" stroke="#e1ffe5" stroke-width="3"/><path d="M85 365H435M132 328H388M177 291H343" stroke="#4bff70" stroke-width="2" opacity=".72"/></svg>
+<div class="matrix-rain" aria-hidden="true"><span>010101100101</span><span>101001011010</span><span>001101101001</span><span>110010010110</span><span>010110101001</span><span>101101001011</span><span>001011010110</span><span>110101001101</span><span>010010110101</span><span>101100101010</span><span>001011101001</span><span>110100101101</span><span>011010010110</span><span>100101101001</span><span>010110010101</span><span>101001101010</span></div><div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div><div class="matrix-scanline" aria-hidden="true"></div>
 </div></section>
 
 <section class="section" id="about"><div class="wrap">
