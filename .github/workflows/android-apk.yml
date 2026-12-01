@@ -73,7 +73,7 @@ jobs:
           test -x "$APKSIGNER"
           test -x "$AAPT"
           "$APKSIGNER" verify --verbose "$APK"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='com.alpinoss.app' versionCode='6' versionName='0.5.1'"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.alpinoss.app' versionCode='7' versionName='0.5.2'"
           sha256sum "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
