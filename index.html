@@ -141,7 +141,7 @@ footer{display:none}
 :root{color-scheme:dark;--cabin-black:#02050b;--cabin-graphite:#080f1b;--cabin-carbon:#050a12;--cabin-blue:#075dff;--cabin-electric:#00aaff;--cabin-cyan:#48e5ff;--cabin-titanium:#dcecff;--cabin-ivory:#f6fbff}
 html,body{background:#02050b;color:#f6fbff}
 body{background-image:radial-gradient(ellipse at 50% 20%,#075dff20,transparent 45%),linear-gradient(180deg,#050a12,#02050b 65%)}
-.topline{height:3px;background:linear-gradient(90deg,#02050b 0%,#075dff 18%,#00c8ff 50%,#075dff 82%,#02050b 100%);box-shadow:0 0 18px #008cffaa}
+.topline{height:3px;background:linear-gradient(90deg,#02050b 0%,#075dff 18%,#00d9ff 50%,#075dff 82%,#02050b 100%);box-shadow:0 0 18px #008cffaa}
 header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px solid #168dff;box-shadow:0 10px 38px #006dff33}
 .brand{color:#fff;text-shadow:0 0 18px #008cffaa,0 2px 22px #55baff55}
 .menu summary{background:linear-gradient(145deg,#123b70,#07101e);border:1px solid #168dff;color:#fff;box-shadow:inset 0 0 18px #087bff22,0 0 15px #006dff22}
@@ -150,7 +150,7 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 .menu-tile,.tile-market,.tile-community,.tile-world,.tile-prices{background:linear-gradient(145deg,#132b49 0%,#091525 48%,#040912 100%);border:1px solid #24649b;box-shadow:inset 0 1px #b4e7ff16}
 .menu-tile:before{border-color:#42bfff99}
 .menu-tile:hover{border-color:#4beaff;box-shadow:0 0 0 1px #008cff66,0 12px 35px #006dff66}
-.menu-tile strong{color:#fff;text-shadow:0 1px 8px #000}.menu-tile small,.tile-no{color:#c4e5ff}
+.menu-tile strong{color:#fff;text-shadow:0 1px 8px #000}.menu-tile small,.tile-no{color:#d7efff}
 .tile-icon,.menu-tile .tile-icon{color:#50dcff;text-shadow:0 0 8px #00aaff,0 0 24px #007bff}
 .tile-market{background:linear-gradient(145deg,#075dff,#09264a 55%,#040912);border-color:#38cfff}
 .tile-market .tile-icon{color:#fff}
@@ -159,10 +159,10 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 .tile-prices{background:linear-gradient(145deg,#064b9b,#071321);border-color:#35d8ff}
 .tile-prices .tile-icon{color:#fff}
 .hero{background:transparent}
-.logo-stage{background:radial-gradient(ellipse at 50% 46%,#006dff66 0%,#006dff20 24%,transparent 55%),radial-gradient(ellipse at 50% 100%,#00c8ff24,transparent 48%),linear-gradient(135deg,#101d30 0%,#02050b 52%,#0b1c31 100%);isolation:isolate}
+.logo-stage{background:radial-gradient(ellipse at 50% 46%,#006dff66 0%,#006dff20 24%,transparent 55%),radial-gradient(ellipse at 50% 100%,#00d9ff24,transparent 48%),linear-gradient(135deg,#101d30 0%,#02050b 52%,#0b1c31 100%);isolation:isolate}
 .logo-stage:before{inset:0;z-index:-3;width:auto;aspect-ratio:auto;border-radius:0;filter:none;animation:none;background:repeating-linear-gradient(45deg,#d9eaff12 0 1px,transparent 1px 4px),repeating-linear-gradient(135deg,#0000 0 3px,#b8d9f012 3px 4px,transparent 4px 8px),radial-gradient(ellipse at 50% 50%,#087bff35,transparent 62%)}
 .logo-stage:after{content:"";position:absolute;inset:5% 7%;z-index:-1;pointer-events:none;border:1px solid #38cfff70;border-radius:48% 48% 43% 43%;box-shadow:inset 0 0 75px #087bff30,0 0 65px #087bff44}
-.alpinoss-emblem{width:min(45vw,350px);max-height:42vh;filter:drop-shadow(0 22px 34px #000) drop-shadow(0 0 16px #007bff) drop-shadow(0 0 36px #00c8ff99);animation:cabinFloat 8s ease-in-out infinite}
+.alpinoss-emblem{width:min(45vw,350px);max-height:42vh;filter:drop-shadow(0 22px 34px #000) drop-shadow(0 0 16px #007bff) drop-shadow(0 0 36px #00d9ff99);animation:cabinFloat 8s ease-in-out infinite}
 .wordmark{background:linear-gradient(180deg,#fff 0%,#d9f4ff 24%,#7d9bb8 46%,#fff 60%,#9dc8e9 82%,#f4fbff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 32px #000,0 0 24px #008cff66;letter-spacing:.23em}
 .brand-slogan{color:#55dcff;text-shadow:0 0 8px #00aaff,0 0 24px #007bff;letter-spacing:.46em}
 .menu-extras a{color:#d5efff!important;border-color:#24649b}
@@ -170,6 +170,17 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 @keyframes cabinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:620px){.alpinoss-emblem{width:min(68vw,295px);max-height:37vh}.wordmark{letter-spacing:.15em}.brand-slogan{letter-spacing:.26em}.menu-tile{min-height:84px}.menu-tile strong{font-size:1rem}.menu-tile small{font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){.alpinoss-emblem{animation:none!important}}
+
+/* High-contrast enamel accents: electric blue, racing red, restrained caramel */
+:root{--cabin-red:#ed123b;--cabin-caramel:#c98745}
+.logo-stage{background:radial-gradient(ellipse at 42% 45%,#075dff88 0%,#075dff25 27%,transparent 55%),radial-gradient(ellipse at 62% 48%,#e9003d55 0%,transparent 38%),linear-gradient(135deg,#111d2d 0%,#02050b 52%,#1b0913 100%)}
+.logo-stage:before{background:repeating-linear-gradient(45deg,#d9eaff16 0 1px,transparent 1px 4px),repeating-linear-gradient(135deg,#0000 0 3px,#b8d9f016 3px 4px,transparent 4px 8px),radial-gradient(ellipse at 50% 50%,#087bff45,transparent 62%)}
+.logo-stage:after{border-color:#45cfff88;box-shadow:inset 0 0 75px #087bff40,0 0 65px #087bff55,0 0 95px #e9003d22}
+.menu-tile,.tile-market,.tile-community,.tile-world,.tile-prices{background:linear-gradient(145deg,#132b49 0%,#091525 48%,#040912 100%);border-color:#24649b}
+.tile-market{background:linear-gradient(135deg,#075dff,#09264a 55%,#040912);border-color:#38cfff}
+.tile-prices{background:linear-gradient(135deg,#7e0928,#30101d 48%,#071321);border-color:#ff456a}
+.tile-prices .tile-icon{color:#ffd2a0;text-shadow:0 0 12px #ff9a4a}
+.brand-slogan{background:linear-gradient(90deg,#52dcff,#f3f8ff 48%,#ff647c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 16px #007bff66}
 </style>
 </head>
 <body>
@@ -188,7 +199,33 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 </nav></div></header>
 <main>
 <section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage">
-<svg class="brand-emblem alpinoss-emblem" viewBox="0 0 520 420" role="img" aria-label="ALPINOSS precision emblem"><defs><linearGradient id="ms" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".45" stop-color="#858c95"/><stop offset="1" stop-color="#eef1f4"/></linearGradient><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".4" stop-color="#c5cbd2"/><stop offset="1" stop-color="#008cff"/></linearGradient><filter id="mglow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="#090a0d" stroke="#aeb4bc" stroke-width="15"/><path d="M260 34 468 365H391L260 151 129 365H52Z" fill="none" stroke="url(#ms)" stroke-width="7"/><path d="M260 111 413 365H340L260 232 180 365H107Z" fill="#17191e" stroke="#d9dde2" stroke-width="4" filter="url(#mglow)"/><path d="M260 153 319 253 260 350 201 253Z" fill="#075dff" stroke="url(#mg)" stroke-width="5"/><path d="M260 174 294 253 260 311 226 253Z" fill="#e2e5e9" opacity=".92" filter="url(#mglow)"/><path d="M260 190V300M224 253H296M185 342H335" stroke="#45dcff" stroke-width="3"/><path d="M85 365H435M132 328H388M177 291H343" stroke="#65bfff" stroke-width="2" opacity=".72"/></svg>
+<svg class="brand-emblem alpinoss-emblem" viewBox="0 0 520 520" role="img" aria-label="ALPINOSS architectural carbon emblem">
+<defs>
+<linearGradient id="archTitanium" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fcff"/><stop offset=".24" stop-color="#71869c"/><stop offset=".48" stop-color="#eaf5ff"/><stop offset=".72" stop-color="#586b80"/><stop offset="1" stop-color="#f7fbff"/></linearGradient>
+<linearGradient id="archBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d9ff"/><stop offset=".42" stop-color="#075dff"/><stop offset="1" stop-color="#03265f"/></linearGradient>
+<linearGradient id="archRed" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#ff4a54"/><stop offset=".48" stop-color="#c9002b"/><stop offset="1" stop-color="#520018"/></linearGradient>
+<linearGradient id="archCaramel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a6"/><stop offset=".5" stop-color="#bd7839"/><stop offset="1" stop-color="#623719"/></linearGradient>
+<pattern id="archCarbon" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0 6 0 12 6 12 12 6 12 0 6Z" fill="#172333"/><path d="M0 0 6 6M12 0 6 6M6 6 6 12" stroke="#43566b" stroke-width="1" opacity=".65"/></pattern>
+<filter id="archGlow"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- Bespoke pointed architectural frame: not a replica of another brand -->
+<path d="M260 22 315 76 386 88 402 154 466 212 438 284 452 365 386 410 348 486 260 468 172 486 134 410 68 365 82 284 54 212 118 154 134 88 205 76Z" fill="#03070e" stroke="url(#archTitanium)" stroke-width="13" stroke-linejoin="round"/>
+<path d="M260 44 304 91 370 101 384 160 442 214 418 281 431 350 371 391 336 463 260 447 184 463 149 391 89 350 102 281 78 214 136 160 150 101 216 91Z" fill="url(#archCarbon)" stroke="#54718d" stroke-width="3" stroke-linejoin="round"/>
+<path d="M260 65 300 119 356 127 367 177 414 220 394 278 405 336 353 371 323 432 260 420 197 432 167 371 115 336 126 278 106 220 153 177 164 127 220 119Z" fill="none" stroke="#168dff" stroke-width="3" opacity=".9"/>
+<!-- Central enamel core, blue and racing red -->
+<path d="M260 126 344 219 325 328 260 399 195 328 176 219Z" fill="#040912" stroke="url(#archTitanium)" stroke-width="7"/>
+<path d="M260 145 260 376 205 316 190 226Z" fill="url(#archBlue)" stroke="#61eaff" stroke-width="3"/>
+<path d="M260 145 330 226 315 316 260 376Z" fill="url(#archRed)" stroke="#ff8a91" stroke-width="3"/>
+<path d="M260 163 260 357" stroke="#f4fbff" stroke-width="4" opacity=".9"/>
+<path d="M214 232 260 187 306 232 260 279Z" fill="#07101b" stroke="url(#archCaramel)" stroke-width="5"/>
+<path d="M260 201 291 232 260 263 229 232Z" fill="url(#archTitanium)" stroke="#fff" stroke-width="2"/>
+<path d="M260 279 294 328 260 365 226 328Z" fill="#050b15" stroke="url(#archCaramel)" stroke-width="4"/>
+<path d="M260 294 280 328 260 350 240 328Z" fill="url(#archBlue)" stroke="#9befff" stroke-width="2"/>
+<!-- Architectural ribs and machined details -->
+<path d="M151 160 185 178 205 214M369 160 335 178 315 214M112 350 171 357 195 390M408 350 349 357 325 390" fill="none" stroke="url(#archTitanium)" stroke-width="5" stroke-linecap="round"/>
+<path d="M173 116 202 126M347 116 318 126M112 282 145 288M408 282 375 288M180 420 211 409M340 420 309 409" stroke="#00c8ff" stroke-width="4" stroke-linecap="round" filter="url(#archGlow)"/>
+<path d="M260 22V72M260 447V468M54 212 78 214M466 212 442 214" stroke="url(#archCaramel)" stroke-width="5" stroke-linecap="round"/>
+</svg>
 <div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div>
 </div></section>
 
