@@ -3,7 +3,7 @@
 **App title:** ALPINOSS Business  
 **Short description (under 80 characters):** Business planning, community updates and marketplace discovery.  
 **Suggested category:** Business  
-**Developer support email:** alpinooslpinoos@gmail.com
+**Developer support email:** alpinoosalpinoos@gmail.com
 
 ## Full description draft
 
@@ -24,7 +24,7 @@ ALPINOSS is an early-stage prototype. Some online features depend on the availab
 
 Privacy policy: https://bnexora7-eng.github.io/nexora-business/privacy/  
 Account deletion: https://bnexora7-eng.github.io/nexora-business/account-deletion/  
-Support: alpinooslpinoos@gmail.com
+Support: alpinoosalpinoos@gmail.com
 
 ## Play Console assets and declarations still required
 
