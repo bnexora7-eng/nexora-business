@@ -3,7 +3,7 @@
 **Campaign status:** Prepared for controlled outreach  
 **Market:** International B2B; initial conversations in the Netherlands and Europe  
 **Destination:** https://bnexora7-eng.github.io/nexora-business/  
-**Enquiry form:** mailto:alpinooslpinoos@gmail.com?subject=ALPINOSS%20technical%20walkthrough  
+**Enquiry form:** mailto:alpinoosalpinoos@gmail.com?subject=ALPINOSS%20technical%20walkthrough  
 **Interactive demo:** https://bnexora7-eng.github.io/nexora-business/payment-integrity-demo/demo.html
 
 ## Positioning
@@ -36,7 +36,7 @@ Explore the interactive demonstration and see how explainable outcomes could fit
 **Looking for technical feedback and design partners.**
 
 Explore the demo: https://bnexora7-eng.github.io/nexora-business/payment-integrity-demo/demo.html  
-Discuss a technical walkthrough: mailto:alpinooslpinoos@gmail.com?subject=ALPINOSS%20technical%20walkthrough
+Discuss a technical walkthrough: mailto:alpinoosalpinoos@gmail.com?subject=ALPINOSS%20technical%20walkthrough
 
 *Important: ALPINOSS is a pre-production prototype. The demo uses synthetic data and deterministic rules. It is not a payment processor, bank integration, production fraud-detection system or certified financial control. It does not move money or process live payment data.*
 
@@ -95,7 +95,7 @@ For clarity, ALPINOSS is pre-production. It is not connected to live payment pro
 
 Kind regards,  
 ALPINOSS BUSINESS  
-alpinooslpinoos@gmail.com  
+alpinoosalpinoos@gmail.com  
 https://bnexora7-eng.github.io/nexora-business/
 
 ## Launch sequence
