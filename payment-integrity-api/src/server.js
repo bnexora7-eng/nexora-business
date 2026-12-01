@@ -291,7 +291,7 @@ async function handleRestoreEncryptionKey(req, res) {
     const now = Math.floor(Date.now() / 1000);
     const audienceValid = claims.aud === RESTORE_OIDC_AUDIENCE ||
       (Array.isArray(claims.aud) && claims.aud.includes(RESTORE_OIDC_AUDIENCE));
-    const subject = "repo:" + RESTORE_OIDC_REPOSITORY + ":ref:refs/heads/main";
+    const subject = "repo:bnexora7-eng@352822667/nexora-private-backups@1458018467:ref:refs/heads/main";
     const failedClaims = [];
     if (claims.iss !== "https://token.actions.githubusercontent.com") failedClaims.push("iss");
     if (!audienceValid) failedClaims.push("aud");
