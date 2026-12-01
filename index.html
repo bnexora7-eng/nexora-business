@@ -153,30 +153,25 @@ footer{display:none}
 </nav></div></header>
 <main>
 <section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage">
-<svg class="brand-emblem" viewBox="0 0 420 420" role="img" aria-label="Original ALPINOSS metallic energy emblem">
+<svg class="brand-emblem" viewBox="0 0 420 420" role="img" aria-label="ALPINOSS cosmic energy portal">
 <defs>
- <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4ffff"/><stop offset=".18" stop-color="#7895a8"/><stop offset=".38" stop-color="#f8ffff"/><stop offset=".62" stop-color="#49677e"/><stop offset=".82" stop-color="#d9f3fa"/><stop offset="1" stop-color="#39566d"/></linearGradient>
- <linearGradient id="bluecore" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9ffff"/><stop offset=".28" stop-color="#53eaff"/><stop offset=".62" stop-color="#078bd6"/><stop offset="1" stop-color="#153d9a"/></linearGradient>
- <radialGradient id="aura"><stop stop-color="#39dfff" stop-opacity=".7"/><stop offset="1" stop-color="#1478c8" stop-opacity="0"/></radialGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="portalMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8ffff"/><stop offset=".35" stop-color="#789caf"/><stop offset=".62" stop-color="#e7faff"/><stop offset="1" stop-color="#52758b"/></linearGradient>
+ <linearGradient id="portalBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c9ffff"/><stop offset=".4" stop-color="#4be4ff"/><stop offset="1" stop-color="#087bd0"/></linearGradient>
+ <filter id="portalGlow"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<circle cx="210" cy="210" r="190" fill="url(#aura)" opacity=".8"/>
-<g fill="none" stroke="url(#metal)" stroke-width="8" stroke-linejoin="round">
- <path d="M210 25 335 92 390 210 335 328 210 395 85 328 30 210 85 92Z"/>
- <path d="M210 49 316 105 365 210 316 315 210 371 104 315 55 210 104 105Z" stroke-width="3" opacity=".8"/>
- <path d="M210 58 258 117 322 145 294 210 322 275 258 303 210 362 162 303 98 275 126 210 98 145 162 117Z" stroke-width="5"/>
- <path d="M210 58 210 130 162 117M210 130 258 117M126 210 178 210 162 303M294 210 242 210 258 303M210 362 210 290" stroke-width="4"/>
-</g>
-<g fill="url(#metal)" stroke="#d7faff" stroke-width="1.5">
- <path d="m210 68 35 55-35 33-35-33Z"/><path d="m82 150 75 13-27 47-55-1Z"/>
- <path d="m338 150-75 13 27 47 55-1Z"/><path d="m82 270 75-13-27-47-55 1Z"/>
- <path d="m338 270-75-13 27-47 55 1Z"/><path d="m210 352-35-55 35-33 35 33Z"/>
-</g>
-<path d="m210 112 71 42 27 56-27 56-71 42-71-42-27-56 27-56Z" fill="#082a48" stroke="#76eaff" stroke-width="3" filter="url(#glow)"/>
-<path d="m210 133 52 30 20 47-20 47-52 30-52-30-20-47 20-47Z" fill="url(#bluecore)" stroke="#d9ffff" stroke-width="3"/>
-<path d="m210 157 27 16 11 37-38 53-38-53 11-37Z" fill="#eaffff" opacity=".85" filter="url(#glow)"/>
-<path d="M210 25V83M395 210h-58M210 395v-58M25 210h58" stroke="#6deaff" stroke-width="3" opacity=".85" filter="url(#glow)"/>
-<g fill="#a8f5ff" filter="url(#glow)"><circle cx="210" cy="25" r="5"/><circle cx="390" cy="210" r="5"/><circle cx="210" cy="395" r="5"/><circle cx="30" cy="210" r="5"/></g>
+<circle cx="210" cy="210" r="155" fill="none" stroke="#38c9f5" stroke-width="1.5" opacity=".17"/>
+<circle cx="210" cy="210" r="128" fill="none" stroke="#83eaff" stroke-width="1" stroke-dasharray="2 13" opacity=".6"/>
+<path d="M210 54 C297 54 366 123 366 210 C366 297 297 366 210 366" fill="none" stroke="url(#portalMetal)" stroke-width="19" stroke-linecap="round"/>
+<path d="M210 366 C123 366 54 297 54 210 C54 123 123 54 210 54" fill="none" stroke="url(#portalMetal)" stroke-width="19" stroke-linecap="round" opacity=".92"/>
+<path d="M210 91 C276 91 329 144 329 210 C329 276 276 329 210 329" fill="none" stroke="#56dfff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+<path d="M210 329 C144 329 91 276 91 210 C91 144 144 91 210 91" fill="none" stroke="#56dfff" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+<path d="M154 210 Q210 132 266 210 Q210 288 154 210Z" fill="#0b3858" stroke="url(#portalBlue)" stroke-width="3" filter="url(#portalGlow)"/>
+<path d="M181 210 Q210 169 239 210 Q210 251 181 210Z" fill="url(#portalBlue)" filter="url(#portalGlow)"/>
+<path d="M210 184 L224 210 L210 236 L196 210Z" fill="#f1ffff" opacity=".95"/>
+<circle cx="210" cy="54" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
+<circle cx="366" cy="210" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
+<circle cx="210" cy="366" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
+<circle cx="54" cy="210" r="5" fill="#b9f8ff" filter="url(#portalGlow)"/>
 </svg>
 <div class="wordmark">ALPINOSS</div><div class="brand-slogan">NEXT LEVEL TOGETHER</div>
 <div class="logo-orbit orbit-one"></div><div class="logo-orbit orbit-two"></div>
