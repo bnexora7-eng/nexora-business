@@ -57,7 +57,6 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
       - name: Verify public GitHub Pages site
         shell: bash
         run: |
