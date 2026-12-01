@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 760" role="img" aria-labelledby="t d">
+<title id="t">ALPINOSS — NEXT LEVEL TOGETHER</title><desc id="d">A luminous A-shaped mountain emblem, orbital rings and connected global network.</desc>
+<defs>
+ <radialGradient id="globe"><stop stop-color="#1b7297"/><stop offset=".62" stop-color="#0b2947"/><stop offset="1" stop-color="#06172d"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8ffff"/><stop offset=".24" stop-color="#5bd9ff"/><stop offset=".48" stop-color="#e6f4ff"/><stop offset=".7" stop-color="#1a75b5"/><stop offset="1" stop-color="#071d3c"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b7"/><stop offset=".45" stop-color="#d89a39"/><stop offset="1" stop-color="#74461b"/></linearGradient>
+ <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#54e6ff"/><stop offset=".5" stop-color="#d99b42"/><stop offset="1" stop-color="#2aa9e6"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<ellipse cx="450" cy="320" rx="270" ry="250" fill="#159dd1" opacity=".14" filter="url(#shadow)"/>
+<circle cx="450" cy="300" r="220" fill="url(#globe)" stroke="#4bd8ff" stroke-opacity=".65" stroke-width="2"/>
+<g fill="none" stroke="#62dfff" stroke-opacity=".38">
+ <ellipse cx="450" cy="300" rx="220" ry="78"/><ellipse cx="450" cy="300" rx="220" ry="150"/>
+ <ellipse cx="450" cy="300" rx="90" ry="220"/><ellipse cx="450" cy="300" rx="160" ry="220"/>
+ <path d="M230 300h440M260 205h380M260 395h380"/>
+</g>
+<g fill="#b9f4ff" filter="url(#glow)"><circle cx="290" cy="225" r="5"/><circle cx="600" cy="190" r="5"/><circle cx="560" cy="430" r="5"/><circle cx="360" cy="490" r="4"/><circle cx="670" cy="315" r="4"/></g>
+<path d="M165 410 430 65 735 440 610 408 430 180 285 408Z" fill="#061a34" stroke="url(#metal)" stroke-width="18" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="m370 330 66-105 76 105-73-28Z" fill="url(#gold)" stroke="#fff0bc" stroke-width="5"/>
+<path d="M140 380C280 555 650 535 770 265" fill="none" stroke="url(#ring)" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M135 390C295 540 650 510 770 270" fill="none" stroke="#eafcff" stroke-opacity=".75" stroke-width="3"/>
+<g text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900">
+ <text x="450" y="635" font-size="94" letter-spacing="12" fill="#061a32" stroke="#0a4674" stroke-width="10" paint-order="stroke">ALPINOSS</text>
+ <text x="450" y="635" font-size="94" letter-spacing="12" fill="url(#metal)">ALPINOSS</text>
+ <path d="M160 675h580" stroke="url(#gold)" stroke-width="3"/>
+ <text x="450" y="720" font-size="30" letter-spacing="12" fill="#f2d69a">NEXT LEVEL TOGETHER</text>
+</g></svg>
