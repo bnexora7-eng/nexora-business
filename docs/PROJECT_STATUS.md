@@ -1,6 +1,6 @@
 # ALPINOSS BUSINESS — Master Project Status
 
-**Last updated:** 15 November 2026  
+**Last updated:** 1 December 2026  
 **Project owner:** ALPINOSS BUSINESS  
 **Repository:** https://github.com/bnexora7-eng/nexora-business
 
@@ -71,7 +71,7 @@ Before paid trading, assess the KVK entrepreneur criteria and registration date,
 
 ## Critical operational release gates
 
-1. **Database recovery:** the Render PostgreSQL Free database is temporary and expires on 12 December 2026. Verify an encrypted backup and complete a restore to a separate PostgreSQL database before expiry. Do not create paid infrastructure without explicit approval.
+1. **Database recovery:** the latest encrypted backup `nexora-20261201T051545Z.dump.enc` passed SHA-256, AES-256-GCM and full isolated PostgreSQL 18 restore/schema validation on 1 December 2026 (GitHub Actions run `46660532222`, successful attempt 5). The production database remains untouched. The Render PostgreSQL Free database still expires on 12 December 2026; plan its replacement or approved migration before expiry. Do not create paid infrastructure without explicit approval.
 2. **Transactional email:** configure Brevo sender/API credentials privately in Render and verify registration, verification, resend and password-reset delivery to a real inbox.
 3. **Business and tax readiness:** establish the correct legal operator/business form and assess KVK and Belastingdienst obligations, VAT treatment and compliant invoices.
 4. **Payment provider:** choose a provider only after eligibility and business-bank-account requirements are confirmed; complete sandbox lifecycle, webhook, refunds/disputes and idempotency tests.
