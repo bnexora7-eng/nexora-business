@@ -27,6 +27,11 @@ test("member workspace page has valid JavaScript and all required product sectio
   assert.match(html, /Live AI planning is switched off/, "workspace must explain why live AI generation is unavailable");
   assert.match(html, /Authorization:\s*"Bearer "\s*\+\s*token/);
   assert.doesNotMatch(script, /\.innerHTML\s*=/, "untrusted API content must not be inserted as HTML");
+  assert.match(html, /<section id="gate" class="panel hidden">/, "sign-in gate must start hidden");
+  assert.match(html, /<div id="workspace-app" class="hidden">/, "private workspace must start hidden");
+  assert.match(html, /<button id="signout" type="button" hidden>/, "sign-out must start hidden");
+  assert.match(script, /if\(!token\)\{showGate/, "missing session must reveal the sign-in gate");
+  assert.match(script, /gate\.classList\.add\("hidden"\);app\.classList\.remove\("hidden"\);\$\("signout"\)\.hidden=false;/, "workspace must appear only after session verification");
 });
 
 test("account dashboard links to the member workspace", async () => {
