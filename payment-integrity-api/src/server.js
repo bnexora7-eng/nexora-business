@@ -255,7 +255,10 @@ async function handleGitHubActionsSecretPermissionTest(req, res) {
 }
 const RESTORE_OIDC_REPOSITORY = "bnexora7-eng/nexora-private-backups";
 const RESTORE_OIDC_AUDIENCE = "https://nexora-payment-integrity-api.onrender.com/alpinoss-restore";
-const RESTORE_OIDC_WORKFLOW_REF = "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/main";
+const RESTORE_OIDC_WORKFLOW_REFS = new Set([
+  "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/main",
+  "bnexora7-eng/nexora-private-backups/.github/workflows/restore-to-neon.yml@refs/heads/main"
+]);
 
 async function handleRestoreEncryptionKey(req, res) {
   const token = bearerToken(req);
@@ -300,7 +303,7 @@ async function handleRestoreEncryptionKey(req, res) {
     if (claims.repository_owner !== "bnexora7-eng") failedClaims.push("repository_owner");
     if (claims.ref !== "refs/heads/main") failedClaims.push("ref");
     if (claims.event_name !== "workflow_dispatch") failedClaims.push("event_name");
-    if (claims.workflow_ref !== RESTORE_OIDC_WORKFLOW_REF) failedClaims.push("workflow_ref");
+    if (!RESTORE_OIDC_WORKFLOW_REFS.has(claims.workflow_ref)) failedClaims.push("workflow_ref");
     if (!Number.isFinite(claims.exp) || claims.exp <= now) failedClaims.push("exp");
     if (Number.isFinite(claims.nbf) && claims.nbf > now + 30) failedClaims.push("nbf");
     if (failedClaims.length) {
