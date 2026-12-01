@@ -110,6 +110,10 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   }
 
   assert.equal(healthy, true, "API should start and connect to PostgreSQL");
+  const healthResponse = await fetch(`http://127.0.0.1:${port}/health`);
+  const healthInfo = await healthResponse.json();
+  assert.equal(healthInfo.ai.enabled, true, "health should report AI enabled when a key and monthly budget are configured");
+  assert.equal(healthInfo.ai.model, "gpt-4.1-mini");
 
   const rootResponse = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(rootResponse.status, 200);
