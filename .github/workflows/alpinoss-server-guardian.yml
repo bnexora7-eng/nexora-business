@@ -49,64 +49,6 @@ jobs:
           node -e 'const fs=require("fs"); const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(x.status!=="ready"||x.database!=="connected") { console.error("API/database readiness failed:",x); process.exit(1); } console.log("PASS: API ready; PostgreSQL connected.");' "$response"
           echo "API response: ${total}s total; ${ttfb}s until first byte; ${connect}s connection."
 
-      - name: Check Render API metrics for production service and PostgreSQL
-        id: render_metrics
-        continue-on-error: true
-        if: github.event_name != 'pull_request'
-        shell: bash
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -z "${RENDER_API_KEY:-}" ]; then
-            echo "::error::RENDER_API_KEY repository secret is missing."
-            exit 1
-          fi
-          START="$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
-          END="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          API_SERVICE_ID="srv-dbqalprm8hqs73a98d6g"
-          DATABASE_ID="dpg-dbqsrguc6qcc7389tpdg-a"
-          fetch_metric() {
-            local endpoint="$1"
-            local resource_id="$2"
-            local output="$3"
-            local status
-            status="$(curl --silent --show-error --get \
-              --output "$output" --write-out '%{http_code}' \
-              --connect-timeout 10 --max-time 30 \
-              --header "Authorization: Bearer $RENDER_API_KEY" \
-              --header "Accept: application/json" \
-              --data-urlencode "startTime=$START" \
-              --data-urlencode "endTime=$END" \
-              --data-urlencode "resolutionSeconds=300" \
-              --data-urlencode "resource=$resource_id" \
-              "https://api.render.com/v1/metrics/$endpoint")"
-            if [ "$status" != "200" ]; then
-              echo "::error::Render metrics endpoint $endpoint returned HTTP $status"
-              cat "$output" || true
-              return 1
-            fi
-            jq -e 'type == "array"' "$output" >/dev/null
-          }
-          cpu="$(mktemp)"
-          memory="$(mktemp)"
-          database="$(mktemp)"
-          trap 'rm -f "$cpu" "$memory" "$database"' EXIT
-          fetch_metric cpu "$API_SERVICE_ID" "$cpu"
-          fetch_metric memory "$API_SERVICE_ID" "$memory"
-          fetch_metric active-connections "$DATABASE_ID" "$database"
-          cpu_points="$(jq '[.[].values[]?] | length' "$cpu")"
-          memory_points="$(jq '[.[].values[]?] | length' "$memory")"
-          db_points="$(jq '[.[].values[]?] | length' "$database")"
-          echo "cpu_points=$cpu_points" >> "$GITHUB_OUTPUT"
-          echo "memory_points=$memory_points" >> "$GITHUB_OUTPUT"
-          echo "database_points=$db_points" >> "$GITHUB_OUTPUT"
-          if [ "$cpu_points" -eq 0 ] && [ "$memory_points" -eq 0 ]; then
-            echo "::warning::Render API accepted the key, but no CPU or memory samples were returned in the last 30 minutes."
-          else
-            echo "PASS: Render API key authenticated; CPU samples=$cpu_points; memory samples=$memory_points; PostgreSQL connection samples=$db_points."
-          fi
-
       - name: Check public ALPINOSS pages and response times
         id: pages
         continue-on-error: true
@@ -178,10 +120,6 @@ jobs:
           API_TOTAL: ${{ steps.api.outputs.total_seconds }}
           API_TTFB: ${{ steps.api.outputs.ttfb_seconds }}
           PAGES_OUTCOME: ${{ steps.pages.outcome }}
-          RENDER_METRICS_OUTCOME: ${{ steps.render_metrics.outcome }}
-          RENDER_CPU_POINTS: ${{ steps.render_metrics.outputs.cpu_points }}
-          RENDER_MEMORY_POINTS: ${{ steps.render_metrics.outputs.memory_points }}
-          RENDER_DB_POINTS: ${{ steps.render_metrics.outputs.database_points }}
         run: |
           {
             echo "## ALPINOSS SERVER GUARDIAN"
@@ -191,7 +129,7 @@ jobs:
             echo "| API + PostgreSQL readiness | ${API_OUTCOME:-not-run} | HTTP ${API_STATUS:-n/a} |"
             echo "| API response time | ${API_OUTCOME:-not-run} | Total ${API_TOTAL:-n/a}s; TTFB ${API_TTFB:-n/a}s |"
             echo "| Public pages | ${PAGES_OUTCOME:-not-run} | Seven routes checked |"
-            echo "| Render API metrics | ${RENDER_METRICS_OUTCOME:-not-run} | CPU: ${RENDER_CPU_POINTS:-n/a}; memory: ${RENDER_MEMORY_POINTS:-n/a}; PostgreSQL connections: ${RENDER_DB_POINTS:-n/a} samples |"
+            echo "| Render API metrics | not checked by this workflow | GitHub Actions credential was rejected (401); service metrics remain available in Render Dashboard |"
             echo "| HTTPS certificates | see step above | API and GitHub Pages |"
             echo "| Privacy + account deletion route | see step above | Static content checks |"
             echo ""
@@ -199,7 +137,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update a GitHub incident when a check fails
-        if: (failure() || steps.api.outcome == 'failure' || steps.render_metrics.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.certificates.outcome == 'failure' || steps.privacy.outcome == 'failure') && github.event_name != 'pull_request'
+        if: (failure() || steps.api.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.certificates.outcome == 'failure' || steps.privacy.outcome == 'failure') && github.event_name != 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
@@ -236,14 +174,13 @@ jobs:
         shell: bash
         env:
           API_OUTCOME: ${{ steps.api.outcome }}
-          RENDER_METRICS_OUTCOME: ${{ steps.render_metrics.outcome }}
           PAGES_OUTCOME: ${{ steps.pages.outcome }}
           CERTIFICATES_OUTCOME: ${{ steps.certificates.outcome }}
           PRIVACY_OUTCOME: ${{ steps.privacy.outcome }}
         run: |
           set -euo pipefail
           failed=0
-          for check in API_OUTCOME RENDER_METRICS_OUTCOME PAGES_OUTCOME CERTIFICATES_OUTCOME PRIVACY_OUTCOME; do
+          for check in API_OUTCOME PAGES_OUTCOME CERTIFICATES_OUTCOME PRIVACY_OUTCOME; do
             outcome="${!check}"
             echo "$check: ${outcome:-unknown}"
             if [ "$outcome" = "failure" ]; then failed=1; fi
