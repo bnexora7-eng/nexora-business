@@ -325,8 +325,8 @@ async function handleRestoreEncryptionKey(req, res) {
       // when mismatched so the exact GitHub subject format can be corrected.
       console.warn("ALPINOSS restore OIDC claims rejected:", JSON.stringify({
         failed: failedClaims,
-        actual_subject: failedClaims.includes("sub") ? String(claims.sub || "").slice(0, 256) : undefined,
-        expected_subject: failedClaims.includes("sub") ? subject : undefined
+        repository: claims.repository === RESTORE_OIDC_REPOSITORY ? "expected" : "mismatch",
+        workflow_ref: authorizedWorkflow ? "recognized_subject" : "unrecognized_subject"
       }));
       return send(res, 403, { error: "This GitHub Actions workflow is not authorized" });
     }
