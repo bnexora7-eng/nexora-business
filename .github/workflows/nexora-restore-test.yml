@@ -65,7 +65,7 @@ jobs:
       - name: Check out NEXORA restore tooling
         uses: actions/checkout@v4
 
-      - name: Download selected encrypted backup and manifest
+      - name: Resolve backup release and download assets through GitHub API
         shell: bash
         run: |
           set -euo pipefail
@@ -73,9 +73,26 @@ jobs:
           TAG="nexora-backup-$BACKUP_STAMP"
           DUMP="nexora-$BACKUP_STAMP.dump.enc"
           MANIFEST="nexora-$BACKUP_STAMP.manifest.json"
-          gh release download "$TAG" --repo "$BACKUP_REPOSITORY" --pattern "$DUMP" --pattern "$MANIFEST" --dir "$RUNNER_TEMP/nexora-backup"
+          RELEASE_API="repos/$BACKUP_REPOSITORY/releases/tags/$TAG"
+
+          if ! RELEASE_JSON="$(gh api "$RELEASE_API" 2>"$RUNNER_TEMP/release-lookup-error.txt")"; then
+            echo "::error::The configured read token cannot resolve the expected release, or the release/tag does not exist."
+            echo "Visible backup release tags (names only):"
+            gh api "repos/$BACKUP_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' 2>/dev/null || echo "Release listing also unavailable to this token."
+            echo "Expected tag: $TAG"
+            exit 1
+          fi
+
+          RELEASE_ID="$(jq -er '.id' <<< "$RELEASE_JSON")"
+          DUMP_ID="$(jq -er --arg name "$DUMP" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+          MANIFEST_ID="$(jq -er --arg name "$MANIFEST" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+
+          gh api -H "Accept: application/octet-stream" "repos/$BACKUP_REPOSITORY/releases/assets/$DUMP_ID" > "$RUNNER_TEMP/nexora-backup/$DUMP"
+          gh api -H "Accept: application/octet-stream" "repos/$BACKUP_REPOSITORY/releases/assets/$MANIFEST_ID" > "$RUNNER_TEMP/nexora-backup/$MANIFEST"
+
           test -s "$RUNNER_TEMP/nexora-backup/$DUMP"
           test -s "$RUNNER_TEMP/nexora-backup/$MANIFEST"
+          echo "Resolved release ID $RELEASE_ID and downloaded both assets through the authenticated API."
           echo "BACKUP_DUMP=$RUNNER_TEMP/nexora-backup/$DUMP" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$RUNNER_TEMP/nexora-backup/$MANIFEST" >> "$GITHUB_ENV"
 
