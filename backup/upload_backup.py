@@ -154,6 +154,7 @@ manifest_asset = upload_asset("nexora-" + stamp + ".manifest.json", manifest_byt
 # shifts later pages and can silently skip expired releases.
 prune_expired_releases(api_json, release_id)
 
+retention_enabled = os.environ.get("BACKUP_ALLOW_RETENTION_DELETE", "false").strip().lower() == "true"
 print(json.dumps({
     "status": "verified",
     "timestamp_utc": stamp,
@@ -161,5 +162,6 @@ print(json.dumps({
     "encrypted_size_bytes": len(encrypted),
     "encrypted_sha256": manifest["encrypted_sha256"],
     "release_assets_verified": [dump_asset["name"], manifest_asset["name"]],
-    "retention_days": 30,
+    "retention_policy": "365-day minimum; explicit opt-in" if retention_enabled else "automatic deletion disabled",
+    "retention_days": 365 if retention_enabled else None,
 }))

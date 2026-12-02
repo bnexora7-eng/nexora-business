@@ -1,12 +1,23 @@
-"""Safe 30-day retention for NEXORA encrypted backup releases."""
+"""Fail-closed retention for encrypted Alpinoss backup releases.
+
+Automatic deletion is disabled by default. It can only be enabled explicitly
+with BACKUP_ALLOW_RETENTION_DELETE=true; even then, releases are retained for
+at least 365 days. Keep old backups until independent offline copies and
+restore tests have been confirmed.
+"""
+import os
 import re
 from datetime import datetime, timedelta, timezone
 
 
 def prune_expired_releases(api_json, current_release_id, now=None):
-    """Read every page before deleting, so offset pagination cannot skip releases."""
+    """Preserve releases by default; only prune after an explicit opt-in."""
+    allow_delete = os.environ.get("BACKUP_ALLOW_RETENTION_DELETE", "false").strip().lower() == "true"
+    if not allow_delete:
+        return 0
+
     now = now or datetime.now(timezone.utc)
-    cutoff = now - timedelta(days=30)
+    cutoff = now - timedelta(days=365)
     all_releases = []
     page = 1
     while True:
