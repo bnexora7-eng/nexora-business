@@ -255,9 +255,23 @@ async function handleGitHubActionsSecretPermissionTest(req, res) {
 }
 const RESTORE_OIDC_REPOSITORY = "bnexora7-eng/nexora-private-backups";
 const RESTORE_OIDC_AUDIENCE = "https://nexora-payment-integrity-api.onrender.com/alpinoss-restore";
-const RESTORE_OIDC_WORKFLOW_REFS = new Set([
-  "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/main",
-  "bnexora7-eng/nexora-private-backups/.github/workflows/restore-to-neon.yml@refs/heads/main"
+const RESTORE_OIDC_AUTHORIZED_WORKFLOWS = new Map([
+  [
+    "repo:bnexora7-eng@352822667/nexora-private-backups@1458018467:ref:refs/heads/main",
+    {
+      ref: "refs/heads/main",
+      eventName: "workflow_dispatch",
+      workflowRef: "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/main"
+    }
+  ],
+  [
+    "repo:bnexora7-eng@352822667/nexora-private-backups@1458018467:ref:refs/heads/recovery/restore-test-20261202",
+    {
+      ref: "refs/heads/recovery/restore-test-20261202",
+      eventName: "push",
+      workflowRef: "bnexora7-eng/nexora-private-backups/.github/workflows/restore-test.yml@refs/heads/recovery/restore-test-20261202"
+    }
+  ]
 ]);
 
 async function handleRestoreEncryptionKey(req, res) {
@@ -294,16 +308,16 @@ async function handleRestoreEncryptionKey(req, res) {
     const now = Math.floor(Date.now() / 1000);
     const audienceValid = claims.aud === RESTORE_OIDC_AUDIENCE ||
       (Array.isArray(claims.aud) && claims.aud.includes(RESTORE_OIDC_AUDIENCE));
-    const subject = "repo:bnexora7-eng@352822667/nexora-private-backups@1458018467:ref:refs/heads/main";
+    const authorizedWorkflow = RESTORE_OIDC_AUTHORIZED_WORKFLOWS.get(String(claims.sub || ""));
     const failedClaims = [];
     if (claims.iss !== "https://token.actions.githubusercontent.com") failedClaims.push("iss");
     if (!audienceValid) failedClaims.push("aud");
-    if (claims.sub !== subject) failedClaims.push("sub");
+    if (!authorizedWorkflow) failedClaims.push("sub");
     if (claims.repository !== RESTORE_OIDC_REPOSITORY) failedClaims.push("repository");
     if (claims.repository_owner !== "bnexora7-eng") failedClaims.push("repository_owner");
-    if (claims.ref !== "refs/heads/main") failedClaims.push("ref");
-    if (claims.event_name !== "workflow_dispatch") failedClaims.push("event_name");
-    if (!RESTORE_OIDC_WORKFLOW_REFS.has(claims.workflow_ref)) failedClaims.push("workflow_ref");
+    if (authorizedWorkflow && claims.ref !== authorizedWorkflow.ref) failedClaims.push("ref");
+    if (authorizedWorkflow && claims.event_name !== authorizedWorkflow.eventName) failedClaims.push("event_name");
+    if (!authorizedWorkflow || claims.workflow_ref !== authorizedWorkflow.workflowRef) failedClaims.push("workflow_ref");
     if (!Number.isFinite(claims.exp) || claims.exp <= now) failedClaims.push("exp");
     if (Number.isFinite(claims.nbf) && claims.nbf > now + 30) failedClaims.push("nbf");
     if (failedClaims.length) {
