@@ -32,7 +32,7 @@ def prune_expired_releases(api_json, current_release_id, now=None):
     expired = []
     for item in all_releases:
         tag = item.get("tag_name", "")
-        match = re.fullmatch(r"nexora-backup-(\\d{8}T\\d{6}Z)", tag)
+        match = re.fullmatch(r"nexora-backup-(\d{8}T\d{6}Z)", tag)
         if not match or item.get("id") == current_release_id:
             continue
         try:
