@@ -81,3 +81,6 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 ## Change log
 
 - **2026-12-04:** Owner reaffirmed that the priority is forward development of ALPINOSS, not repeated recovery of previously built Nexora infrastructure. This plan records the operating rules and forward product sequence.
+
+
+- **2026-12-04:** Added a local-only Project Effort Estimator to Digital Tools. It calculates hours including contingency and indicative labour cost from user-entered assumptions; it does not transmit or persist inputs and clearly excludes VAT and non-labour costs.
