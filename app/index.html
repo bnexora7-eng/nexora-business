@@ -187,6 +187,70 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 }
 @media(prefers-reduced-motion:reduce){.hero-orbit i,.hero-orbit b{animation:none}}
 
+
+/* ALPINOSS workspace finish pass — consistent depth, module surfaces and accessible controls */
+#workspace-app{position:relative;isolation:isolate}
+#workspace-app:before{content:"";position:absolute;z-index:-1;inset:-18px -24px 0;pointer-events:none;background:radial-gradient(ellipse at 68% 4%,#087eaa18,transparent 42%),linear-gradient(180deg,#06162922,transparent 48%)}
+#workspace-app>.tabs{align-self:start}
+#workspace-app>.tabs button{position:relative;isolation:isolate;min-height:96px;border-color:#245a78;background:linear-gradient(145deg,#102b41f5,#061526f7);box-shadow:inset 0 1px 0 #c5f5ff16,inset 0 -18px 30px #00101b55,0 9px 22px #0006}
+#workspace-app>.tabs button:before{content:"";position:absolute;z-index:-1;inset:5px;border:1px solid #6bdfff20;border-radius:8px;pointer-events:none}
+#workspace-app>.tabs button:after{content:"";position:absolute;z-index:-1;right:-42px;bottom:-52px;width:116px;height:116px;border:1px solid #55dfff25;border-radius:50%;box-shadow:0 0 0 10px #00d9ff08,0 0 0 22px #00d9ff05;pointer-events:none}
+#workspace-app>.tabs button.active{border-color:#39dfff;background:linear-gradient(145deg,#12405c,#081c30);box-shadow:inset 0 0 28px #00cfff1c,0 0 0 1px #00cfff30,0 0 24px #00bfff24,0 12px 25px #0008}
+#workspace-app>.tabs button.active .tab-number{border-color:#47dfff;color:#c5f8ff;background:#0a3b54}
+#workspace-app>.tabs button strong{color:#d9f8ff}
+#workspace-app>.tabs button.active strong{color:#fff;text-shadow:0 0 14px #00cfff55}
+#workspace-app>.tabs button small{color:#a9c5d8}
+#workspace-app>.tabs button:focus-visible{outline:2px solid #b6f5ff;outline-offset:3px}
+#workspace-app>main>section{scroll-margin-top:24px;animation:alpinoss-panel-in .32s ease both}
+#workspace-app .panel{position:relative;border-color:#225b7b;background:linear-gradient(145deg,rgba(12,39,60,.97),rgba(5,18,33,.98));box-shadow:inset 0 1px 0 #d6f7ff12,inset 0 -28px 45px #00101b44,0 14px 30px #0006}
+#workspace-app .panel:after{content:"";position:absolute;top:0;left:22px;width:78px;height:1px;background:linear-gradient(90deg,#00d9ff,transparent);box-shadow:0 0 12px #00d9ff66;pointer-events:none}
+#workspace-app .panel h2{margin-top:8px;font-size:clamp(21px,2.4vw,29px);line-height:1.2}
+#workspace-app .panel h3{color:#e7f8ff;letter-spacing:.015em}
+#workspace-app .panel .eyebrow{color:#77dff8;font-size:9px;letter-spacing:.2em}
+#workspace-app .grid{align-items:stretch}
+#workspace-app .grid>.panel{height:100%;margin:0}
+#workspace-app .field{margin:17px 0}
+#workspace-app label{color:#a8c8da;font-size:10px;letter-spacing:.13em}
+#workspace-app input,#workspace-app textarea,#workspace-app select{border-color:#285a78;background:rgba(2,14,26,.88);border-radius:9px;transition:border-color .18s,box-shadow .18s}
+#workspace-app input:hover,#workspace-app textarea:hover,#workspace-app select:hover{border-color:#4384a4}
+#workspace-app input:focus,#workspace-app textarea:focus,#workspace-app select:focus{outline:2px solid #00d9ff35;border-color:#42ddff;box-shadow:0 0 0 4px #00cfff12}
+#workspace-app button.primary,#workspace-app a.primary{border:1px solid #69eaff;background:linear-gradient(100deg,#00bde9,#70edff);color:#031522;box-shadow:0 5px 18px #00bfff20;transition:transform .18s,box-shadow .18s,filter .18s}
+#workspace-app button.primary:hover,#workspace-app a.primary:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 7px 23px #00bfff35}
+#workspace-app button.primary:focus-visible,#workspace-app a.primary:focus-visible{outline:2px solid #d5fbff;outline-offset:3px}
+#workspace-app .notice{margin-top:18px;padding:16px 18px;border:1px solid #356c88;border-radius:11px;background:linear-gradient(110deg,#0b2b40,#091a2b)}
+#workspace-app .notice strong{color:#bcefff}
+#workspace-app .notice p{margin-bottom:0;color:#a9c2d6}
+#workspace-app .core-state{border-color:#286b89;background:linear-gradient(110deg,#0b3045,#0a1c2d)}
+#workspace-app .state-indicator{background:#45e3ff;box-shadow:0 0 16px #00d9ff99}
+#workspace-app .module-state{border-color:#347a98;background:#09283a;color:#a9efff}
+#workspace-app .security-row{border-bottom-color:#1d4b68}
+#workspace-app .security-actions>a:not(.primary){text-decoration-color:#4bcff0;text-underline-offset:4px}
+#workspace-app .status{border-radius:10px}
+#workspace-app .empty{border-color:#2a5c78;background:#071a2a}
+#workspace-app .item{border-bottom-color:#1d4a65}
+#workspace-app .price{color:#6beaff}
+.footer{margin-top:12px;border-top-color:#1c4965;color:#8daec2}
+.footer a{color:#8ceaff;text-underline-offset:3px}
+@keyframes alpinoss-panel-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ #workspace-app>.tabs{border-color:#1e526f;background:linear-gradient(145deg,#071a2bf2,#04111ff5)}
+ #workspace-app>.tabs button{min-height:128px;padding:16px 13px}
+ #workspace-app>.tabs button strong{font-size:13px}
+ #workspace-app>.tabs button small{font-size:10px}
+ #workspace-app .panel{padding:20px}
+ #workspace-app .grid{gap:12px}
+}
+@media(max-width:380px){
+ #workspace-app>.tabs{gap:8px}
+ #workspace-app>.tabs button{min-height:120px;padding:14px 11px}
+ #workspace-app>.tabs button strong{font-size:12px;letter-spacing:.07em}
+ #workspace-app .panel{padding:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #workspace-app>main>section{animation:none}
+ #workspace-app>.tabs button,#workspace-app button.primary,#workspace-app a.primary{transition:none}
+}
+
 </style>
 </head>
 <body>
