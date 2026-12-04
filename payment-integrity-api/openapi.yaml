@@ -306,6 +306,17 @@ paths:
       responses:
         "201": { description: Post created for an authenticated account }
         "401": { description: Authentication required }
+  /v1/members/{memberId}:
+    get:
+      summary: Read a public member profile without private account data
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Public display name, join date and active offer count; no email address }
+        "404": { description: Verified member profile not found }
   /v1/marketplace/listings:
     get:
       summary: Read public Marketplace listings
