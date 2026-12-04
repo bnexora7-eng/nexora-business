@@ -88,3 +88,4 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 - **Verification added:** `payment-integrity-api/test/frontend.test.js` now checks that the estimator UI is present, browser script parses, privacy/VAT disclosures exist, and the calculation returns expected values for standard, zero and contingency cases. API test workflow is triggered by changes to this test path.
 
 - **2026-12-04:** Extended My Space with an account-owned public display name, private email handling, persisted project stage and next action. Added authenticated profile update API, database migrations, Community author attribution using display names only, and API/frontend regression tests.
+\n- **2026-12-04:** Added private, persistent My Space project tasks with create, complete/reopen, delete, account-scoped API access and PostgreSQL integration/frontend tests.\n
