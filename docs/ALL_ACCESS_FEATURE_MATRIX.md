@@ -79,3 +79,6 @@ My Space project dashboard (development branch): private task progress totals, c
 
 
 Public member profiles (development branch): members can set a public display name, headline, 500-character introduction and optional HTTP(S) website. My Space includes a live text preview. Public API exposes only those fields, join date and active Marketplace offer count; email, password and private workspace data remain excluded. Website protocol is restricted to HTTP(S). Not deployed to production.
+
+
+Community member profile navigation (development branch): verified members' display names on Community posts open a public profile panel showing headline, bio, join date and active Marketplace offer count, with an optional HTTP(S)-only website link. Post attribution carries the member ID and display name only; email and private workspace data remain excluded. Unverified members' posts are excluded from the public feed. Not deployed to production.
