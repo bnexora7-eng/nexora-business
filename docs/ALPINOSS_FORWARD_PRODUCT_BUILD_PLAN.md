@@ -92,3 +92,5 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 - **2026-12-04:** Added private, persistent My Space project tasks with create, complete/reopen, delete, account-scoped API access and PostgreSQL integration/frontend tests.
 
 - **2026-12-04:** Added private Marketplace saved offers: authenticated members can save and remove active listings, load a personal shortlist, and the API enforces account ownership with idempotent saves.
+
+- **2026-12-04:** Added seller controls in Marketplace: authenticated members can view all their own offers, edit listing details, pause public visibility and reactivate offers. API updates are ownership-scoped; integration tests cover a second account attempting to modify another member's listing.
