@@ -2,7 +2,7 @@
 
 **Reviewed:** 14 November 2026  
 **Scope:** Expo SDK 54 / React Native Android build toolchain.  
-**Policy:** no broad severity or package allowlist. Only the exact `image-size` advisory pair below is accepted by `scripts/check-mobile-audit.mjs`.
+**Policy:** no broad severity or package allowlist. Only the exact `image-size` advisory pair and the exact Expo CLI `tar` advisory set/path documented below are accepted by `scripts/check-mobile-audit.mjs`.
 
 ## Accepted high-severity build-time exception
 
@@ -38,5 +38,5 @@ The Expo SDK 54 toolchain currently reports lower-severity advisories for transi
 - [ ] Confirm PostCSS remains at 8.5.23 or later.
 - [ ] Confirm `image-size` remains only in Metro's build-time dependency path.
 - [ ] Confirm the Expo CLI tar exception remains limited to the exact path and advisory set; remove it after an SDK/CLI upgrade.
-- [ ] Remove the two-advisory exception when a patched version is published.
+- [ ] Remove the `image-size` two-advisory exception when a patched version is published.
 - [ ] If the app begins accepting/processing user-provided images in a Node runtime, reassess this exception immediately.
