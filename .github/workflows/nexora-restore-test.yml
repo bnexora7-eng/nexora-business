@@ -6,7 +6,7 @@ on:
       backup_stamp:
         description: "UTC backup stamp, exactly YYYYMMDDTHHMMSSZ (from the private backup release)"
         required: false
-        default: "20261203T052351Z"
+        default: "20261204T042925Z"
         type: string
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
 
     env:
       BACKUP_REPOSITORY: bnexora7-eng/nexora-private-backups
-      BACKUP_STAMP: ${{ github.event.inputs.backup_stamp || '20261203T052351Z' }}
+      BACKUP_STAMP: ${{ github.event.inputs.backup_stamp || '20261204T042925Z' }}
       BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
       GH_TOKEN: ${{ secrets.BACKUP_READ_TOKEN }}
       PGHOST: 127.0.0.1
@@ -70,9 +70,25 @@ jobs:
           TAG="nexora-backup-$BACKUP_STAMP"
           DUMP="nexora-$BACKUP_STAMP.dump.enc"
           MANIFEST="nexora-$BACKUP_STAMP.manifest.json"
-          gh release download "$TAG" --repo "$BACKUP_REPOSITORY" --pattern "$DUMP" --pattern "$MANIFEST" --dir "$RUNNER_TEMP/nexora-backup"
+          RELEASE_API="repos/$BACKUP_REPOSITORY/releases/tags/$TAG"
+
+          echo "Checking authenticated access to the private backup repository and selected release."
+          if ! RELEASE_JSON="$(gh api "$RELEASE_API" 2>"$RUNNER_TEMP/release-api-error.txt")"; then
+            echo "::error::Cannot read the selected release through BACKUP_READ_TOKEN. Check that the secret is valid and has Contents: Read access to $BACKUP_REPOSITORY."
+            sed -E 's/(token|authorization)[^[:space:]]*/[REDACTED]/Ig' "$RUNNER_TEMP/release-api-error.txt" || true
+            exit 1
+          fi
+
+          DUMP_ID="$(jq -r --arg name "$DUMP" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+          MANIFEST_ID="$(jq -r --arg name "$MANIFEST" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+          [[ "$DUMP_ID" =~ ^[0-9]+$ ]] || { echo "::error::Encrypted backup asset $DUMP is missing from release $TAG."; exit 1; }
+          [[ "$MANIFEST_ID" =~ ^[0-9]+$ ]] || { echo "::error::Manifest asset $MANIFEST is missing from release $TAG."; exit 1; }
+
+          gh api -H "Accept: application/octet-stream" "repos/$BACKUP_REPOSITORY/releases/assets/$DUMP_ID" > "$RUNNER_TEMP/nexora-backup/$DUMP"
+          gh api -H "Accept: application/octet-stream" "repos/$BACKUP_REPOSITORY/releases/assets/$MANIFEST_ID" > "$RUNNER_TEMP/nexora-backup/$MANIFEST"
           test -s "$RUNNER_TEMP/nexora-backup/$DUMP"
           test -s "$RUNNER_TEMP/nexora-backup/$MANIFEST"
+          echo "Selected release is accessible; both encrypted assets downloaded."
           echo "BACKUP_DUMP=$RUNNER_TEMP/nexora-backup/$DUMP" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$RUNNER_TEMP/nexora-backup/$MANIFEST" >> "$GITHUB_ENV"
 
