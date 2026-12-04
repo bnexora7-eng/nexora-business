@@ -1,6 +1,6 @@
 # ALPINOSS — Safe PostgreSQL Backup and Restore Runbook
 
-**Status:** scheduled encrypted backups are running and their encrypted assets are verified after upload/read-back; a full PostgreSQL restore has not yet passed.  
+**Status:** scheduled encrypted backups are running and their encrypted assets are verified after upload/read-back. A full restore of the 2 December backup passed in disposable PostgreSQL 18; the newer 4 December backup has not yet been restore-tested.  
 **Production database:** Render PostgreSQL 18 instance reported as `nexora-business-db`; the backup preflight reports database name `nexora_business_db`.  
 **Expiry notice:** Render emailed that the Free database would be suspended on 12 December 2026 unless upgraded. The currently connected Render workspace does not expose this legacy database, so its present plan/status must be confirmed in the correct Render workspace.  
 **Safety rule:** all restore tests use a disposable PostgreSQL 18 service container on a GitHub-hosted runner. Production is never a restore target.
