@@ -1676,6 +1676,48 @@ async function handleMarketplace(req, res) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+async function handleBusinessTasks(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="GET") {
+    const result=await pool.query(
+      "SELECT id,title,is_completed,created_at,updated_at FROM business_project_tasks WHERE user_id=$1 ORDER BY is_completed ASC,created_at DESC LIMIT 100",
+      [user.id]
+    );
+    return send(res,200,{tasks:result.rows});
+  }
+  if(req.method==="POST") {
+    const raw=await readBody(req); let input;
+    try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+    const taskTitle=typeof input?.title==="string"?input.title.trim().replace(/\\s+/g," "):"";
+    if(taskTitle.length<2||taskTitle.length>180||/[<>]/.test(taskTitle)) return send(res,422,{error:"Task title must contain 2 to 180 characters"});
+    const result=await pool.query(
+      "INSERT INTO business_project_tasks (user_id,title) VALUES ($1,$2) RETURNING id,title,is_completed,created_at,updated_at",
+      [user.id,taskTitle]
+    );
+    return send(res,201,{task:result.rows[0]});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
+async function handleBusinessTaskItem(req,res,taskId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="PATCH") {
+    const raw=await readBody(req); let input;
+    try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+    if(typeof input?.is_completed!=="boolean") return send(res,422,{error:"Choose a valid task status"});
+    const result=await pool.query(
+      "UPDATE business_project_tasks SET is_completed=$3,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,is_completed,created_at,updated_at",
+      [taskId,user.id,input.is_completed]
+    );
+    if(!result.rowCount) return send(res,404,{error:"Task not found"});
+    return send(res,200,{task:result.rows[0]});
+  }
+  if(req.method==="DELETE") {
+    const result=await pool.query("DELETE FROM business_project_tasks WHERE id=$1 AND user_id=$2 RETURNING id",[taskId,user.id]);
+    if(!result.rowCount) return send(res,404,{error:"Task not found"});
+    return send(res,200,{status:"task_deleted"});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
 async function handleBusinessWorkspace(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
@@ -1872,6 +1914,9 @@ const server = createServer(async (req, res) => {
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
+    if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
+    const businessTaskMatch = /^\\/v1\\/business\\/tasks\\/(\\d+)$/.exec(pathname);
+    if (businessTaskMatch && ["PATCH","DELETE"].includes(req.method)) return await handleBusinessTaskItem(req,res,businessTaskMatch[1]);
     if (pathname === "/v1/business/ai-plan") return await handleBusinessAIPlan(req,res);
     if (req.method === "GET" && pathname === "/v1/quotes") return await handleGetQuotes(req,res);
     if (req.method === "GET" && pathname === "/internal/quotes") return await handleListOperatorQuotes(req,res);
