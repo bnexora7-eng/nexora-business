@@ -116,7 +116,7 @@ test("Community author names open privacy-safe public member profiles", async ()
   assert.match(html, /id="community-member-profile-content"/);
   assert.match(html, /Select a member name to view their public profile/);
   assert.match(script, /author\.addEventListener\("click",\(\)=>loadCommunityMemberProfile\(p\.author_id\)\)/);
-  assert.match(script, /request\("\/v1\/members\/"+encodeURIComponent\(memberId\)\)/);
+  assert.match(script, /request\("\/v1\/members\/"+encodeURIComponent\(memberId\)\)\)/);
   assert.match(script, /p\.profile_headline/);
   assert.match(script, /p\.profile_bio/);
   assert.match(script, /noopener noreferrer/);
