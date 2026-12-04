@@ -132,3 +132,9 @@ test("account recovery pages and API routes are present and linked", async () =>
   assert.match(verify, /\/v1\/auth\/verify-email/);
   assert.match(reset, /minlength="12"/);
 });
+
+test("Payment Integrity demo allowlists decision CSS classes from API responses", async () => {
+  const demoScript = await readFile(new URL("../../payment-integrity-demo/app.js", import.meta.url), "utf8");
+  assert.match(demoScript, /\["ACCEPT", "REVIEW", "REJECT"\]\.includes\(suppliedDecision\)/);
+  assert.match(demoScript, /decision: safeDecision/);
+});
