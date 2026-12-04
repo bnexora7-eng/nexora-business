@@ -95,7 +95,13 @@ test("Digital Tools project estimator calculates labour hours and cost including
   const helper = script.match(/function calculateProjectEstimate\(hours,rate,buffer\)\{[^}]*\}/)?.[0];
   assert.ok(helper, "pure estimate calculation must be available for verification");
   const calculate = vm.runInNewContext("(" + helper + ")");
-  assert.deepEqual(calculate(10, 75, 15), { hours: 11.5, cost: 862.5 });
-  assert.deepEqual(calculate(0, 100, 0), { hours: 0, cost: 0 });
-  assert.deepEqual(calculate(8, 50, 25), { hours: 10, cost: 500 });
+  const standard = calculate(10, 75, 15);
+  assert.equal(standard.hours, 11.5);
+  assert.equal(standard.cost, 862.5);
+  const zero = calculate(0, 100, 0);
+  assert.equal(zero.hours, 0);
+  assert.equal(zero.cost, 0);
+  const contingency = calculate(8, 50, 25);
+  assert.equal(contingency.hours, 10);
+  assert.equal(contingency.cost, 500);
 });
