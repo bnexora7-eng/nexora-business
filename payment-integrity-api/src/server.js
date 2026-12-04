@@ -1449,7 +1449,7 @@ async function handleMe(req, res) {
   const token = bearerToken(req);
   if (!token) return send(res, 401, { error: "Authentication required" });
   const result = await pool.query(
-    `SELECT u.id, u.email, u.display_name, u.created_at, u.subscription_status
+    `SELECT u.id, u.email, u.display_name, u.profile_headline, u.profile_bio, u.profile_website_url, u.created_at, u.subscription_status
      FROM app_sessions s JOIN app_users u ON u.id=s.user_id
      WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
        AND u.email_verified_at IS NOT NULL`,
@@ -1457,17 +1457,22 @@ async function handleMe(req, res) {
   );
   if (!result.rowCount) return send(res, 401, { error: "Session is invalid or expired" });
   const user = result.rows[0];
-  return send(res, 200, { user: { id: String(user.id), email: user.email, display_name: user.display_name || '', created_at: user.created_at, subscription_status: user.subscription_status } });
+  return send(res, 200, { user: { id: String(user.id), email: user.email, display_name: user.display_name || '', profile_headline:user.profile_headline||'', profile_bio:user.profile_bio||'', profile_website_url:user.profile_website_url||'', created_at: user.created_at, subscription_status: user.subscription_status } });
 }
 async function handleUpdateProfile(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   const raw=await readBody(req); let input;
   try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
   const displayName=typeof input?.display_name==="string"?input.display_name.trim().replace(/\s+/g," "):"";
+  const headline=typeof input?.profile_headline==="string"?input.profile_headline.trim().replace(/\s+/g," "):"";
+  const bio=typeof input?.profile_bio==="string"?input.profile_bio.trim():"";
+  const website=typeof input?.profile_website_url==="string"?input.profile_website_url.trim():"";
   if(displayName.length<2||displayName.length>40||/[<>]/.test(displayName)) return send(res,422,{error:"Display name must contain 2 to 40 characters and cannot include angle brackets"});
-  const result=await pool.query("UPDATE app_users SET display_name=$2,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,created_at,subscription_status",[user.id,displayName]);
+  if(headline.length>100||/[<>]/.test(headline)||bio.length>500||/[<>]/.test(bio)) return send(res,422,{error:"Headline or bio is too long or contains unsupported characters"});
+  if(website){try{const url=new URL(website);if(!["http:","https:"].includes(url.protocol)||url.username||url.password||website.length>200)throw new Error("invalid");}catch{return send(res,422,{error:"Website must be a valid http or https URL"});}}
+  const result=await pool.query("UPDATE app_users SET display_name=$2,profile_headline=$3,profile_bio=$4,profile_website_url=$5,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,profile_headline,profile_bio,profile_website_url,created_at,subscription_status",[user.id,displayName,headline,bio,website]);
   const profile=result.rows[0];
-  return send(res,200,{user:{id:String(profile.id),email:profile.email,display_name:profile.display_name,created_at:profile.created_at,subscription_status:profile.subscription_status}});
+  return send(res,200,{user:{id:String(profile.id),email:profile.email,display_name:profile.display_name,profile_headline:profile.profile_headline,profile_bio:profile.profile_bio,profile_website_url:profile.profile_website_url,created_at:profile.created_at,subscription_status:profile.subscription_status}});
 }
 async function handleLogout(req, res) {
   if (!pool) return send(res, 503, { error: "Account service is not configured; database is required" });
@@ -1679,7 +1684,8 @@ async function handleMarketplace(req, res) {
 async function handlePublicMemberProfile(req,res,memberId) {
   if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
   const result=await pool.query(
-    `SELECT u.id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS display_name,u.created_at,
+    `SELECT u.id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS display_name,
+      u.profile_headline,u.profile_bio,u.profile_website_url,u.created_at,
       (SELECT COUNT(*)::int FROM marketplace_listings l WHERE l.user_id=u.id AND l.status='active') AS active_listings
      FROM app_users u WHERE u.id=$1 AND u.email_verified_at IS NOT NULL`,
     [memberId]
