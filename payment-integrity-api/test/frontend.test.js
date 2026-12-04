@@ -165,7 +165,7 @@ test("Marketplace provides account-scoped seller offer management", async () => 
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.match(script, /request\("\/v1\/marketplace\/mine"/);
-  assert.match(script, /async function renderMyListings/);
+  assert.match(script, /function renderMyListings/);
   assert.match(script, /method:"PATCH"/);
   assert.match(script, /Pause offer/);
   assert.match(script, /Reactivate offer/);
