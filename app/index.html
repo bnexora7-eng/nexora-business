@@ -144,13 +144,56 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 .security-actions>a:not(.primary){color:#9feaff}
 @media(max-width:760px){.security-actions{align-items:stretch;flex-direction:column}.security-actions .primary{width:100%;text-align:center}}
 
+
+/* ALPINOSS hero refinement — clearer hierarchy and a more immersive control-hub surface */
+.hero{position:relative;overflow:hidden;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:28px;min-height:230px;padding:34px clamp(22px,4vw,48px);border-color:#286b91;background:linear-gradient(112deg,rgba(4,17,31,.99),rgba(7,37,57,.95) 58%,rgba(3,14,27,.99));box-shadow:inset 0 0 55px #00a9dc18,0 20px 52px #0009}
+.hero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.34;background:linear-gradient(90deg,transparent 49.8%,#43c9ed12 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#43c9ed0d 50%,transparent 50.2%);background-size:42px 42px;mask-image:linear-gradient(90deg,#000,transparent 78%)}
+.hero-copy{position:relative;z-index:2;max-width:680px}
+.hero .eyebrow{display:flex;align-items:center;gap:10px;color:#7feaff;font-size:10px;letter-spacing:.24em}
+.hero .eyebrow:before{content:"";width:20px;height:1px;background:#00d9ff;box-shadow:0 0 10px #00d9ff}
+.hero h1{max-width:650px;margin:12px 0 10px;font-size:clamp(32px,5.2vw,54px);line-height:1.04;letter-spacing:-.035em;text-shadow:0 0 26px #00aaff44}
+.hero .muted{max-width:540px;font-size:14px;line-height:1.7}
+.hero-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:25px;padding-top:16px;border-top:1px solid #2a6a8a88}
+.hero-meta>span{display:flex;flex-direction:column;gap:2px;padding:0 22px;border-right:1px solid #2a6a8a88}
+.hero-meta>span:first-child{padding-left:0}
+.hero-meta>span:last-child{border:0}
+.hero-meta strong{color:#e9fbff;font-size:19px;line-height:1;font-weight:800;letter-spacing:.06em}
+.hero-meta small{color:#8fb8cc;font-size:8px;font-weight:800;letter-spacing:.16em}
+.hero-meta .hero-meta-note{justify-content:center;color:#72dff8;font-size:9px;font-weight:800;letter-spacing:.13em}
+.hero-orbit{right:7%;width:174px;height:174px;border-color:#42d9ff88;box-shadow:0 0 45px #00bfff28,inset 0 0 38px #00bfff1c}
+.hero-orbit:before{inset:17px;transform:rotateX(68deg) rotate(25deg)}
+.hero-orbit:after{inset:-15px;transform:rotateX(68deg) rotate(-35deg)}
+.hero-orbit span{inset:42px}
+.hero-orbit i{animation:alpinoss-orbit 12s linear infinite}
+.hero-orbit b{animation:alpinoss-orbit 16s linear infinite reverse}
+@media(max-width:760px){
+ .hero{min-height:0;display:block;padding:26px 20px 22px}
+ .hero-copy{max-width:100%}
+ .hero h1{max-width:78%;font-size:clamp(26px,6.3vw,38px)}
+ .hero .muted{max-width:78%;font-size:12px}
+ .hero-orbit{right:5%;top:38%;width:100px;height:100px;opacity:.58}
+ .hero-meta{gap:0;margin-top:20px;padding-top:13px}
+ .hero-meta>span{padding:0 12px}
+ .hero-meta>span:first-child{padding-left:0}
+ .hero-meta strong{font-size:16px}
+ .hero-meta small{font-size:7px;letter-spacing:.1em}
+ .hero-meta .hero-meta-note{display:none}
+}
+@media(max-width:380px){
+ .hero h1,.hero .muted{max-width:100%}
+ .hero-orbit{right:-15px;top:24%;opacity:.25}
+ .hero-meta>span{padding:0 9px}
+ .hero-meta small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){.hero-orbit i,.hero-orbit b{animation:none}}
+
 </style>
 </head>
 <body>
 <div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork"><img src="../assets/alpinoss-official.jpg" alt="Official ALPINOSS logo — NEXT LEVEL TOGETHER — EST. 2026" fetchpriority="high"></div>
 <header class="wrap top"><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
-<section class="hero"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, connected.</h1><p class="muted">One connected environment for your project, digital tools, marketplace and community.</p><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-orbit" aria-hidden="true"><span></span><i></i><b></b></div></section>
+<section class="hero"><div class="hero-copy"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, connected.</h1><p class="muted">One connected environment for your project, digital tools, marketplace and community.</p><div class="hero-meta" aria-label="Workspace overview"><span><strong>06</strong><small>CONNECTED MODULES</small></span><span><strong>01</strong><small>UNIFIED WORKSPACE</small></span><span class="hero-meta-note">ONE SYSTEM · MANY POSSIBILITIES</span></div></div><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-orbit" aria-hidden="true"><span></span><i></i><b></b></div></section>
 <section id="gate" class="panel hidden"><h2 id="gate-title">Sign in required</h2><p id="gate-copy" class="muted">Sign in to your ALPINOSS account to use the workspace.</p><a href="../account/" class="primary" style="display:inline-block;text-decoration:none">Open account</a></section>
 <div id="workspace-app" class="hidden">
 <nav class="tabs" aria-label="Workspace sections"><button class="active" type="button" data-tab="business" aria-controls="tab-business" aria-pressed="true"><span class="tab-number">01</span><span class="tab-symbol">✧</span><strong>MY SPACE</strong><small>Your project details and personal workspace</small><span class="tab-plus">+</span></button><button type="button" data-tab="technology" aria-controls="tab-technology" aria-pressed="false"><span class="tab-number">02</span><span class="tab-symbol">⌘</span><strong>DIGITAL TOOLS</strong><small>Technology, automation and practical tools</small><span class="tab-plus">+</span></button><button type="button" data-tab="marketplace" aria-controls="tab-marketplace" aria-pressed="false"><span class="tab-number">03</span><span class="tab-symbol">◇</span><strong>MARKETPLACE</strong><small>Find products, services and offers</small><span class="tab-plus">+</span></button><button type="button" data-tab="community" aria-controls="tab-community" aria-pressed="false"><span class="tab-number">04</span><span class="tab-symbol">◎</span><strong>COMMUNITY</strong><small>Meet people and share ideas</small><span class="tab-plus">+</span></button><button type="button" data-tab="ai-core" aria-controls="tab-ai-core" aria-pressed="false"><span class="tab-number">05</span><span class="tab-symbol">◉</span><strong>AI CORE</strong><small>Central intelligence and connected capabilities</small><span class="tab-plus">+</span></button><button type="button" data-tab="security" aria-controls="tab-security" aria-pressed="false"><span class="tab-number">06</span><span class="tab-symbol">⌑</span><strong>ACCOUNT & SECURITY</strong><small>Your access, session and account controls</small><span class="tab-plus">+</span></button>
