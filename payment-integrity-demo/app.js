@@ -121,7 +121,8 @@
     testBox.innerHTML = '<div class="muted">Running live API checks…</div>';
     try {
       if (!apiBase) throw new Error("API URL is not configured.");
-      const health = await apiRequest("/health");
+      const healthPath = window.ALPINOSS_DEMO_API_MODE === "netlify" ? "/v1/demo/events" : "/health";
+      const health = await apiRequest(healthPath);
       const stamp = Date.now();
       const cases = [
         { label: "ACCEPT", event: "nexora-accept-" + stamp, status: "succeeded", expected: "ACCEPT" },
