@@ -34,6 +34,54 @@ components:
       type: object
       properties:
         status: { type: string }
+    ProjectInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        tagline: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 10000 }
+        stage: { type: string, enum: [idea, understanding, validation, planning, creation, action, learning, completed] }
+    TaskInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        description: { type: string, maxLength: 5000 }
+        status: { type: string, enum: [todo, in_progress, done, blocked] }
+        priority: { type: string, enum: [low, medium, high] }
+        due_date: { type: [string, "null"], format: date }
+        position: { type: integer, minimum: -100000, maximum: 100000 }
+    ProjectPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        tagline: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 10000 }
+        stage: { type: string, enum: [idea, understanding, validation, planning, creation, action, learning, completed] }
+    TaskPatch:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        description: { type: string, maxLength: 5000 }
+        status: { type: string, enum: [todo, in_progress, done, blocked] }
+        priority: { type: string, enum: [low, medium, high] }
+        due_date: { type: [string, "null"], format: date }
+        position: { type: integer, minimum: -100000, maximum: 100000 }
+    AssumptionInput:
+      type: object
+      required: [assumption]
+      properties:
+        assumption: { type: string, minLength: 1, maxLength: 1000 }
+        status: { type: string, enum: [untested, supported, rejected] }
+    EvidenceInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        source_url: { type: string, format: uri, maxLength: 2000, description: HTTPS only }
+        notes: { type: string, maxLength: 5000 }
+        confidence: { type: string, enum: [low, medium, high] }
     Subscription:
       type: object
       properties:
@@ -295,6 +343,160 @@ paths:
         "200": { description: Notification processed or safely ignored }
         "400": { description: Invalid provider notification }
         "500": { description: Provider reconciliation failed; retry may be required }
+  /v1/projects:
+    get:
+      summary: List projects owned by the authenticated account
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Owned projects }
+        "401": { description: Authentication required }
+    post:
+      summary: Create an owned project
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectInput" }
+      responses:
+        "201": { description: Project created }
+        "401": { description: Authentication required }
+        "422": { description: Invalid project fields }
+  /v1/projects/{project_id}:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Read an owned project with tasks, assumptions and evidence
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Project and its related records }
+        "404": { description: Project not found or not owned by this account }
+    patch:
+      summary: Update an owned project
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectPatch" }
+      responses:
+        "200": { description: Project updated }
+        "404": { description: Project not found or not owned by this account }
+    delete:
+      summary: Delete an owned project and its related records
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Project and child records deleted }
+        "404": { description: Project not found or not owned by this account }
+  /v1/projects/{project_id}/tasks:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List project tasks
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Task list }
+        "404": { description: Project not found or not owned by this account }
+    post:
+      summary: Create a project task
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskInput" }
+      responses:
+        "201": { description: Task created }
+        "422": { description: Invalid task fields }
+  /v1/projects/{project_id}/tasks/{task_id}:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: task_id
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      summary: Update a task belonging to an owned project
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskPatch" }
+      responses:
+        "200": { description: Task updated }
+        "404": { description: Task or project not found }
+    delete:
+      summary: Delete a task belonging to an owned project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Task deleted }
+        "404": { description: Task or project not found }
+  /v1/projects/{project_id}/assumptions:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List validation assumptions for an owned project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Assumptions list }
+    post:
+      summary: Add a validation assumption
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssumptionInput" }
+      responses:
+        "201": { description: Assumption created }
+        "422": { description: Invalid assumption }
+  /v1/projects/{project_id}/evidence:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List evidence for an owned project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Evidence list }
+    post:
+      summary: Add evidence with optional HTTPS source
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvidenceInput" }
+      responses:
+        "201": { description: Evidence created }
+        "422": { description: Invalid evidence fields or non-HTTPS source }
+  /v1/projects/{project_id}/export:
+    get:
+      summary: Export an owned project and its records as JSON
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Project export }
+        "404": { description: Project not found or not owned by this account }
   /v1/community/posts:
     get:
       summary: Read public Community posts

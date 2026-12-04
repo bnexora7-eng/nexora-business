@@ -64,7 +64,13 @@ Older example amounts in archived project notes are service/project estimates, n
 
 - `GET/POST /v1/community/posts` — public read preview; authenticated accounts can publish in the current free-access mode.
 - `GET/POST /v1/marketplace/listings` — public read preview; authenticated accounts can publish; checkout/escrow is not implemented.
-- `GET/PUT /v1/business/workspace` — authenticated account workspace.
+- `GET/POST /v1/projects` — list projects owned by the signed-in account or create a project.
+- `GET/PATCH/DELETE /v1/projects/:projectId` — read, update or delete an owned project; project deletion cascades to its tasks, assumptions and evidence.
+- `GET/POST /v1/projects/:projectId/tasks` and `PATCH/DELETE /v1/projects/:projectId/tasks/:taskId` — persist and manage project tasks.
+- `GET/POST /v1/projects/:projectId/assumptions` — persist validation assumptions and their status.
+- `GET/POST /v1/projects/:projectId/evidence` — persist evidence notes and optional HTTPS source links.
+- `GET /v1/projects/:projectId/export` — export the project brief and its related records as JSON.
+- Existing `GET/PUT /v1/business/workspace` remains available for compatibility. On the first schema initialization after this release, non-empty legacy workspace data is copied once into a project; subsequent restarts do not recreate projects that a user deleted.
 - `POST /v1/business/ai-plan` — requires a verified, signed-in account, a server-side AI provider key and a non-zero explicit token budget; no paid membership is required.
 - `POST /v1/events` — signed provider event screening with HMAC-SHA256, timestamp checks and idempotency.
 - `POST /v1/demo/events` — simulated browser-demo events only when the public demo is enabled and restricted to its configured origin.

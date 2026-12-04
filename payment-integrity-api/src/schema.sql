@@ -171,3 +171,84 @@ CREATE TABLE IF NOT EXISTS backup_jobs (
 );
 CREATE INDEX IF NOT EXISTS backup_jobs_started_at_idx ON backup_jobs (started_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS backup_jobs_single_running_idx ON backup_jobs ((status)) WHERE status = 'running';
+
+
+-- ALPINOSS multi-project workspace. Composite ownership foreign keys ensure
+-- child records cannot be attached to a project owned by another account.
+CREATE TABLE IF NOT EXISTS projects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 100),
+  tagline VARCHAR(180) NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  stage TEXT NOT NULL DEFAULT 'idea'
+    CHECK (stage IN ('idea','understanding','validation','planning','creation','action','learning','completed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (id, user_id)
+);
+CREATE INDEX IF NOT EXISTS projects_user_updated_idx ON projects (user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS project_assumptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  assumption VARCHAR(1000) NOT NULL CHECK (length(trim(assumption)) BETWEEN 1 AND 1000),
+  status TEXT NOT NULL DEFAULT 'untested' CHECK (status IN ('untested','supported','rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS project_assumptions_owner_idx ON project_assumptions (user_id,project_id,created_at);
+
+CREATE TABLE IF NOT EXISTS project_evidence (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(180) NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 180),
+  source_url TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  confidence TEXT NOT NULL DEFAULT 'medium' CHECK (confidence IN ('low','medium','high')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS project_evidence_owner_idx ON project_evidence (user_id,project_id,created_at);
+
+CREATE TABLE IF NOT EXISTS project_tasks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(180) NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 180),
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo','in_progress','done','blocked')),
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low','medium','high')),
+  due_date DATE,
+  position INTEGER NOT NULL DEFAULT 0,
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS project_tasks_owner_idx ON project_tasks (user_id,project_id,status,position,created_at);
+
+-- Preserve the existing single-workspace data exactly once. A migration
+-- marker prevents a deliberately deleted project from being recreated on
+-- every API restart.
+CREATE TABLE IF NOT EXISTS alpinoss_schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+WITH first_application AS (
+  INSERT INTO alpinoss_schema_migrations(version)
+  VALUES ('multi-project-workspace-v1')
+  ON CONFLICT (version) DO NOTHING
+  RETURNING version
+)
+INSERT INTO projects (user_id,name,tagline,description)
+SELECT w.user_id,
+       COALESCE(NULLIF(trim(w.business_name),''),'My first project'),
+       w.tagline,
+       w.goals
+FROM business_workspaces w
+CROSS JOIN first_application
+WHERE (trim(w.business_name)<>'' OR trim(w.tagline)<>'' OR trim(w.goals)<>'');
