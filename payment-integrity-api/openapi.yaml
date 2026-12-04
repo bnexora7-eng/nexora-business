@@ -320,13 +320,15 @@ paths:
   /v1/community/posts:
     get:
       summary: Read public Community posts
+      description: Returns verified-member posts with author_id and display-name attribution; never returns private account fields.
       responses:
-        "200": { description: Public post list }
+        "200": { description: Public post list including author_id, author_name, body and created_at }
     post:
       summary: Publish a Community post
+      description: The response includes author_id and public display-name attribution only.
       security: [{ bearerAuth: [] }]
       responses:
-        "201": { description: Post created for an authenticated account }
+        "201": { description: Post created for an authenticated account with author_id and author_name; no email is exposed }
         "401": { description: Authentication required }
   /v1/members/{memberId}:
     get:
