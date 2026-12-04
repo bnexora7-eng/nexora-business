@@ -195,3 +195,13 @@ CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
 
 
 
+
+
+CREATE TABLE IF NOT EXISTS marketplace_saved_listings (
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  listing_id BIGINT NOT NULL REFERENCES marketplace_listings(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, listing_id)
+);
+CREATE INDEX IF NOT EXISTS marketplace_saved_listings_created_idx
+  ON marketplace_saved_listings (user_id, created_at DESC);
