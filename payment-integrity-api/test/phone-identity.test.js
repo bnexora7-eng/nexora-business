@@ -43,13 +43,13 @@ test("phone encryption uses authenticated AES-256-GCM and round-trips", () => {
 test("OTP is six digits, challenge-bound, expires, and is one-time-policy compatible", () => {
   const now = 1_800_000_000_000;
   const challenge = createPhoneOtp(now, otpPepper);
-  assert.match(challenge.code, /^\d{6}$/);
+  assert.match(challenge.code, /^\\d{6}$/);
   assert.equal(challenge.expiresAt.getTime(), now + 300_000);
   assert.equal(verifyPhoneOtp({ ...challenge, now, key: otpPepper }), true);
   assert.equal(verifyPhoneOtp({ ...challenge, code: "000000", now, key: otpPepper }), challenge.code === "000000");
   assert.equal(verifyPhoneOtp({ ...challenge, now: challenge.expiresAt.getTime(), key: otpPepper }), false);
   assert.equal(verifyPhoneOtp({ ...challenge, attemptCount: 6, now, key: otpPepper }), false);
-  assert.notEqual(hashPhoneOtp(challenge.challengeId, challenge.code, otpPepper), challenge.otpHash);
+  assert.equal(hashPhoneOtp(challenge.challengeId, challenge.code, otpPepper), challenge.otpHash);
   assert.deepEqual(PHONE_OTP_POLICY, {
     ttlSeconds: 300, maxAttempts: 6, resendCooldownSeconds: 60, maxSendsPerHour: 5
   });
