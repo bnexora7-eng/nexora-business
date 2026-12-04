@@ -69,3 +69,5 @@ My Space project task list: signed-in members can add, complete/reopen and delet
 Marketplace saved offers: authenticated members can maintain a private shortlist of active listings. Saving is idempotent; removal and listing retrieval are scoped to the signed-in account. Not yet deployed to production.
 
 Marketplace seller management: members can view their own active and paused offers, edit title/description/category/EUR price, pause visibility and reactivate offers. All updates are scoped to the authenticated account. Not yet deployed to production.
+
+Public Marketplace seller profiles: display name, membership date and active offer count; no email address or private account data. Profiles are exposed only for verified members and linked from Marketplace listings. Not yet deployed to production.
