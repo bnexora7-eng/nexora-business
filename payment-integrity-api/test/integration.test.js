@@ -6,6 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { signPayload } from "../src/screening.js";
 import { createActionToken, hashActionToken } from "../src/email.js";
+import { createSessionToken, hashSessionToken } from "../src/auth.js";
 
 const enabled = process.env.RUN_INTEGRATION === "1";
 test("HTTP API persists minimized event data and rejects duplicates", { skip: !enabled, timeout: 30000 }, async (t) => {
@@ -556,6 +557,69 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ business_name: "Delete test", tagline: "", goals: "private notes" })
   });
   assert.equal(createWorkspace.status, 200);
+
+  // The multi-project workspace must persist each project and its own records,
+  // and must never disclose another account's project by guessing its UUID.
+  const createProject = await fetch(`http://127.0.0.1:${port}/v1/projects`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ name: "ALPINOSS integration project", tagline: "Private workspace", description: "Persisted project brief", stage: "validation" })
+  });
+  assert.equal(createProject.status, 201);
+  const createdProject = (await createProject.json()).project;
+  assert.equal(createdProject.name, "ALPINOSS integration project");
+  const createTask = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Interview five customers", status: "todo", priority: "high", position: 1 })
+  });
+  assert.equal(createTask.status, 201);
+  const createdTask = (await createTask.json()).task;
+  const updateTask = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "done" })
+  });
+  assert.equal(updateTask.status, 200);
+  assert.equal((await updateTask.json()).task.status, "done");
+  const createAssumption = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/assumptions`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ assumption: "Target customers will pay for the service." })
+  });
+  assert.equal(createAssumption.status, 201);
+  const createEvidence = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/evidence`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Customer interview notes", source_url: "https://example.test/interviews", confidence: "medium" })
+  });
+  assert.equal(createEvidence.status, 201);
+  const projectDetail = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(projectDetail.status, 200);
+  const detailBody = await projectDetail.json();
+  assert.equal(detailBody.tasks.length, 1);
+  assert.equal(detailBody.assumptions.length, 1);
+  assert.equal(detailBody.evidence.length, 1);
+  const projectExport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/export`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(projectExport.status, 200);
+  assert.equal((await projectExport.json()).project.id, createdProject.id);
+
+  const otherSession = createSessionToken();
+  const otherAccount = await pool.query(
+    "INSERT INTO app_users(email,password_hash,email_verified_at) VALUES($1,'unused-test-hash',NOW()) RETURNING id",
+    [`other-${randomUUID()}@example.invalid`]
+  );
+  const otherUserId = otherAccount.rows[0].id;
+  await pool.query("INSERT INTO app_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')", [otherUserId,hashSessionToken(otherSession)]);
+  const crossAccountRead = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(crossAccountRead.status, 404);
+  const otherProjectList = await fetch(`http://127.0.0.1:${port}/v1/projects`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal((await otherProjectList.json()).projects.length, 0);
+  await pool.query("DELETE FROM app_users WHERE id=$1",[otherUserId]);
+
   const paymentOrderId = randomUUID();
   await pool.query("INSERT INTO own_payments (order_id,user_id,amount,description,status) VALUES ($1,$2,25.00,$3,$4)", [paymentOrderId, accountId, "Integration test payment", "paid"]);
   await pool.query(
@@ -582,6 +646,10 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       (SELECT COUNT(*) FROM community_posts WHERE user_id=$2)::int AS posts,
       (SELECT COUNT(*) FROM marketplace_listings WHERE user_id=$2)::int AS listings,
       (SELECT COUNT(*) FROM business_workspaces WHERE user_id=$2)::int AS workspaces,
+      (SELECT COUNT(*) FROM projects WHERE user_id=$2)::int AS projects,
+      (SELECT COUNT(*) FROM project_tasks WHERE user_id=$2)::int AS project_tasks,
+      (SELECT COUNT(*) FROM project_assumptions WHERE user_id=$2)::int AS project_assumptions,
+      (SELECT COUNT(*) FROM project_evidence WHERE user_id=$2)::int AS project_evidence,
       (SELECT COUNT(*) FROM ai_usage_windows WHERE user_id=$2)::int AS ai_usage`,
     [accountEmail, accountId]
   );
