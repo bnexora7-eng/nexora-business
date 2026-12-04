@@ -9,9 +9,6 @@ const allowedBuildOnly = new Map([
     "GHSA-5p2g-fcmc-qvqq",
     "GHSA-w3rx-r6r6-pgpr"
   ])],
-  ["tar", new Set([
-    "GHSA-25mm-r35j-6hgm"
-  ])]
 ]);
 const failures = [];
 const accepted = [];
@@ -27,12 +24,7 @@ for (const [name, item] of vulnerabilities) {
     accepted.push({ name, severity: item.severity, advisories: ids, scope: "Metro build-time asset inspection only" });
     continue;
   }
-  if (name === "tar" && item.severity === "high" &&
-      nodes.length > 0 && nodes.every(node => node === "node_modules/expo/node_modules/tar") &&
-      ids.length === 2 && ids.some(id => id.includes("GHSA-25mm-r35j-6hgm"))) {
-    accepted.push({ name, severity: item.severity, advisories: ids, scope: "Expo SDK 54 CLI prebuild tooling only; not shipped in the Android app" });
-    continue;
-  }
+
   if (item.severity === "critical" || item.severity === "high") {
     failures.push({ name, severity: item.severity, advisories: ids });
   } else {
@@ -48,7 +40,7 @@ console.log(JSON.stringify({
 }, null, 2));
 
 if (accepted.length) {
-  console.warn("Accepted narrow build-only exceptions: image-size is used by Metro for local asset inspection; tar is pinned under Expo SDK 54 CLI because tar 8 changes the extraction API used by prebuild. Neither is shipped in the Android app. Reassess both before each Expo SDK upgrade.");
+  console.warn("Accepted narrow build-only exception: image-size is used by Metro for local asset inspection and is not shipped in the Android app. Reassess before each Expo SDK upgrade.");
 }
 if (failures.length) process.exit(1);
 console.log("PASS: no unapproved high/critical mobile dependency vulnerabilities.");
