@@ -1,6 +1,6 @@
 # ALPINOSS Identity & Account Protection
 
-Status: implementation groundwork in a draft pull request; not deployed. The product decision is confirmed: every new account must verify both email and mobile phone before receiving an authenticated session.
+Status: cryptographic groundwork and additive database migration are committed to a draft pull request; not deployed. The product decision is confirmed: every new account must verify both email and mobile phone before receiving an authenticated session.
 
 ## Objective
 
@@ -46,13 +46,20 @@ Every new account must complete both email verification and SMS one-time-passwor
 - Provide a secure recovery process for lost/recycled numbers and false duplicate matches.
 - Support shared devices and shared networks. No invasive browser fingerprinting, facial recognition, biometrics, or government-ID collection in this phase.
 
+## Implemented groundwork (not wired into account routes)
+
+- `src/phone-identity.js` provides strict E.164-format validation, keyed HMAC identity derivation, AES-256-GCM phone encryption/decryption, random six-digit OTP generation, challenge-bound HMAC OTP hashes, expiry checks, attempt-count checks, and policy constants.
+- `test/phone-identity.test.js` covers canonical format validation, HMAC stability, encryption round-trip/tamper detection, and OTP expiry/attempt behavior.
+- The cryptographic helpers require three independent 32-byte base64 keys: `ALPINOSS_PHONE_ENCRYPTION_KEY`, `ALPINOSS_PHONE_HMAC_KEY`, and `ALPINOSS_OTP_PEPPER`. These must be generated and stored only in the deployment secret manager. They are not configured in this repository or production.
+- The helpers are not yet connected to registration, login, database challenge persistence, or an SMS gateway. No OTP can currently be sent and no account policy has changed.
+
 ## Database groundwork
 
 `payment-integrity-api/migrations/20261204_identity_phone_verification.sql` is an additive, **not automatically applied** migration. It adds encrypted phone storage, HMAC uniqueness after verification, OTP challenge state, and identity audit events. It must be reviewed and tested against a disposable PostgreSQL instance before any staging or production application.
 
 ## Remaining implementation sequence
 
-1. Select and approve an SMS provider; assess delivery to target countries, pricing, data-processing terms, and service availability.
+1. Select and approve an SMS provider; assess delivery to target countries, pricing, data-processing terms, and service availability. No provider has been selected or configured.
 2. Add provider credentials only through Render's secret environment configuration. Never commit credentials.
 3. Implement E.164 normalization, application-side encryption/decryption, keyed HMAC, OTP send/verify endpoints, and session gating.
 4. Update web and Android registration/login flows to require both verification steps.
