@@ -96,3 +96,5 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 - **2026-12-04:** Added seller controls in Marketplace: authenticated members can view all their own offers, edit listing details, pause public visibility and reactivate offers. API updates are ownership-scoped; integration tests cover a second account attempting to modify another member's listing.
 
 - **2026-12-04:** Marketplace now exposes privacy-safe public seller profiles: public display name, membership date and count of active offers. Marketplace cards can open a seller profile. Public profile responses deliberately omit email and other private account fields; verified accounts only are visible.
+
+- **2026-12-04:** Upgraded My Space project tasks with low/normal/high/urgent priority, optional due dates, overdue indicators and deterministic priority/due-date ordering. Existing tasks are migrated in place with a default normal priority; all reads and updates remain account-scoped.
