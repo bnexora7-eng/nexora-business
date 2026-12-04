@@ -1676,6 +1676,41 @@ async function handleMarketplace(req, res) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+async function handleMyMarketplaceListings(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    "SELECT id,title,description,category,price,currency,status,created_at,updated_at FROM marketplace_listings WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 100",
+    [user.id]
+  );
+  return send(res,200,{listings:result.rows});
+}
+async function handleMarketplaceListingUpdate(req,res,listingId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="PATCH") return send(res,405,{error:"Method not allowed"});
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const allowed=new Set(["title","description","category","price","status"]);
+  if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(key=>!allowed.has(key))||!Object.keys(input).length) return send(res,400,{error:"Invalid listing update"});
+  const hasContent=["title","description","category","price"].some(key=>Object.hasOwn(input,key));
+  let title=null,description=null,category=null,price=null;
+  if(hasContent) {
+    title=typeof input.title==="string"?input.title.trim():null;
+    description=typeof input.description==="string"?input.description.trim():null;
+    category=typeof input.category==="string"?input.category.trim():null;
+    const priceText=String(input.price??"").trim().replace(",",".");
+    price=Number(priceText);
+    if(!title||title.length>100||!description||description.length<5||description.length>1000||!["service","product","digital"].includes(category)||!/^\d{1,7}(?:\.\d{1,2})?$/.test(priceText)||!Number.isFinite(price)||price<0||price>1000000) return send(res,422,{error:"Check title, description, category and EUR price"});
+  }
+  const listingStatus=input.status===undefined?null:input.status;
+  if(listingStatus!==null&&!["active","paused"].includes(listingStatus)) return send(res,422,{error:"Status must be active or paused"});
+  const result=await pool.query(
+    "UPDATE marketplace_listings SET title=COALESCE($3,title),description=COALESCE($4,description),category=COALESCE($5,category),price=COALESCE($6,price),status=COALESCE($7,status),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,description,category,price,currency,status,created_at,updated_at",
+    [listingId,user.id,title,description,category,price,listingStatus]
+  );
+  if(!result.rowCount) return send(res,404,{error:"Listing not found"});
+  return send(res,200,{listing:result.rows[0]});
+}
 async function handleSavedMarketplaceListings(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
@@ -1941,6 +1976,9 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    if (pathname === "/v1/marketplace/mine") return await handleMyMarketplaceListings(req,res);
+    const ownListingMatch = /^\\/v1\\/marketplace\\/listings\\/(\\d+)$/.exec(pathname);
+    if (ownListingMatch && req.method === "PATCH") return await handleMarketplaceListingUpdate(req,res,ownListingMatch[1]);
     if (pathname === "/v1/marketplace/saved") return await handleSavedMarketplaceListings(req,res);
     const savedListingMatch = /^\/v1\/marketplace\/listings\/(\d+)\/save$/.exec(pathname);
     if (savedListingMatch && ["POST","DELETE"].includes(req.method)) return await handleMarketplaceListingSave(req,res,savedListingMatch[1]);
