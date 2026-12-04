@@ -125,9 +125,9 @@
       const health = await apiRequest(healthPath);
       const stamp = Date.now();
       const cases = [
-        { label: "ACCEPT", event: "nexora-accept-" + stamp, status: "succeeded", expected: "ACCEPT" },
-        { label: "REVIEW", event: "nexora-review-" + stamp, status: "pending", expected: "REVIEW" },
-        { label: "REJECT", event: "nexora-reject-" + stamp, status: "failed", expected: "REJECT" }
+        { label: "ACCEPT", event: "alpinoss-accept-" + stamp, status: "succeeded", expected: "ACCEPT" },
+        { label: "REVIEW", event: "alpinoss-review-" + stamp, status: "pending", expected: "REVIEW" },
+        { label: "REJECT", event: "alpinoss-reject-" + stamp, status: "failed", expected: "REJECT" }
       ];
       const send = (item) => apiRequest("/v1/demo/events", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -138,7 +138,7 @@
         const answer = await send(item);
         outcomes.push({ label: item.label, pass: answer.decision === item.expected, detail: answer.decision + " — " + (answer.reason || "") });
       }
-      const duplicateId = "nexora-duplicate-" + stamp;
+      const duplicateId = "alpinoss-duplicate-" + stamp;
       const first = await send({ event: duplicateId, status: "succeeded" });
       const second = await send({ event: duplicateId, status: "succeeded" });
       outcomes.push({
