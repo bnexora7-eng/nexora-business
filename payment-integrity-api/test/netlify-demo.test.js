@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 import demoEvents from "../../netlify/functions/demo-events.mjs";
 
 const previewOrigin = "https://deploy-preview-47--nexora-business-2026.netlify.app";
@@ -67,4 +69,32 @@ test("Netlify demo function rejects POST requests from unrelated origins", async
   }, "https://unrelated.example");
   assert.equal(result.response.status, 403);
   assert.match(result.body.error, /Origin not allowed/);
+});
+
+test("demo configuration selects the correct API host for Netlify and GitHub Pages", async () => {
+  const configUrl = new URL("../../payment-integrity-demo/config.js", import.meta.url);
+  const source = await readFile(configUrl, "utf8");
+  const loadConfig = (hostname, origin) => {
+    const window = { location: { hostname, origin } };
+    vm.runInNewContext(source, { window });
+    return window;
+  };
+
+  const preview = loadConfig(
+    "deploy-preview-47--nexora-business-2026.netlify.app",
+    "https://deploy-preview-47--nexora-business-2026.netlify.app"
+  );
+  assert.equal(preview.ALPINOSS_API_BASE_URL, preview.location.origin);
+  assert.equal(preview.ALPINOSS_DEMO_API_MODE, "netlify");
+
+  const mainSite = loadConfig(
+    "nexora-business-2026.netlify.app",
+    "https://nexora-business-2026.netlify.app"
+  );
+  assert.equal(mainSite.ALPINOSS_API_BASE_URL, mainSite.location.origin);
+  assert.equal(mainSite.ALPINOSS_DEMO_API_MODE, "netlify");
+
+  const pages = loadConfig("bnexora7-eng.github.io", "https://bnexora7-eng.github.io");
+  assert.equal(pages.ALPINOSS_API_BASE_URL, "https://nexora-payment-integrity-api.onrender.com");
+  assert.equal(pages.ALPINOSS_DEMO_API_MODE, "render");
 });
