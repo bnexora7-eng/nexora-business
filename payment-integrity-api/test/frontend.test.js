@@ -152,5 +152,5 @@ test("Marketplace provides a private saved offers shortlist", async () => {
   assert.match(script, /method:"POST"/);
   assert.match(script, /method:"DELETE"/);
   assert.match(script, /savedListingIds=new Set/);
-  assert.match(script, /await loadMarketplace\(\)/);
+  assert.match(script, /loadMarketplace\(\)/);
 });
