@@ -73,3 +73,6 @@ Marketplace seller management: members can view their own active and paused offe
 Public Marketplace seller profiles: display name, membership date and active offer count; no email address or private account data. Profiles are exposed only for verified members and linked from Marketplace listings. Not yet deployed to production.
 
 My Space project tasks: private task creation and tracking with four priority levels, optional due dates, overdue indicators, completion status and account-scoped updates. Existing task records receive a safe default priority through idempotent schema migration. Not yet deployed to production.
+
+
+My Space project dashboard (development branch): private task progress totals, completion percentage, open/overdue/high-priority counts, and a recent activity timeline. Activity records are scoped to the authenticated account and cascade-delete with that account. The feature is implemented in the open development PR and is not deployed to production.
