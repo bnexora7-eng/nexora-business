@@ -190,6 +190,8 @@ CREATE TABLE IF NOT EXISTS business_project_tasks (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE business_project_tasks ADD COLUMN IF NOT EXISTS priority VARCHAR(10) NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent'));
+ALTER TABLE business_project_tasks ADD COLUMN IF NOT EXISTS due_date DATE;
 CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
   ON business_project_tasks (user_id, is_completed, created_at DESC);
 
