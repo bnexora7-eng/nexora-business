@@ -261,3 +261,39 @@ The MVP is not complete until:
 - **Open for later validation:** first target user segment, initial launch geography/languages, which research sources and AI provider to support, and which user group to recruit for MVP testing.
 
 This blueprint is a planning artifact. It does not by itself implement or activate the described functionality.
+
+
+## 11. Verified implementation baseline and first engineering slice
+
+The following baseline was checked against the repository's current default-branch source on 4 December 2026. It is separate from the intended product scope above.
+
+### What exists today
+
+- The web member workspace has Business, Technology, Marketplace and Community tabs. The business form saves a business name, tagline and goals/notes through the authenticated `/v1/business/workspace` API.
+- The mobile Business Studio already presents a manual business-plan builder, a SWOT form and a seven-step execution checklist.
+- The mobile manual planner creates a deterministic text plan from user-entered values. The SWOT screen creates a text report.
+- The mobile save operation persists the project name, tagline and one combined notes/plan text field. On reload, those same saved fields are restored.
+- The seven checklist completion states and separate SWOT input fields are held in component state; the current save request does not persist them as structured records.
+- The mobile AI planner calls an authenticated API route, but the client checks server availability and disables the AI action when AI is not enabled. Live AI is not a current user capability.
+- The feature matrix describes the workspace as limited: it is not yet a full business-management suite.
+
+### Immediate product gap
+
+A user can draft a basic plan, but cannot yet rely on ALPINOSS as a complete idea-to-action workspace: project facts, assumptions, validation evidence, individual tasks, milestones and progress are not yet stored as separate durable project data. The current mobile planner also begins with business-oriented fields; the agreed first-time experience needs an accessible “I have an idea / help me find an idea” entry point.
+
+### Recommended first engineering slice
+
+1. **Project model:** introduce an authenticated, owner-scoped project record with a stable project ID. A user must be able to create more than one project without overwriting a single shared workspace.
+2. **Structured project brief:** persist the name, short description, customer hypothesis, problem, offer, location (only when relevant), optional budget/currency, stage and user-confirmed summary as separate validated fields.
+3. **Assumptions and evidence:** store each assumption separately from evidence, with source, date checked, confidence/status and the user's notes. Do not label an untested hypothesis as a fact.
+4. **Action tasks:** persist task title, description, status, optional due date, order and project ownership. Checklist completion must survive sign-out and device changes.
+5. **Safe migration:** review current migrations and database expiry/recovery status before designing or applying schema changes. Prefer additive migrations and test on a disposable PostgreSQL instance; never run a migration against the expiring production database as an exploratory step.
+6. **Web and mobile parity:** use the same API contract and validation rules. A project created on web must load on mobile and vice versa.
+7. **Tests:** cover owner isolation, unauthenticated access, multiple projects per user, save/reload, task completion, invalid input, deletion behavior and backup/restore.
+8. **Release:** deliver behind a controlled preview/staging path. Do not enable live AI, paid services or production schema changes without their separate readiness gates and owner approval.
+
+### First-slice acceptance test
+
+A new user can sign in, create two separate idea projects, save a confirmed brief and a seven-step task list in each, sign out, sign in on another supported client, and see the correct projects and task completion states. A different account cannot read or modify either project. The user can export the project and invoke the existing account deletion process without leaving orphaned private project data.
+
+This implementation baseline was derived from the checked source files `app/index.html`, `mobile/BusinessStudio.tsx`, `payment-integrity-api/src/server.js` and `docs/ALL_ACCESS_FEATURE_MATRIX.md`. It should be rechecked before implementation because the default branch may change.
