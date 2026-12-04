@@ -52,6 +52,32 @@ components:
         priority: { type: string, enum: [low, medium, high] }
         due_date: { type: [string, "null"], format: date }
         position: { type: integer, minimum: -100000, maximum: 100000 }
+    RecommendedAction:
+      type: object
+      properties:
+        code: { type: string }
+        title: { type: string }
+        reason: { type: string }
+        estimated_effort: { type: string }
+        expected_outcome: { type: string }
+        suggested_task: { type: string }
+        current_stage: { type: string }
+        basis:
+          type: array
+          items: { type: string }
+        engine_version: { type: string }
+        source: { type: string }
+    NextActionResponse:
+      type: object
+      required: [status, action, engine_version]
+      properties:
+        status: { type: string, enum: [action_required, complete] }
+        action:
+          oneOf:
+            - $ref: "#/components/schemas/RecommendedAction"
+            - type: "null"
+        explanation: { type: string }
+        engine_version: { type: string }
     ProjectPatch:
       type: object
       properties:
@@ -496,6 +522,24 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         "200": { description: Project export }
+        "404": { description: Project not found or not owned by this account }
+  /v1/projects/{project_id}/next-action:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Recommend one explainable next step from an owned project's saved state
+      description: Deterministic and read-only. Does not call an AI provider or mutate project data.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Recommended action or completed-project status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NextActionResponse" }
+        "401": { description: Authentication required }
         "404": { description: Project not found or not owned by this account }
   /v1/community/posts:
     get:
