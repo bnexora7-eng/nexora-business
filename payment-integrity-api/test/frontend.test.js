@@ -80,3 +80,120 @@ test("account sign-in session is shared with the member workspace", async () => 
   assert.match(workspace, /sessionStorage\.removeItem\(["']alpinoss_web_email["']/);
   assert.doesNotMatch(workspace, /nexora_web_token|nexora_web_email/);
 });
+
+
+test("Digital Tools project estimator calculates labour hours and cost including contingency", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script, "workspace page must include its application script");
+  assert.doesNotThrow(() => new vm.Script(script), "workspace application script must parse");
+  for (const id of ["estimate-hours", "estimate-rate", "estimate-buffer", "estimate-hours-result", "estimate-cost-result", "estimate-reset"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing estimator element: " + id);
+  }
+  assert.match(html, /Values are not sent to ALPINOSS or stored/, "estimator must disclose local-only handling");
+  assert.match(html, /excludes VAT/i, "estimator must not imply VAT is included");
+  const helper = script.match(/function calculateProjectEstimate\(hours,rate,buffer\)\{const estimatedHours=hours\*\(1\+buffer\/100\);return \{hours:estimatedHours,cost:estimatedHours\*rate\};\}/)?.[0];
+  assert.ok(helper, "pure estimate calculation must be available for verification");
+  const calculate = vm.runInNewContext("(" + helper + ")");
+  const standard = calculate(10, 75, 15);
+  assert.equal(standard.hours, 11.5);
+  assert.equal(standard.cost, 862.5);
+  const zero = calculate(0, 100, 0);
+  assert.equal(zero.hours, 0);
+  assert.equal(zero.cost, 0);
+  const contingency = calculate(8, 50, 25);
+  assert.equal(contingency.hours, 10);
+  assert.equal(contingency.cost, 500);
+});
+
+ 
+test("Community author names open privacy-safe public member profiles", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script), "Community profile UI script must parse");
+  assert.match(html, /id="community-member-profile"/);
+  assert.match(html, /id="community-member-profile-content"/);
+  assert.match(html, /Select a member name to view their public profile/);
+  assert.match(script, /author\.addEventListener\("click",\(\)=>loadCommunityMemberProfile\(p\.author_id\)\)/);
+  assert.ok(script.includes('request("/v1/members/"+encodeURIComponent(memberId))'));
+  assert.match(script, /p\.profile_headline/);
+  assert.match(script, /p\.profile_bio/);
+  assert.match(script, /noopener noreferrer/);
+  assert.match(script, /\["http:","https:"\]\.includes\(url\.protocol\)/);
+  assert.doesNotMatch(script, /\.innerHTML\s*=/, "public profile fields must be rendered as text, not HTML");
+});
+
+test("My Space exposes private profile editing and account-owned project progress", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script, "workspace page must include its application script");
+  assert.doesNotThrow(() => new vm.Script(script), "workspace application script must parse");
+  for (const id of ["profile-form", "profile-display-name", "profile-status", "project-stage", "next-step"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing My Space element: " + id);
+  }
+  assert.match(html, /Your email address remains private/);
+  assert.match(script, /request\("\/v1\/auth\/profile"/);
+  assert.match(script, /project_stage:\$\("project-stage"\)\.value/);
+  assert.match(script, /next_step:\$\("next-step"\)\.value/);
+  assert.match(script, /Promise\.all\(\[loadProfile\(\),loadWorkspace\(\)/);
+});
+
+ 
+test("My Space includes a private persistent project task list", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["task-form", "task-title", "task-status", "project-tasks"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /Tasks are private to your account/);
+  assert.match(script, /request\("\/v1\/business\/tasks"/);
+  assert.match(script, /method:"PATCH"/);
+  assert.match(script, /method:"DELETE"/);
+  assert.match(script, /loadTasks\(\)/);
+  assert.match(html, /id="task-priority"/);
+  assert.match(html, /id="task-due-date"/);
+  assert.match(script, /task\.due_date/);
+  assert.match(script, /task\.priority/);
+  assert.match(script, /Overdue/);
+});
+
+
+test("Marketplace provides a private saved offers shortlist", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["saved-listings", "saved-listings-status"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /private shortlist/);
+  assert.match(script, /request\("\/v1\/marketplace\/saved"/);
+  assert.match(script, /method:"POST"/);
+  assert.match(script, /method:"DELETE"/);
+  assert.match(script, /savedListingIds=new Set/);
+  assert.match(script, /loadMarketplace\(\)/);
+});
+
+
+test("Marketplace provides account-scoped seller offer management", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["my-listings", "my-listings-status"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(script, /request\("\/v1\/marketplace\/mine"/);
+  assert.match(script, /function renderMyListings/);
+  assert.match(script, /method:"PATCH"/);
+  assert.match(script, /Pause offer/);
+  assert.match(script, /Reactivate offer/);
+  assert.match(script, /Editing your offer/);
+  assert.match(script, /loadMyListings\(\)/);
+  assert.match(html, /id="seller-profile-panel"/);
+  assert.match(script, /request\("\/v1\/members\//);
+  assert.match(script, /View seller profile/);
+});

@@ -27,10 +27,18 @@ CREATE INDEX IF NOT EXISTS screening_audit_provider_event_idx ON screening_audit
 CREATE TABLE IF NOT EXISTS app_users (
   id BIGSERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
+  display_name VARCHAR(40) NOT NULL DEFAULT '',
+  profile_headline VARCHAR(100) NOT NULL DEFAULT '',
+  profile_bio VARCHAR(500) NOT NULL DEFAULT '',
+  profile_website_url VARCHAR(200) NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_headline VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_bio VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_website_url VARCHAR(200) NOT NULL DEFAULT '';
+
 CREATE TABLE IF NOT EXISTS app_sessions (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
@@ -117,8 +125,16 @@ CREATE TABLE IF NOT EXISTS business_workspaces (
   business_name VARCHAR(100) NOT NULL DEFAULT '',
   tagline VARCHAR(180) NOT NULL DEFAULT '',
   goals TEXT NOT NULL DEFAULT '',
+  project_stage TEXT NOT NULL DEFAULT 'idea' CHECK (project_stage IN ('idea','planning','building','review','launched')),
+  next_step VARCHAR(240) NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS display_name VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE business_workspaces ADD COLUMN IF NOT EXISTS project_stage TEXT NOT NULL DEFAULT 'idea';
+ALTER TABLE business_workspaces ADD COLUMN IF NOT EXISTS next_step VARCHAR(240) NOT NULL DEFAULT '';
+ALTER TABLE business_workspaces DROP CONSTRAINT IF EXISTS business_workspaces_project_stage_check;
+ALTER TABLE business_workspaces ADD CONSTRAINT business_workspaces_project_stage_check CHECK (project_stage IN ('idea','planning','building','review','launched'));
 
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS mollie_customer_id TEXT UNIQUE;
@@ -171,3 +187,41 @@ CREATE TABLE IF NOT EXISTS backup_jobs (
 );
 CREATE INDEX IF NOT EXISTS backup_jobs_started_at_idx ON backup_jobs (started_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS backup_jobs_single_running_idx ON backup_jobs ((status)) WHERE status = 'running';
+
+
+CREATE TABLE IF NOT EXISTS business_project_tasks (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  title VARCHAR(180) NOT NULL CHECK (length(trim(title)) BETWEEN 2 AND 180),
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE business_project_tasks ADD COLUMN IF NOT EXISTS priority VARCHAR(10) NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent'));
+ALTER TABLE business_project_tasks ADD COLUMN IF NOT EXISTS due_date DATE;
+CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
+  ON business_project_tasks (user_id, is_completed, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS business_project_activity (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  event_type VARCHAR(48) NOT NULL,
+  summary VARCHAR(300) NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS business_project_activity_user_created_idx
+  ON business_project_activity (user_id, created_at DESC, id DESC);
+
+
+
+
+
+CREATE TABLE IF NOT EXISTS marketplace_saved_listings (
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  listing_id BIGINT NOT NULL REFERENCES marketplace_listings(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, listing_id)
+);
+CREATE INDEX IF NOT EXISTS marketplace_saved_listings_created_idx
+  ON marketplace_saved_listings (user_id, created_at DESC);

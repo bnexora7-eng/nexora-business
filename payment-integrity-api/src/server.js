@@ -1352,12 +1352,12 @@ async function handleLogin(req,res) {
   const email=typeof input?.email==="string"?input.email.trim().toLowerCase():"";
   const password=typeof input?.password==="string"?input.password:"";
   if(!email||email.length>254||!password||password.length>128) return send(res,401,{error:"Email or password is incorrect"});
-  const found=await pool.query("SELECT id,email,password_hash,created_at,email_verified_at FROM app_users WHERE email=$1",[email]);
+  const found=await pool.query("SELECT id,email,display_name,password_hash,created_at,email_verified_at FROM app_users WHERE email=$1",[email]);
   if(!found.rowCount||!(await verifyPassword(password,found.rows[0].password_hash))) return send(res,401,{error:"Email or password is incorrect"});
   const user=found.rows[0];
   if(!user.email_verified_at) return send(res,403,{error:"Confirm your email address before signing in. You can request a new verification email.",code:"email_not_verified"});
   const token=await createUserSession(user.id);
-  return send(res,200,{token,token_type:"Bearer",expires_in:2592000,user:{id:String(user.id),email:user.email,created_at:user.created_at}});
+  return send(res,200,{token,token_type:"Bearer",expires_in:2592000,user:{id:String(user.id),email:user.email,display_name:user.display_name||'',created_at:user.created_at}});
 }
 
 async function handleVerifyEmail(req,res) {
@@ -1449,7 +1449,7 @@ async function handleMe(req, res) {
   const token = bearerToken(req);
   if (!token) return send(res, 401, { error: "Authentication required" });
   const result = await pool.query(
-    `SELECT u.id, u.email, u.created_at, u.subscription_status
+    `SELECT u.id, u.email, u.display_name, u.profile_headline, u.profile_bio, u.profile_website_url, u.created_at, u.subscription_status
      FROM app_sessions s JOIN app_users u ON u.id=s.user_id
      WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
        AND u.email_verified_at IS NOT NULL`,
@@ -1457,7 +1457,22 @@ async function handleMe(req, res) {
   );
   if (!result.rowCount) return send(res, 401, { error: "Session is invalid or expired" });
   const user = result.rows[0];
-  return send(res, 200, { user: { id: String(user.id), email: user.email, created_at: user.created_at, subscription_status: user.subscription_status } });
+  return send(res, 200, { user: { id: String(user.id), email: user.email, display_name: user.display_name || '', profile_headline:user.profile_headline||'', profile_bio:user.profile_bio||'', profile_website_url:user.profile_website_url||'', created_at: user.created_at, subscription_status: user.subscription_status } });
+}
+async function handleUpdateProfile(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const displayName=typeof input?.display_name==="string"?input.display_name.trim().replace(/\s+/g," "):"";
+  const headline=typeof input?.profile_headline==="string"?input.profile_headline.trim().replace(/\s+/g," "):"";
+  const bio=typeof input?.profile_bio==="string"?input.profile_bio.trim():"";
+  const website=typeof input?.profile_website_url==="string"?input.profile_website_url.trim():"";
+  if(displayName.length<2||displayName.length>40||/[<>]/.test(displayName)) return send(res,422,{error:"Display name must contain 2 to 40 characters and cannot include angle brackets"});
+  if(headline.length>100||/[<>]/.test(headline)||bio.length>500||/[<>]/.test(bio)) return send(res,422,{error:"Headline or bio is too long or contains unsupported characters"});
+  if(website){try{const url=new URL(website);if(!["http:","https:"].includes(url.protocol)||url.username||url.password||website.length>200)throw new Error("invalid");}catch{return send(res,422,{error:"Website must be a valid http or https URL"});}}
+  const result=await pool.query("UPDATE app_users SET display_name=$2,profile_headline=$3,profile_bio=$4,profile_website_url=$5,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,profile_headline,profile_bio,profile_website_url,created_at,subscription_status",[user.id,displayName,headline,bio,website]);
+  const profile=result.rows[0];
+  return send(res,200,{user:{id:String(profile.id),email:profile.email,display_name:profile.display_name,profile_headline:profile.profile_headline,profile_bio:profile.profile_bio,profile_website_url:profile.profile_website_url,created_at:profile.created_at,subscription_status:profile.subscription_status}});
 }
 async function handleLogout(req, res) {
   if (!pool) return send(res, 503, { error: "Account service is not configured; database is required" });
@@ -1617,7 +1632,7 @@ async function handleCommunity(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res, 503, { error: "Community database is not configured" });
     const result = await pool.query(
-      `SELECT p.id,p.body,p.created_at FROM community_posts p ORDER BY p.created_at DESC LIMIT 50`
+      `SELECT p.id,p.user_id AS author_id,p.body,p.created_at,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS author_name FROM community_posts p JOIN app_users u ON u.id=p.user_id WHERE u.email_verified_at IS NOT NULL ORDER BY p.created_at DESC LIMIT 50`
     );
     return send(res, 200, { posts: result.rows });
   }
@@ -1628,7 +1643,7 @@ async function handleCommunity(req, res) {
     const body = typeof input?.body === "string" ? input.body.trim() : "";
     if (!body || body.length > 1000) return send(res,422,{error:"Post must contain 1 to 1000 characters"});
     const result = await pool.query(
-      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,body,created_at",
+      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,user_id AS author_id,body,created_at,(SELECT COALESCE(NULLIF(display_name,''),'ALPINOSS MEMBER') FROM app_users WHERE id=$1) AS author_name",
       [user.id,body]
     );
     return send(res,201,{post:result.rows[0]});
@@ -1639,8 +1654,8 @@ async function handleMarketplace(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res,503,{error:"Marketplace database is not configured"});
     const result = await pool.query(
-      `SELECT l.id,l.title,l.description,l.category,l.price,l.currency,l.created_at
-       FROM marketplace_listings l
+      `SELECT l.id,l.user_id AS seller_id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS seller_name,l.title,l.description,l.category,l.price,l.currency,l.created_at
+       FROM marketplace_listings l JOIN app_users u ON u.id=l.user_id
        WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 100`
     );
     return send(res,200,{listings:result.rows});
@@ -1666,14 +1681,163 @@ async function handleMarketplace(req, res) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+async function handlePublicMemberProfile(req,res,memberId) {
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    `SELECT u.id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS display_name,
+      u.profile_headline,u.profile_bio,u.profile_website_url,u.created_at,
+      (SELECT COUNT(*)::int FROM marketplace_listings l WHERE l.user_id=u.id AND l.status='active') AS active_listings
+     FROM app_users u WHERE u.id=$1 AND u.email_verified_at IS NOT NULL`,
+    [memberId]
+  );
+  if(!result.rowCount) return send(res,404,{error:"Member profile not found"});
+  return send(res,200,{profile:result.rows[0]});
+}
+async function handleMyMarketplaceListings(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    "SELECT id,title,description,category,price,currency,status,created_at,updated_at FROM marketplace_listings WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 100",
+    [user.id]
+  );
+  return send(res,200,{listings:result.rows});
+}
+async function handleMarketplaceListingUpdate(req,res,listingId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="PATCH") return send(res,405,{error:"Method not allowed"});
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const allowed=new Set(["title","description","category","price","status"]);
+  if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(key=>!allowed.has(key))||!Object.keys(input).length) return send(res,400,{error:"Invalid listing update"});
+  const hasContent=["title","description","category","price"].some(key=>Object.hasOwn(input,key));
+  let title=null,description=null,category=null,price=null;
+  if(hasContent) {
+    title=typeof input.title==="string"?input.title.trim():null;
+    description=typeof input.description==="string"?input.description.trim():null;
+    category=typeof input.category==="string"?input.category.trim():null;
+    const priceText=String(input.price??"").trim().replace(",",".");
+    price=Number(priceText);
+    if(!title||title.length>100||!description||description.length<5||description.length>1000||!["service","product","digital"].includes(category)||!/^\d{1,7}(?:\.\d{1,2})?$/.test(priceText)||!Number.isFinite(price)||price<0||price>1000000) return send(res,422,{error:"Check title, description, category and EUR price"});
+  }
+  const listingStatus=input.status===undefined?null:input.status;
+  if(listingStatus!==null&&!["active","paused"].includes(listingStatus)) return send(res,422,{error:"Status must be active or paused"});
+  const result=await pool.query(
+    "UPDATE marketplace_listings SET title=COALESCE($3,title),description=COALESCE($4,description),category=COALESCE($5,category),price=COALESCE($6,price),status=COALESCE($7,status),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,description,category,price,currency,status,created_at,updated_at",
+    [listingId,user.id,title,description,category,price,listingStatus]
+  );
+  if(!result.rowCount) return send(res,404,{error:"Listing not found"});
+  return send(res,200,{listing:result.rows[0]});
+}
+async function handleSavedMarketplaceListings(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    "SELECT l.id,l.user_id AS seller_id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS seller_name,l.title,l.description,l.category,l.price,l.currency,l.created_at,s.created_at AS saved_at FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id JOIN app_users u ON u.id=l.user_id WHERE s.user_id=$1 AND l.status='active' ORDER BY s.created_at DESC LIMIT 100",
+    [user.id]
+  );
+  return send(res,200,{listings:result.rows});
+}
+async function handleMarketplaceListingSave(req,res,listingId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="POST") {
+    const result=await pool.query(
+      "INSERT INTO marketplace_saved_listings (user_id,listing_id) SELECT $1,id FROM marketplace_listings WHERE id=$2 AND status='active' ON CONFLICT (user_id,listing_id) DO NOTHING RETURNING listing_id",
+      [user.id,listingId]
+    );
+    if(!result.rowCount) {
+      const existing=await pool.query("SELECT 1 FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id WHERE s.user_id=$1 AND s.listing_id=$2 AND l.status='active'",[user.id,listingId]);
+      if(!existing.rowCount) return send(res,404,{error:"Active listing not found"});
+    }
+    return send(res,200,{status:"saved"});
+  }
+  if(req.method==="DELETE") {
+    await pool.query("DELETE FROM marketplace_saved_listings WHERE user_id=$1 AND listing_id=$2",[user.id,listingId]);
+    return send(res,200,{status:"removed"});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
+async function recordBusinessActivity(userId,eventType,summary,metadata={}) {
+  await pool.query("INSERT INTO business_project_activity (user_id,event_type,summary,metadata) VALUES ($1,$2,$3,$4::jsonb)",[userId,eventType,summary,JSON.stringify(metadata)]);
+}
+async function handleBusinessActivity(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const [progress,activity]=await Promise.all([
+    pool.query(`SELECT COUNT(*)::int AS total_tasks,COUNT(*) FILTER (WHERE is_completed)::int AS completed_tasks,COUNT(*) FILTER (WHERE NOT is_completed)::int AS open_tasks,COUNT(*) FILTER (WHERE NOT is_completed AND due_date < CURRENT_DATE)::int AS overdue_tasks,COUNT(*) FILTER (WHERE NOT is_completed AND priority IN ('high','urgent'))::int AS high_priority_tasks FROM business_project_tasks WHERE user_id=$1`,[user.id]),
+    pool.query("SELECT id,event_type,summary,metadata,created_at FROM business_project_activity WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",[user.id])
+  ]);
+  const row=progress.rows[0]||{},total=Number(row.total_tasks||0),completed=Number(row.completed_tasks||0);
+  return send(res,200,{summary:{total_tasks:total,completed_tasks:completed,open_tasks:Number(row.open_tasks||0),overdue_tasks:Number(row.overdue_tasks||0),high_priority_tasks:Number(row.high_priority_tasks||0),completion_percent:total?Math.round(completed/total*100):0},activity:activity.rows});
+}
+async function handleBusinessTasks(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="GET") {
+    const result=await pool.query(
+      "SELECT id,title,is_completed,priority,due_date,created_at,updated_at FROM business_project_tasks WHERE user_id=$1 ORDER BY is_completed ASC, CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, due_date ASC NULLS LAST, created_at DESC LIMIT 100",
+      [user.id]
+    );
+    return send(res,200,{tasks:result.rows});
+  }
+  if(req.method==="POST") {
+    const raw=await readBody(req); let input;
+    try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+    const taskTitle=typeof input?.title==="string"?input.title.trim().replace(/\s+/g," "):"";
+    const priority=input?.priority===undefined?"normal":input.priority;
+    const dueDate=input?.due_date===undefined||input?.due_date===""?null:input.due_date;
+    if(taskTitle.length<2||taskTitle.length>180||/[<>]/.test(taskTitle)) return send(res,422,{error:"Task title must contain 2 to 180 characters"});
+    if(!["low","normal","high","urgent"].includes(priority)) return send(res,422,{error:"Choose a valid task priority"});
+    if(dueDate!==null&&(typeof dueDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||Number.isNaN(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) return send(res,422,{error:"Choose a valid task due date"});
+    const result=await pool.query(
+      "INSERT INTO business_project_tasks (user_id,title,priority,due_date) VALUES ($1,$2,$3,$4) RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
+      [user.id,taskTitle,priority,dueDate]
+    );
+    await recordBusinessActivity(user.id,"task.created","Added task: "+taskTitle,{task_id:result.rows[0].id,priority,due_date:dueDate});
+    return send(res,201,{task:result.rows[0]});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
+async function handleBusinessTaskItem(req,res,taskId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="PATCH") {
+    const raw=await readBody(req); let input;
+    try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+    if(!input||typeof input!=="object"||Array.isArray(input)) return send(res,422,{error:"Invalid task update"});
+    const hasStatus=Object.hasOwn(input,"is_completed"),hasPriority=Object.hasOwn(input,"priority"),hasDueDate=Object.hasOwn(input,"due_date");
+    if(!hasStatus&&!hasPriority&&!hasDueDate) return send(res,422,{error:"No task changes supplied"});
+    if(hasStatus&&typeof input.is_completed!=="boolean") return send(res,422,{error:"Choose a valid task status"});
+    if(hasPriority&&!["low","normal","high","urgent"].includes(input.priority)) return send(res,422,{error:"Choose a valid task priority"});
+    const dueDate=hasDueDate?(input.due_date===""||input.due_date===null?null:input.due_date):null;
+    if(hasDueDate&&dueDate!==null&&(typeof dueDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||Number.isNaN(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) return send(res,422,{error:"Choose a valid task due date"});
+    const previous=await pool.query("SELECT id,title,is_completed,priority,due_date FROM business_project_tasks WHERE id=$1 AND user_id=$2",[taskId,user.id]);
+    if(!previous.rowCount) return send(res,404,{error:"Task not found"});
+    const before=previous.rows[0];
+    const result=await pool.query(
+      "UPDATE business_project_tasks SET is_completed=CASE WHEN $3 THEN $4 ELSE is_completed END,priority=CASE WHEN $5 THEN $6 ELSE priority END,due_date=CASE WHEN $7 THEN $8::date ELSE due_date END,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
+      [taskId,user.id,hasStatus,input.is_completed??false,hasPriority,input.priority??"normal",hasDueDate,dueDate]
+    );
+    if(!result.rowCount) return send(res,404,{error:"Task not found"});
+    const task=result.rows[0];
+    if(hasStatus&&before.is_completed!==task.is_completed) await recordBusinessActivity(user.id,task.is_completed?"task.completed":"task.reopened",(task.is_completed?"Completed task: ":"Reopened task: ")+task.title,{task_id:task.id});
+    if(hasPriority&&before.priority!==task.priority) await recordBusinessActivity(user.id,"task.priority_changed","Changed task priority: "+task.title,{task_id:task.id,from:before.priority,to:task.priority});
+    if(hasDueDate&&String(before.due_date||"").slice(0,10)!==String(task.due_date||"").slice(0,10)) await recordBusinessActivity(user.id,"task.due_date_changed","Changed task due date: "+task.title,{task_id:task.id,due_date:task.due_date});
+    return send(res,200,{task});
+  }
+  if(req.method==="DELETE") {
+    const result=await pool.query("DELETE FROM business_project_tasks WHERE id=$1 AND user_id=$2 RETURNING id,title",[taskId,user.id]);
+    if(!result.rowCount) return send(res,404,{error:"Task not found"});
+    await recordBusinessActivity(user.id,"task.deleted","Deleted task: "+result.rows[0].title,{task_id:result.rows[0].id});
+    return send(res,200,{status:"task_deleted"});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
 async function handleBusinessWorkspace(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
     const result=await pool.query(
-      "SELECT business_name,tagline,goals,updated_at FROM business_workspaces WHERE user_id=$1",
+      "SELECT business_name,tagline,goals,project_stage,next_step,updated_at FROM business_workspaces WHERE user_id=$1",
       [user.id]
     );
-    return send(res,200,{workspace:result.rows[0]||{business_name:"",tagline:"",goals:""}});
+    return send(res,200,{workspace:result.rows[0]||{business_name:"",tagline:"",goals:"",project_stage:"idea",next_step:""}});
   }
   if(req.method==="PUT") {
     const raw=await readBody(req); let input;
@@ -1681,14 +1845,21 @@ async function handleBusinessWorkspace(req,res) {
     const businessName=typeof input?.business_name==="string"?input.business_name.trim():"";
     const tagline=typeof input?.tagline==="string"?input.tagline.trim():"";
     const goals=typeof input?.goals==="string"?input.goals.trim():"";
-    if(businessName.length>100||tagline.length>180||goals.length>4000) return send(res,422,{error:"Workspace fields exceed allowed length"});
+    const projectStage=typeof input?.project_stage==="string"?input.project_stage:"idea";
+    const nextStep=typeof input?.next_step==="string"?input.next_step.trim():"";
+    if(businessName.length>100||tagline.length>180||goals.length>4000||nextStep.length>240) return send(res,422,{error:"Workspace fields exceed allowed length"});
+    if(!["idea","planning","building","review","launched"].includes(projectStage)) return send(res,422,{error:"Choose a valid project stage"});
+    const previous=await pool.query("SELECT project_stage,next_step FROM business_workspaces WHERE user_id=$1",[user.id]);
+    const before=previous.rows[0]||null;
     const result=await pool.query(
-      `INSERT INTO business_workspaces (user_id,business_name,tagline,goals)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (user_id) DO UPDATE SET business_name=EXCLUDED.business_name,tagline=EXCLUDED.tagline,goals=EXCLUDED.goals,updated_at=NOW()
-       RETURNING business_name,tagline,goals,updated_at`,
-      [user.id,businessName,tagline,goals]
+      `INSERT INTO business_workspaces (user_id,business_name,tagline,goals,project_stage,next_step)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (user_id) DO UPDATE SET business_name=EXCLUDED.business_name,tagline=EXCLUDED.tagline,goals=EXCLUDED.goals,project_stage=EXCLUDED.project_stage,next_step=EXCLUDED.next_step,updated_at=NOW()
+       RETURNING business_name,tagline,goals,project_stage,next_step,updated_at`,
+      [user.id,businessName,tagline,goals,projectStage,nextStep]
     );
+    if(!before||before.project_stage!==projectStage) await recordBusinessActivity(user.id,"workspace.stage_changed","Project stage set to "+projectStage,{from:before?.project_stage||null,to:projectStage});
+    if(!before||before.next_step!==nextStep) await recordBusinessActivity(user.id,"workspace.next_action_changed",nextStep?"Updated next action: "+nextStep:"Cleared the next action",{});
     return send(res,200,{workspace:result.rows[0]});
   }
   return send(res,405,{error:"Method not allowed"});
@@ -1852,12 +2023,26 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/request-password-reset") return await handleRequestPasswordReset(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/reset-password") return await handleResetPassword(req,res);
     if (req.method === "GET" && pathname === "/v1/auth/me") return await handleMe(req, res);
+    if (req.method === "PUT" && pathname === "/v1/auth/profile") return await handleUpdateProfile(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/logout") return await handleLogout(req, res);
     if (req.method === "DELETE" && pathname === "/v1/auth/account") return await handleDeleteAccount(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    const publicMemberMatch = /^\/v1\/members\/(\d+)$/.exec(pathname);
+    if (publicMemberMatch) return await handlePublicMemberProfile(req,res,publicMemberMatch[1]);
+    if (pathname === "/v1/marketplace/mine") return await handleMyMarketplaceListings(req,res);
+    const ownListingMatch = /^\/v1\/marketplace\/listings\/(\d+)$/.exec(pathname);
+    if (ownListingMatch && req.method === "PATCH") return await handleMarketplaceListingUpdate(req,res,ownListingMatch[1]);
+    if (pathname === "/v1/marketplace/saved") return await handleSavedMarketplaceListings(req,res);
+    const savedListingMatch = /^\/v1\/marketplace\/listings\/(\d+)\/save$/.exec(pathname);
+    if (savedListingMatch && ["POST","DELETE"].includes(req.method)) return await handleMarketplaceListingSave(req,res,savedListingMatch[1]);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
+    if (pathname === "/v1/business/activity") return await handleBusinessActivity(req,res);
+    if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
+    const businessTaskMatch = /^\/v1\/business\/tasks\/(\d+)$/.exec(pathname);
+    if (businessTaskMatch && ["PATCH","DELETE"].includes(req.method)) return await handleBusinessTaskItem(req,res,businessTaskMatch[1]);
+
     if (pathname === "/v1/business/ai-plan") return await handleBusinessAIPlan(req,res);
     if (req.method === "GET" && pathname === "/v1/quotes") return await handleGetQuotes(req,res);
     if (req.method === "GET" && pathname === "/internal/quotes") return await handleListOperatorQuotes(req,res);

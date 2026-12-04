@@ -252,7 +252,20 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     headers: { authorization: "Bearer " + loggedIn.token }
   });
   assert.equal(profile.status, 200);
-  assert.equal((await profile.json()).user.email, accountEmail);
+  const profileData = await profile.json();
+  assert.equal(profileData.user.email, accountEmail);
+  assert.equal(profileData.user.display_name, "");
+  const invalidProfile = await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "<admin>" })
+  });
+  assert.equal(invalidProfile.status, 422);
+  const updatedProfile = await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "ALPINOSS Member" })
+  });
+  assert.equal(updatedProfile.status, 200);
+  assert.equal((await updatedProfile.json()).user.display_name, "ALPINOSS Member");
 
   // Project quotations can only be created and approved by the operator token.
   const quotePayload = { customer_email: accountEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
@@ -383,6 +396,9 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ body: "verified accounts can publish without a subscription" })
   });
   assert.equal(lockedFeature.status, 201);
+  const communityCreatedPost = (await lockedFeature.json()).post;
+  assert.equal(communityCreatedPost.author_name, "ALPINOSS Member");
+  assert.equal(String(communityCreatedPost.author_id), String(loggedIn.user.id), "new Community posts must carry the author member ID");
 
 
   const lockedMarketplace = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings`, {
@@ -390,11 +406,213 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ title: "Free-mode listing", description: "A verified account can publish without a subscription.", category: "service", price: "1.00" })
   });
   assert.equal(lockedMarketplace.status, 201);
+  const marketplaceListing = (await lockedMarketplace.json()).listing;
+  const myListings = await fetch(`http://127.0.0.1:${port}/v1/marketplace/mine`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(myListings.status, 200);
+  assert.equal((await myListings.json()).listings.some(item => item.id === marketplaceListing.id), true);
+  const publicSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/members/${loggedIn.user.id}`);
+  assert.equal(publicSellerProfile.status, 200);
+  const publicSellerData = await publicSellerProfile.json();
+  assert.equal(publicSellerData.profile.display_name, "ALPINOSS Member");
+  assert.equal(publicSellerData.profile.active_listings, 1);
+  assert.equal(Object.hasOwn(publicSellerData.profile, "email"), false, "public profile must not expose email");
+  const savePublicProfile = await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, { method:"PUT", headers:{"content-type":"application/json",authorization:"Bearer "+loggedIn.token}, body:JSON.stringify({display_name:"ALPINOSS Member",profile_headline:"Independent maker",profile_bio:"Building useful digital products.",profile_website_url:"https://alpinoss.example"}) });
+  assert.equal(savePublicProfile.status,200);
+  const savedProfileData=await savePublicProfile.json();
+  assert.equal(savedProfileData.user.profile_headline,"Independent maker");
+  assert.equal(savedProfileData.user.profile_bio,"Building useful digital products.");
+  assert.equal(savedProfileData.user.profile_website_url,"https://alpinoss.example");
+  const publicProfileAfterEdit=await fetch(`http://127.0.0.1:${port}/v1/members/${loggedIn.user.id}`);
+  const publicProfileAfterEditData=await publicProfileAfterEdit.json();
+  assert.equal(publicProfileAfterEditData.profile.profile_headline,"Independent maker");
+  assert.equal(publicProfileAfterEditData.profile.profile_bio,"Building useful digital products.");
+  assert.equal(publicProfileAfterEditData.profile.profile_website_url,"https://alpinoss.example");
+  assert.equal(Object.hasOwn(publicProfileAfterEditData.profile,"password_hash"),false);
+  const invalidPublicProfile=await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, {method:"PUT",headers:{"content-type":"application/json",authorization:"Bearer "+loggedIn.token},body:JSON.stringify({display_name:"ALPINOSS Member",profile_website_url:"javascript:alert(1)"})});
+  assert.equal(invalidPublicProfile.status,422);
+  const missingSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/members/999999999`);
+  assert.equal(missingSellerProfile.status, 404);
+  const updatedListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Updated ALPINOSS offer", description: "An updated verified service offer for testing.", category: "service", price: "12.50" })
+  });
+  assert.equal(updatedListing.status, 200);
+  assert.equal((await updatedListing.json()).listing.title, "Updated ALPINOSS offer");
+  const secondEmail = "nexora-other-" + Date.now() + "@example.invalid";
+  const secondPassword = "NEXORA-other-password-2026!";
+  const secondRegister = await fetch(`http://127.0.0.1:${port}/v1/auth/register`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: secondEmail, password: secondPassword })
+  });
+  assert.equal(secondRegister.status, 201);
+  await pool.query("UPDATE app_users SET email_verified_at=NOW() WHERE email=$1", [secondEmail]);
+  const secondLoginResponse = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: secondEmail, password: secondPassword })
+  });
+  assert.equal(secondLoginResponse.status, 200);
+  const secondLogin = await secondLoginResponse.json();
+  const otherAccountListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
+    body: JSON.stringify({ status: "paused" })
+  });
+  assert.equal(otherAccountListingUpdate.status, 404, "another account must not update this listing");
+  const pauseListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "paused" })
+  });
+  assert.equal(pauseListing.status, 200);
+  assert.equal((await pauseListing.json()).listing.status, "paused");
+  const publicListingsWhilePaused = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings`);
+  assert.equal((await publicListingsWhilePaused.json()).listings.some(item => item.id === marketplaceListing.id), false);
+  const reactivateListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "active" })
+  });
+  assert.equal(reactivateListing.status, 200);
+  const invalidListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "deleted" })
+  });
+  assert.equal(invalidListingUpdate.status, 422);
+  const saveListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(saveListing.status, 200);
+  assert.equal((await saveListing.json()).status, "saved");
+  const saveListingAgain = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(saveListingAgain.status, 200, "saving the same offer twice must be idempotent");
+  const savedOffers = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(savedOffers.status, 200);
+  assert.equal((await savedOffers.json()).listings.filter(item => item.id === marketplaceListing.id).length, 1);
+  const unsaveListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "DELETE", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(unsaveListing.status, 200);
+  const savedOffersAfterRemoval = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal((await savedOffersAfterRemoval.json()).listings.some(item => item.id === marketplaceListing.id), false);
+  const unauthenticatedSavedOffers = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`);
+  assert.equal(unauthenticatedSavedOffers.status, 401);
 
   const lockedWorkspace = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
   assert.equal(lockedWorkspace.status, 200);
+  const saveProject = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ business_name: "ALPINOSS", tagline: "Platform build", goals: "Complete My Space", project_stage: "building", next_step: "Finish profile and project dashboard" })
+  });
+  assert.equal(saveProject.status, 200);
+  const savedProject = (await saveProject.json()).workspace;
+  assert.equal(savedProject.project_stage, "building");
+  assert.equal(savedProject.next_step, "Finish profile and project dashboard");
+  const loadedProject = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  assert.equal((await loadedProject.json()).workspace.next_step, "Finish profile and project dashboard");
+  const invalidStage = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ project_stage: "unknown" })
+  });
+  assert.equal(invalidStage.status, 422);
+
+  const invalidTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "<script>" })
+  });
+  assert.equal(invalidTask.status, 422);
+  const createTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Complete   My Space task list" })
+  });
+  assert.equal(createTask.status, 201);
+  const createdTask = (await createTask.json()).task;
+  assert.equal(createdTask.title, "Complete My Space task list");
+  assert.equal(createdTask.is_completed, false);
+  assert.equal(createdTask.priority, "normal");
+  assert.equal(createdTask.due_date, null);
+  const scheduleTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Prepare launch checklist", priority: "urgent", due_date: "2026-12-10" })
+  });
+  assert.equal(scheduleTask.status, 201);
+  const scheduledTask = (await scheduleTask.json()).task;
+  assert.equal(scheduledTask.priority, "urgent");
+  assert.equal(String(scheduledTask.due_date).slice(0,10), "2026-12-10");
+  const invalidPriority = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Invalid priority test", priority: "critical" })
+  });
+  assert.equal(invalidPriority.status, 422);
+  const invalidDueDate = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ due_date: "2026-02-31" })
+  });
+  assert.equal(invalidDueDate.status, 422);
+  const updateSchedule = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ priority: "high", due_date: "2026-12-11" })
+  });
+  assert.equal(updateSchedule.status, 200);
+  assert.equal((await updateSchedule.json()).task.priority, "high");
+  const projectDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  assert.equal(projectDashboard.status, 200);
+  const projectDashboardData = await projectDashboard.json();
+  assert.equal(projectDashboardData.summary.total_tasks, 2);
+  assert.equal(projectDashboardData.summary.open_tasks, 2);
+  assert.equal(projectDashboardData.summary.completion_percent, 0);
+  assert.ok(projectDashboardData.activity.some(event => event.event_type === "task.created"));
+  assert.ok(projectDashboardData.activity.some(event => event.event_type === "task.priority_changed"));
+  const otherAccountDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + secondLogin.token } });
+  assert.equal(otherAccountDashboard.status, 200);
+  assert.equal((await otherAccountDashboard.json()).summary.total_tasks, 0);
+  const unauthenticatedProjectDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`);
+  assert.equal(unauthenticatedProjectDashboard.status, 401);
+  const otherAccountTaskUpdate = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
+    body: JSON.stringify({ priority: "low", due_date: null })
+  });
+  assert.equal(otherAccountTaskUpdate.status, 404, "another account must not update this task");
+  const taskListForOtherAccount = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    headers: { authorization: "Bearer " + secondLogin.token }
+  });
+  assert.equal((await taskListForOtherAccount.json()).tasks.some(task => task.id === scheduledTask.id), false);
+  const taskList = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  assert.ok((await taskList.json()).tasks.some(task => task.id === createdTask.id));
+  const completeTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: true })
+  });
+  assert.equal(completeTask.status, 200);
+  assert.equal((await completeTask.json()).task.is_completed, true);
+  const completedDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  const completedDashboardData = await completedDashboard.json();
+  assert.equal(completedDashboardData.summary.completed_tasks, 1);
+  assert.equal(completedDashboardData.summary.open_tasks, 1);
+  assert.equal(completedDashboardData.summary.completion_percent, 50);
+  assert.ok(completedDashboardData.activity.some(event => event.event_type === "task.completed"));
+  const invalidTaskStatus = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: "yes" })
+  });
+  assert.equal(invalidTaskStatus.status, 422);
+  const deleteTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "DELETE", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(deleteTask.status, 200);
+  const deletedTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: false })
+  });
+  assert.equal(deletedTask.status, 404);
+  const unauthenticatedTasks = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`);
+  assert.equal(unauthenticatedTasks.status, 401);
 
   // Temporary free-access mode ignores subscription state, including expired legacy states.
   await pool.query(
@@ -500,7 +718,11 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
 
   const communityRead = await fetch("http://127.0.0.1:" + port + "/v1/community/posts");
   assert.equal(communityRead.status, 200);
-  assert.ok(Array.isArray((await communityRead.json()).posts));
+  const communityReadData = await communityRead.json();
+  assert.ok(Array.isArray(communityReadData.posts));
+  const communityAuthorPost = communityReadData.posts.find(post => post.id === communityCreatedPost.id);
+  assert.equal(String(communityAuthorPost.author_id), String(loggedIn.user.id));
+  assert.equal(Object.hasOwn(communityAuthorPost, "email"), false, "Community post attribution must not expose member email");
 
   // Monthly membership is disabled: a signed-in account must never start a subscription checkout.
   const disabledCheckout = await fetch(`http://127.0.0.1:${port}/v1/subscriptions/checkout`, {

@@ -121,6 +121,28 @@ paths:
       responses:
         "200": { description: Current account profile }
         "401": { description: Missing, invalid or expired session }
+  /v1/auth/profile:
+    put:
+      summary: Update the authenticated member's public profile
+      description: Updates display name, headline, short bio and optional public HTTP(S) website. Email, password and private project data are never exposed by the public profile.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [display_name]
+              properties:
+                display_name: { type: string, minLength: 2, maxLength: 40 }
+                profile_headline: { type: string, maxLength: 100 }
+                profile_bio: { type: string, maxLength: 500 }
+                profile_website_url: { type: string, maxLength: 200, format: uri }
+      responses:
+        "200": { description: Public profile updated; email remains private }
+        "401": { description: Authentication required }
+        "422": { description: Invalid profile fields or website URL }
   /v1/auth/logout:
     post:
       summary: Revoke current session
@@ -298,14 +320,27 @@ paths:
   /v1/community/posts:
     get:
       summary: Read public Community posts
+      description: Returns verified-member posts with author_id and display-name attribution; never returns private account fields.
       responses:
-        "200": { description: Public post list }
+        "200": { description: Public post list including author_id, author_name, body and created_at }
     post:
       summary: Publish a Community post
+      description: The response includes author_id and public display-name attribution only.
       security: [{ bearerAuth: [] }]
       responses:
-        "201": { description: Post created for an authenticated account }
+        "201": { description: Post created for an authenticated account with author_id and author_name; no email is exposed }
         "401": { description: Authentication required }
+  /v1/members/{memberId}:
+    get:
+      summary: Read a public member profile without private account data
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Public display name, headline, bio, optional website, join date and active offer count; no email or private account data }
+        "404": { description: Verified member profile not found }
   /v1/marketplace/listings:
     get:
       summary: Read public Marketplace listings
@@ -317,6 +352,110 @@ paths:
       responses:
         "201": { description: Listing created for an authenticated account }
         "401": { description: Authentication required }
+  /v1/marketplace/mine:
+    get:
+      summary: Read listings owned by the authenticated account, including paused offers
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Account-owned listing list }
+        "401": { description: Authentication required }
+  /v1/marketplace/listings/{listingId}:
+    patch:
+      summary: Edit or pause/reactivate an account-owned Marketplace listing
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing updated }
+        "401": { description: Authentication required }
+        "404": { description: Listing not found for this account }
+        "422": { description: Invalid listing fields or status }
+  /v1/marketplace/listings/{listingId}/save:
+    post:
+      summary: Save an active Marketplace listing to the authenticated member's private shortlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing saved }
+        "401": { description: Authentication required }
+        "404": { description: Active listing not found }
+    delete:
+      summary: Remove a listing from the authenticated member's private shortlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing removed }
+        "401": { description: Authentication required }
+  /v1/business/activity:
+    get:
+      summary: Read the authenticated member's private project progress and recent activity
+      description: Returns task progress aggregates and up to 50 account-scoped activity events.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Private project summary and activity timeline }
+        "401": { description: Authentication required }
+  /v1/business/tasks:
+    get:
+      summary: List private project tasks ordered by completion, priority and due date
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Account-owned task list with priority and optional due date }
+        "401": { description: Authentication required }
+    post:
+      summary: Create a private project task with optional due date and priority
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 2, maxLength: 180 }
+                priority: { type: string, enum: [low, normal, high, urgent], default: normal }
+                due_date: { type: string, format: date, nullable: true }
+      responses:
+        "201": { description: Task created }
+        "401": { description: Authentication required }
+        "422": { description: Invalid task fields }
+  /v1/business/tasks/{taskId}:
+    patch:
+      summary: Update completion, priority or due date of an owned task
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Task updated }
+        "401": { description: Authentication required }
+        "404": { description: Task not found for this account }
+        "422": { description: Invalid task update }
+    delete:
+      summary: Delete an owned project task
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Task deleted }
+        "401": { description: Authentication required }
+        "404": { description: Task not found for this account }
   /v1/business/workspace:
     get:
       summary: Read authenticated Business Studio workspace
