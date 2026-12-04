@@ -384,8 +384,11 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 "use strict";
 const intro=document.getElementById("alpinoss-intro");
 const introImage=intro.querySelector("img");
-function finishIntro(){window.setTimeout(()=>{intro.classList.add("is-leaving");intro.setAttribute("aria-hidden","true");},3200);}
-if(introImage.complete){finishIntro();}else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",()=>intro.classList.add("is-leaving"),{once:true});window.setTimeout(()=>intro.classList.add("is-leaving"),8000);}
+function hideIntro(){intro.classList.add("is-leaving");intro.setAttribute("aria-hidden","true");}
+function finishIntro(){window.setTimeout(hideIntro,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:3200);}
+if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){hideIntro();}
+else if(introImage.complete){finishIntro();}
+else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",hideIntro,{once:true});window.setTimeout(hideIntro,8000);}
 const API="https://nexora-payment-integrity-api.onrender.com";
 const token=sessionStorage.getItem("alpinoss_web_token");
 const gate=document.getElementById("gate"),app=document.getElementById("workspace-app");
