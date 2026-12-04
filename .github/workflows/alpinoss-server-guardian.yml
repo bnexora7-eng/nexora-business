@@ -129,7 +129,7 @@ jobs:
             echo "| API + PostgreSQL readiness | ${API_OUTCOME:-not-run} | HTTP ${API_STATUS:-n/a} |"
             echo "| API response time | ${API_OUTCOME:-not-run} | Total ${API_TOTAL:-n/a}s; TTFB ${API_TTFB:-n/a}s |"
             echo "| Public pages | ${PAGES_OUTCOME:-not-run} | Seven routes checked |"
-            echo "| Render API metrics | not checked by this workflow | GitHub Actions credential was rejected (401); service metrics remain available in Render Dashboard |"
+            echo "| Render API metrics | not checked | This workflow does not query the Render metrics API; no authentication result is available |"
             echo "| HTTPS certificates | see step above | API and GitHub Pages |"
             echo "| Privacy + account deletion route | see step above | Static content checks |"
             echo ""
