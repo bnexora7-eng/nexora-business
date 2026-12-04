@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../alpinoss-icon.svg">
-<meta name="theme-color" content="#07111f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" as="image" href="../assets/alpinoss-official.jpg" fetchpriority="high">
+<meta name="theme-color" content="#030916">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ALPINOSS">
 <meta name="description" content="ALPINOSS member workspace: business tools, community and marketplace.">
 <title>ALPINOSS Workspace</title>
 <style>
@@ -312,7 +317,7 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 </style>
 </head>
 <body>
-<div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork"><img src="../assets/alpinoss-official.jpg" alt="Official ALPINOSS logo — NEXT LEVEL TOGETHER — EST. 2026" fetchpriority="high"></div>
+<div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork" aria-hidden="false"><img src="../assets/alpinoss-official.jpg" alt="ALPINOSS" fetchpriority="high" decoding="async"></div>
 <header class="wrap top"><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
 <section class="hero"><div class="hero-copy"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, connected.</h1><p class="muted">One connected environment for your project, digital tools, marketplace and community.</p><div class="hero-meta" aria-label="Workspace overview"><span><strong>06</strong><small>CONNECTED MODULES</small></span><span><strong>01</strong><small>UNIFIED WORKSPACE</small></span><span class="hero-meta-note">ONE SYSTEM · MANY POSSIBILITIES</span></div></div><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-scene" aria-hidden="true">
@@ -368,7 +373,7 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 "use strict";
 const intro=document.getElementById("alpinoss-intro");
 const introImage=intro.querySelector("img");
-function finishIntro(){window.setTimeout(()=>intro.classList.add("is-leaving"),3200);}
+function finishIntro(){window.setTimeout(()=>{intro.classList.add("is-leaving");intro.setAttribute("aria-hidden","true");},3200);}
 if(introImage.complete){finishIntro();}else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",()=>intro.classList.add("is-leaving"),{once:true});window.setTimeout(()=>intro.classList.add("is-leaving"),8000);}
 const API="https://nexora-payment-integrity-api.onrender.com";
 const token=sessionStorage.getItem("alpinoss_web_token");
