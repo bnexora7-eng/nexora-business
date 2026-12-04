@@ -109,7 +109,7 @@ test("Digital Tools project estimator calculates labour hours and cost including
  
 test("Community author names open privacy-safe public member profiles", async () => {
   const html = await readFile(appPath, "utf8");
-  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
   assert.ok(script);
   assert.doesNotThrow(() => new vm.Script(script), "Community profile UI script must parse");
   assert.match(html, /id="community-member-profile"/);
