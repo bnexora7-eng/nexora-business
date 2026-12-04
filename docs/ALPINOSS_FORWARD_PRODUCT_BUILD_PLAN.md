@@ -90,3 +90,5 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 - **2026-12-04:** Extended My Space with an account-owned public display name, private email handling, persisted project stage and next action. Added authenticated profile update API, database migrations, Community author attribution using display names only, and API/frontend regression tests.
 \n- **2026-12-04:** Added private, persistent My Space project tasks with create, complete/reopen, delete, account-scoped API access and PostgreSQL integration/frontend tests.\n
 - **2026-12-04:** Added private, persistent My Space project tasks with create, complete/reopen, delete, account-scoped API access and PostgreSQL integration/frontend tests.
+
+- **2026-12-04:** Added private Marketplace saved offers: authenticated members can save and remove active listings, load a personal shortlist, and the API enforces account ownership with idempotent saves.
