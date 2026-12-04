@@ -137,3 +137,20 @@ test("My Space includes a private persistent project task list", async () => {
   assert.match(script, /method:"DELETE"/);
   assert.match(script, /loadTasks\(\)/);
 });
+
+
+test("Marketplace provides a private saved offers shortlist", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["saved-listings", "saved-listings-status"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /private shortlist/);
+  assert.match(script, /request\("\/v1\/marketplace\/saved"/);
+  assert.match(script, /method:"POST"/);
+  assert.match(script, /method:"DELETE"/);
+  assert.match(script, /savedListingIds=new Set/);
+  assert.match(script, /await loadMarketplace\(\)/);
+});
