@@ -1741,7 +1741,7 @@ async function handleProjectsCollection(req,res) {
 
 async function handleProjectRoute(req,res,pathname) {
   const user=await requireUser(req,res); if(!user) return;
-  const match=/^\\/v1\\/projects\\/([0-9a-f-]{36})(?:\\/(tasks|assumptions|evidence|export)(?:\\/([0-9a-f-]{36}))?)?$/.exec(pathname);
+  const match=/^\/v1\/projects\/([0-9a-f-]{36})(?:\/(tasks|assumptions|evidence|export)(?:\/([0-9a-f-]{36}))?)?$/.exec(pathname);
   if(!match||!PROJECT_ID_PATTERN.test(match[1])||(match[3]&&!PROJECT_ID_PATTERN.test(match[3])))
     return send(res,404,{error:"Project not found"});
   const projectId=match[1], section=match[2]||"", childId=match[3]||"";
@@ -1805,7 +1805,7 @@ async function handleProjectRoute(req,res,pathname) {
       const priority=input.priority===undefined?"medium":input.priority;
       const dueDate=input.due_date===undefined||input.due_date===null?null:input.due_date;
       const position=input.position===undefined?0:input.position;
-      if(!title||title.length>180||description.length>5000||!["todo","in_progress","done","blocked"].includes(status)||!["low","medium","high"].includes(priority)||!(dueDate===null||(typeof dueDate==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)))||!Number.isInteger(position)||Math.abs(position)>100000)
+      if(!title||title.length>180||description.length>5000||!["todo","in_progress","done","blocked"].includes(status)||!["low","medium","high"].includes(priority)||!(dueDate===null||(typeof dueDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(dueDate)))||!Number.isInteger(position)||Math.abs(position)>100000)
         return send(res,422,{error:"Task fields are invalid or exceed allowed length"});
       const result=await pool.query(
         "INSERT INTO project_tasks(project_id,user_id,title,description,status,priority,due_date,position,completed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $5='done' THEN NOW() ELSE NULL END) RETURNING id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at",
@@ -1825,7 +1825,7 @@ async function handleProjectRoute(req,res,pathname) {
         if(key==="description"&&value.length>5000) return send(res,422,{error:"Invalid task description"});
         if(key==="status"&&!["todo","in_progress","done","blocked"].includes(value)) return send(res,422,{error:"Invalid task status"});
         if(key==="priority"&&!["low","medium","high"].includes(value)) return send(res,422,{error:"Invalid task priority"});
-        if(key==="due_date"&&!(value===null||(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)))) return send(res,422,{error:"Invalid due date"});
+        if(key==="due_date"&&!(value===null||(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)))) return send(res,422,{error:"Invalid due date"});
         if(key==="position"&&(!Number.isInteger(value)||Math.abs(value)>100000)) return send(res,422,{error:"Invalid task position"});
         values.push(value);sets.push(column+"=$"+values.length);
       }
@@ -1880,7 +1880,7 @@ async function handleProjectRoute(req,res,pathname) {
       const confidence=input.confidence===undefined?"medium":input.confidence;
       if(!title||title.length>180||sourceUrl.length>2000||notes.length>5000||!["low","medium","high"].includes(confidence))
         return send(res,422,{error:"Evidence fields are invalid or exceed allowed length"});
-      if(sourceUrl&&!/^https:\\/\\//i.test(sourceUrl)) return send(res,422,{error:"Evidence source must use HTTPS"});
+      if(sourceUrl&&!/^https:\/\//i.test(sourceUrl)) return send(res,422,{error:"Evidence source must use HTTPS"});
       const result=await pool.query("INSERT INTO project_evidence(project_id,user_id,title,source_url,notes,confidence) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,title,source_url,notes,confidence,created_at",[projectId,user.id,title,sourceUrl,notes,confidence]);
       return send(res,201,{evidence:result.rows[0]});
     }
@@ -2051,6 +2051,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    if (pathname === "/v1/projects") return await handleProjectsCollection(req,res);
+    if (pathname.startsWith("/v1/projects/")) return await handleProjectRoute(req,res,pathname);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
     if (pathname === "/v1/business/ai-plan") return await handleBusinessAIPlan(req,res);
     if (req.method === "GET" && pathname === "/v1/quotes") return await handleGetQuotes(req,res);
