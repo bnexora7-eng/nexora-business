@@ -430,7 +430,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(secondLoginResponse.status, 200);
   const secondLogin = await secondLoginResponse.json();
-  const чужойListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+  const otherAccountListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
     body: JSON.stringify({ status: "paused" })
   });
