@@ -373,6 +373,57 @@ paths:
       responses:
         "200": { description: Listing removed }
         "401": { description: Authentication required }
+  /v1/business/tasks:
+    get:
+      summary: List private project tasks ordered by completion, priority and due date
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Account-owned task list with priority and optional due date }
+        "401": { description: Authentication required }
+    post:
+      summary: Create a private project task with optional due date and priority
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 2, maxLength: 180 }
+                priority: { type: string, enum: [low, normal, high, urgent], default: normal }
+                due_date: { type: string, format: date, nullable: true }
+      responses:
+        "201": { description: Task created }
+        "401": { description: Authentication required }
+        "422": { description: Invalid task fields }
+  /v1/business/tasks/{taskId}:
+    patch:
+      summary: Update completion, priority or due date of an owned task
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Task updated }
+        "401": { description: Authentication required }
+        "404": { description: Task not found for this account }
+        "422": { description: Invalid task update }
+    delete:
+      summary: Delete an owned project task
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Task deleted }
+        "401": { description: Authentication required }
+        "404": { description: Task not found for this account }
   /v1/business/workspace:
     get:
       summary: Read authenticated Business Studio workspace
