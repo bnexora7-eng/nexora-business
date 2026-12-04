@@ -96,3 +96,39 @@ test("Payment Integrity browser demo uses ALPINOSS event identifiers", async () 
   assert.match(demoScript, /alpinoss-duplicate-/);
   assert.doesNotMatch(demoScript, /nexora-(?:accept|review|reject|duplicate)-/);
 });
+
+
+test("workspace navigation exposes all six accessible modules and keyboard controls", async () => {
+  const html = await readFile(appPath, "utf8");
+  const expected = ["business", "technology", "marketplace", "community", "ai-core", "security"];
+  for (const key of expected) {
+    assert.match(html, new RegExp('data-tab="' + key + '"'));
+    assert.match(html, new RegExp('id="tab-' + key + '"'));
+    assert.match(html, new RegExp('aria-labelledby="tab-trigger-' + key + '"'));
+  }
+  assert.equal((html.match(/role="tab"/g) || []).length, 6);
+  assert.equal((html.match(/role="tabpanel"/g) || []).length, 6);
+  assert.match(html, /ArrowRight/);
+  assert.match(html, /ArrowLeft/);
+  assert.match(html, /event\.key==="Home"/);
+  assert.match(html, /event\.key==="End"/);
+  assert.match(html, /@media\(max-width:760px\)/);
+  assert.match(html, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test("account recovery pages and API routes are present and linked", async () => {
+  const account = await readFile(accountPath, "utf8");
+  const forgotPath = new URL("../../account/forgot-password.html", import.meta.url);
+  const resetPath = new URL("../../account/reset-password.html", import.meta.url);
+  const verifyPath = new URL("../../account/verify.html", import.meta.url);
+  const [forgot, reset, verify] = await Promise.all([
+    readFile(forgotPath, "utf8"),
+    readFile(resetPath, "utf8"),
+    readFile(verifyPath, "utf8")
+  ]);
+  assert.match(account, /href="\.\/forgot-password\.html"/);
+  assert.match(forgot, /\/v1\/auth\/request-password-reset/);
+  assert.match(reset, /\/v1\/auth\/reset-password/);
+  assert.match(verify, /\/v1\/auth\/verify-email/);
+  assert.match(reset, /minlength="12"/);
+});
