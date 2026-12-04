@@ -107,6 +107,23 @@ test("Digital Tools project estimator calculates labour hours and cost including
 });
 
  
+test("Community author names open privacy-safe public member profiles", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script), "Community profile UI script must parse");
+  assert.match(html, /id="community-member-profile"/);
+  assert.match(html, /id="community-member-profile-content"/);
+  assert.match(html, /Select a member name to view their public profile/);
+  assert.match(script, /author\.addEventListener\("click",\(\)=>loadCommunityMemberProfile\(p\.author_id\)\)/);
+  assert.match(script, /request\("\/v1\/members\/"+encodeURIComponent\(memberId\)\)/);
+  assert.match(script, /p\.profile_headline/);
+  assert.match(script, /p\.profile_bio/);
+  assert.match(script, /noopener noreferrer/);
+  assert.match(script, /\["http:","https:"\]\.includes\(url\.protocol\)/);
+  assert.doesNotMatch(script, /\.innerHTML\s*=/, "public profile fields must be rendered as text, not HTML");
+});
+
 test("My Space exposes private profile editing and account-owned project progress", async () => {
   const html = await readFile(appPath, "utf8");
   const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
