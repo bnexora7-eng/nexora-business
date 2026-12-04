@@ -80,3 +80,22 @@ test("account sign-in session is shared with the member workspace", async () => 
   assert.match(workspace, /sessionStorage\.removeItem\(["']alpinoss_web_email["']/);
   assert.doesNotMatch(workspace, /nexora_web_token|nexora_web_email/);
 });
+
+
+test("Digital Tools project estimator calculates labour hours and cost including contingency", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.ok(script, "workspace page must include its application script");
+  assert.doesNotThrow(() => new vm.Script(script), "workspace application script must parse");
+  for (const id of ["estimate-hours", "estimate-rate", "estimate-buffer", "estimate-hours-result", "estimate-cost-result", "estimate-reset"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing estimator element: " + id);
+  }
+  assert.match(html, /Values are not sent to ALPINOSS or stored/, "estimator must disclose local-only handling");
+  assert.match(html, /excludes VAT/, "estimator must not imply VAT is included");
+  const helper = script.match(/function calculateProjectEstimate\\(hours,rate,buffer\\)\\{[^}]*\\}/)?.[0];
+  assert.ok(helper, "pure estimate calculation must be available for verification");
+  const calculate = vm.runInNewContext("(" + helper + ")");
+  assert.deepEqual(calculate(10, 75, 15), { hours: 11.5, cost: 862.5 });
+  assert.deepEqual(calculate(0, 100, 0), { hours: 0, cost: 0 });
+  assert.deepEqual(calculate(8, 50, 25), { hours: 10, cost: 500 });
+});
