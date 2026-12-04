@@ -44,7 +44,7 @@ No production database URL is passed to this workflow. It does not upload plaint
 - The production encryption key remains stored only in the Render service environment. Never create a replacement key for an existing backup.
 - The old `.github/workflows/nexora-restore-test.yml` in the application repository uses the legacy `BACKUP_READ_TOKEN` path and is not the canonical restore workflow. Do not use it for new restore tests.
 
-Run **Actions → ALPINOSS encrypted backup restore test** in `bnexora7-eng/nexora-private-backups`, selecting the timestamp from the release tag. The default is kept aligned with the latest verified backup.
+Run **Actions → ALPINOSS encrypted backup restore test** in `bnexora7-eng/nexora-private-backups`, selecting the timestamp from the release tag. The current workflow default is `20261204T042925Z`; after a newer backup is verified, provide its stamp explicitly or update the workflow default.
 
 ## 4. Backup creation gate
 
