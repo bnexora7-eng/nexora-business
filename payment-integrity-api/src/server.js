@@ -1676,6 +1676,34 @@ async function handleMarketplace(req, res) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+async function handleSavedMarketplaceListings(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    "SELECT l.id,l.title,l.description,l.category,l.price,l.currency,l.created_at,s.created_at AS saved_at FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id WHERE s.user_id=$1 AND l.status='active' ORDER BY s.created_at DESC LIMIT 100",
+    [user.id]
+  );
+  return send(res,200,{listings:result.rows});
+}
+async function handleMarketplaceListingSave(req,res,listingId) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="POST") {
+    const result=await pool.query(
+      "INSERT INTO marketplace_saved_listings (user_id,listing_id) SELECT $1,id FROM marketplace_listings WHERE id=$2 AND status='active' ON CONFLICT (user_id,listing_id) DO NOTHING RETURNING listing_id",
+      [user.id,listingId]
+    );
+    if(!result.rowCount) {
+      const existing=await pool.query("SELECT 1 FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id WHERE s.user_id=$1 AND s.listing_id=$2 AND l.status='active'",[user.id,listingId]);
+      if(!existing.rowCount) return send(res,404,{error:"Active listing not found"});
+    }
+    return send(res,200,{status:"saved"});
+  }
+  if(req.method==="DELETE") {
+    await pool.query("DELETE FROM marketplace_saved_listings WHERE user_id=$1 AND listing_id=$2",[user.id,listingId]);
+    return send(res,200,{status:"removed"});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
 async function handleBusinessTasks(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
@@ -1913,6 +1941,9 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    if (pathname === "/v1/marketplace/saved") return await handleSavedMarketplaceListings(req,res);
+    const savedListingMatch = /^\\/v1\\/marketplace\\/listings\\/(\\d+)\\/save$/.exec(pathname);
+    if (savedListingMatch && ["POST","DELETE"].includes(req.method)) return await handleMarketplaceListingSave(req,res,savedListingMatch[1]);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
     if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
     const businessTaskMatch = /^\/v1\/business\/tasks\/(\d+)$/.exec(pathname);
