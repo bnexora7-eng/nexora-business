@@ -136,6 +136,11 @@ test("My Space includes a private persistent project task list", async () => {
   assert.match(script, /method:"PATCH"/);
   assert.match(script, /method:"DELETE"/);
   assert.match(script, /loadTasks\(\)/);
+  assert.match(html, /id="task-priority"/);
+  assert.match(html, /id="task-due-date"/);
+  assert.match(script, /task\.due_date/);
+  assert.match(script, /task\.priority/);
+  assert.match(script, /Overdue/);
 });
 
 
