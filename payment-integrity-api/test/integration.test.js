@@ -545,6 +545,15 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(updateSchedule.status, 200);
   assert.equal((await updateSchedule.json()).task.priority, "high");
+  const otherAccountTaskUpdate = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
+    body: JSON.stringify({ priority: "low", due_date: null })
+  });
+  assert.equal(otherAccountTaskUpdate.status, 404, "another account must not update this task");
+  const taskListForOtherAccount = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    headers: { authorization: "Bearer " + secondLogin.token }
+  });
+  assert.equal((await taskListForOtherAccount.json()).tasks.some(task => task.id === scheduledTask.id), false);
   const taskList = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, { headers: { authorization: "Bearer " + loggedIn.token } });
   assert.ok((await taskList.json()).tasks.some(task => task.id === createdTask.id));
   const completeTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
