@@ -396,7 +396,9 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ body: "verified accounts can publish without a subscription" })
   });
   assert.equal(lockedFeature.status, 201);
-  assert.equal((await lockedFeature.json()).post.author_name, "ALPINOSS Member");
+  const communityCreatedPost = (await lockedFeature.json()).post;
+  assert.equal(communityCreatedPost.author_name, "ALPINOSS Member");
+  assert.equal(String(communityCreatedPost.author_id), String(loggedIn.user.id), "new Community posts must carry the author member ID");
 
 
   const lockedMarketplace = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings`, {
@@ -716,7 +718,11 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
 
   const communityRead = await fetch("http://127.0.0.1:" + port + "/v1/community/posts");
   assert.equal(communityRead.status, 200);
-  assert.ok(Array.isArray((await communityRead.json()).posts));
+  const communityReadData = await communityRead.json();
+  assert.ok(Array.isArray(communityReadData.posts));
+  const communityAuthorPost = communityReadData.posts.find(post => post.id === communityCreatedPost.id);
+  assert.equal(String(communityAuthorPost.author_id), String(loggedIn.user.id));
+  assert.equal(Object.hasOwn(communityAuthorPost, "email"), false, "Community post attribution must not expose member email");
 
   // Monthly membership is disabled: a signed-in account must never start a subscription checkout.
   const disabledCheckout = await fetch(`http://127.0.0.1:${port}/v1/subscriptions/checkout`, {
