@@ -1695,6 +1695,200 @@ async function handleBusinessWorkspace(req,res) {
 }
 
 
+
+const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function readJsonBody(req, res) {
+  const raw = await readBody(req);
+  try { return JSON.parse(raw.toString("utf8")); }
+  catch { send(res, 400, { error: "Invalid JSON" }); return null; }
+}
+
+async function findOwnedProject(projectId, userId) {
+  const result = await pool.query(
+    "SELECT id,user_id,name,tagline,description,stage,created_at,updated_at FROM projects WHERE id=$1 AND user_id=$2",
+    [projectId,userId]
+  );
+  return result.rows[0] || null;
+}
+
+async function handleProjectsCollection(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method==="GET") {
+    const result=await pool.query(
+      "SELECT id,name,tagline,description,stage,created_at,updated_at FROM projects WHERE user_id=$1 ORDER BY updated_at DESC,created_at DESC",
+      [user.id]
+    );
+    return send(res,200,{projects:result.rows});
+  }
+  if(req.method==="POST") {
+    const input=await readJsonBody(req,res); if(!input) return;
+    const name=typeof input.name==="string"?input.name.trim():"";
+    const tagline=typeof input.tagline==="string"?input.tagline.trim():"";
+    const description=typeof input.description==="string"?input.description.trim():"";
+    const stage=typeof input.stage==="string"?input.stage:"idea";
+    const stages=["idea","understanding","validation","planning","creation","action","learning","completed"];
+    if(!name||name.length>100||tagline.length>180||description.length>10000||!stages.includes(stage))
+      return send(res,422,{error:"Project fields are invalid or exceed allowed length"});
+    const result=await pool.query(
+      "INSERT INTO projects(user_id,name,tagline,description,stage) VALUES($1,$2,$3,$4,$5) RETURNING id,name,tagline,description,stage,created_at,updated_at",
+      [user.id,name,tagline,description,stage]
+    );
+    return send(res,201,{project:result.rows[0]});
+  }
+  return send(res,405,{error:"Method not allowed"});
+}
+
+async function handleProjectRoute(req,res,pathname) {
+  const user=await requireUser(req,res); if(!user) return;
+  const match=/^\\/v1\\/projects\\/([0-9a-f-]{36})(?:\\/(tasks|assumptions|evidence|export)(?:\\/([0-9a-f-]{36}))?)?$/.exec(pathname);
+  if(!match||!PROJECT_ID_PATTERN.test(match[1])||(match[3]&&!PROJECT_ID_PATTERN.test(match[3])))
+    return send(res,404,{error:"Project not found"});
+  const projectId=match[1], section=match[2]||"", childId=match[3]||"";
+  const project=await findOwnedProject(projectId,user.id);
+  if(!project) return send(res,404,{error:"Project not found"});
+
+  if(!section) {
+    if(req.method==="GET") {
+      const [tasks,assumptions,evidence]=await Promise.all([
+        pool.query("SELECT id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
+        pool.query("SELECT id,assumption,status,created_at,updated_at FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+        pool.query("SELECT id,title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
+      ]);
+      return send(res,200,{project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows});
+    }
+    if(req.method==="PATCH") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const allowed={name:{max:100},tagline:{max:180},description:{max:10000},stage:{values:["idea","understanding","validation","planning","creation","action","learning","completed"]}};
+      const sets=[],values=[];
+      for(const [key,rule] of Object.entries(allowed)) {
+        if(!Object.prototype.hasOwnProperty.call(input,key)) continue;
+        const value=typeof input[key]==="string"?input[key].trim():"";
+        if((rule.max!==undefined&&value.length>rule.max)||(key==="name"&&!value)||(rule.values&&!rule.values.includes(value)))
+          return send(res,422,{error:"Project fields are invalid or exceed allowed length"});
+        values.push(value);sets.push(key+"=$"+values.length);
+      }
+      if(!sets.length) return send(res,422,{error:"No supported project fields supplied"});
+      values.push(projectId,user.id);
+      const result=await pool.query(
+        "UPDATE projects SET "+sets.join(",")+",updated_at=NOW() WHERE id=$"+(values.length-1)+" AND user_id=$"+values.length+" RETURNING id,name,tagline,description,stage,created_at,updated_at",
+        values
+      );
+      return send(res,200,{project:result.rows[0]});
+    }
+    if(req.method==="DELETE") {
+      await pool.query("DELETE FROM projects WHERE id=$1 AND user_id=$2",[projectId,user.id]);
+      return send(res,200,{status:"project_deleted"});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+
+  if(section==="export"&&req.method==="GET") {
+    const [tasks,assumptions,evidence]=await Promise.all([
+      pool.query("SELECT title,description,status,priority,due_date,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
+      pool.query("SELECT assumption,status,created_at,updated_at FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+      pool.query("SELECT title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
+    ]);
+    return send(res,200,{exported_at:new Date().toISOString(),project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows});
+  }
+
+  if(section==="tasks") {
+    if(!childId&&req.method==="GET") {
+      const result=await pool.query("SELECT id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]);
+      return send(res,200,{tasks:result.rows});
+    }
+    if(!childId&&req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const title=typeof input.title==="string"?input.title.trim():"";
+      const description=typeof input.description==="string"?input.description.trim():"";
+      const status=input.status===undefined?"todo":input.status;
+      const priority=input.priority===undefined?"medium":input.priority;
+      const dueDate=input.due_date===undefined||input.due_date===null?null:input.due_date;
+      const position=input.position===undefined?0:input.position;
+      if(!title||title.length>180||description.length>5000||!["todo","in_progress","done","blocked"].includes(status)||!["low","medium","high"].includes(priority)||!(dueDate===null||(typeof dueDate==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)))||!Number.isInteger(position)||Math.abs(position)>100000)
+        return send(res,422,{error:"Task fields are invalid or exceed allowed length"});
+      const result=await pool.query(
+        "INSERT INTO project_tasks(project_id,user_id,title,description,status,priority,due_date,position,completed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $5='done' THEN NOW() ELSE NULL END) RETURNING id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at",
+        [projectId,user.id,title,description,status,priority,dueDate,position]
+      );
+      return send(res,201,{task:result.rows[0]});
+    }
+    if(childId&&req.method==="PATCH") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const allowed={title:"title",description:"description",status:"status",priority:"priority",due_date:"due_date",position:"position"};
+      const sets=[],values=[];
+      for(const [key,column] of Object.entries(allowed)) {
+        if(!Object.prototype.hasOwnProperty.call(input,key)) continue;
+        let value=input[key];
+        if(key==="title"||key==="description") { if(typeof value!=="string") return send(res,422,{error:"Invalid task field"}); value=value.trim(); }
+        if(key==="title"&&(!value||value.length>180)) return send(res,422,{error:"Invalid task title"});
+        if(key==="description"&&value.length>5000) return send(res,422,{error:"Invalid task description"});
+        if(key==="status"&&!["todo","in_progress","done","blocked"].includes(value)) return send(res,422,{error:"Invalid task status"});
+        if(key==="priority"&&!["low","medium","high"].includes(value)) return send(res,422,{error:"Invalid task priority"});
+        if(key==="due_date"&&!(value===null||(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)))) return send(res,422,{error:"Invalid due date"});
+        if(key==="position"&&(!Number.isInteger(value)||Math.abs(value)>100000)) return send(res,422,{error:"Invalid task position"});
+        values.push(value);sets.push(column+"=$"+values.length);
+      }
+      if(!sets.length) return send(res,422,{error:"No supported task fields supplied"});
+      if(Object.prototype.hasOwnProperty.call(input,"status")) {
+        values.push(input.status==="done");
+        sets.push("completed_at=CASE WHEN $"+values.length+" THEN COALESCE(completed_at,NOW()) ELSE NULL END");
+      }
+      values.push(childId,projectId,user.id);
+      const result=await pool.query(
+        "UPDATE project_tasks SET "+sets.join(",")+",updated_at=NOW() WHERE id=$"+(values.length-2)+" AND project_id=$"+(values.length-1)+" AND user_id=$"+values.length+" RETURNING id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at",
+        values
+      );
+      if(!result.rowCount) return send(res,404,{error:"Task not found"});
+      return send(res,200,{task:result.rows[0]});
+    }
+    if(childId&&req.method==="DELETE") {
+      const result=await pool.query("DELETE FROM project_tasks WHERE id=$1 AND project_id=$2 AND user_id=$3 RETURNING id",[childId,projectId,user.id]);
+      if(!result.rowCount) return send(res,404,{error:"Task not found"});
+      return send(res,200,{status:"task_deleted"});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+
+  if(section==="assumptions") {
+    if(req.method==="GET") {
+      const result=await pool.query("SELECT id,assumption,status,created_at,updated_at FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]);
+      return send(res,200,{assumptions:result.rows});
+    }
+    if(req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const assumption=typeof input.assumption==="string"?input.assumption.trim():"";
+      const status=input.status===undefined?"untested":input.status;
+      if(!assumption||assumption.length>1000||!["untested","supported","rejected"].includes(status))
+        return send(res,422,{error:"Assumption fields are invalid or exceed allowed length"});
+      const result=await pool.query("INSERT INTO project_assumptions(project_id,user_id,assumption,status) VALUES($1,$2,$3,$4) RETURNING id,assumption,status,created_at,updated_at",[projectId,user.id,assumption,status]);
+      return send(res,201,{assumption:result.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+
+  if(section==="evidence") {
+    if(req.method==="GET") {
+      const result=await pool.query("SELECT id,title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]);
+      return send(res,200,{evidence:result.rows});
+    }
+    if(req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const title=typeof input.title==="string"?input.title.trim():"";
+      const sourceUrl=typeof input.source_url==="string"?input.source_url.trim():"";
+      const notes=typeof input.notes==="string"?input.notes.trim():"";
+      const confidence=input.confidence===undefined?"medium":input.confidence;
+      if(!title||title.length>180||sourceUrl.length>2000||notes.length>5000||!["low","medium","high"].includes(confidence))
+        return send(res,422,{error:"Evidence fields are invalid or exceed allowed length"});
+      if(sourceUrl&&!/^https:\\/\\//i.test(sourceUrl)) return send(res,422,{error:"Evidence source must use HTTPS"});
+      const result=await pool.query("INSERT INTO project_evidence(project_id,user_id,title,source_url,notes,confidence) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,title,source_url,notes,confidence,created_at",[projectId,user.id,title,sourceUrl,notes,confidence]);
+      return send(res,201,{evidence:result.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+  return send(res,404,{error:"Project resource not found"});
+}
+
 async function reserveAIUsage(userId, reservedTokens) {
   if (!pool) return "unavailable";
   if (AI_MONTHLY_TOKEN_LIMIT <= 0) return "disabled";
