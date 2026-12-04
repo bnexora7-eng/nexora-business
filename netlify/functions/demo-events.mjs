@@ -12,7 +12,7 @@ export default async (request) => {
     "https://splendid-lokum-02523e.netlify.app",
     ...(process.env.DEMO_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
   ]);
-  const isProjectDeployPreview = /^https:\\/\\/deploy-preview-\\d+--nexora-business-2026\\.netlify\\.app$/.test(origin);
+  const isProjectDeployPreview = /^https:\/\/deploy-preview-\d+--nexora-business-2026\.netlify\.app$/.test(origin);
   const originAllowed = allowedOrigins.has(origin) || isProjectDeployPreview;
   const responseOrigin = originAllowed ? origin : "https://bnexora7-eng.github.io";
   const headers = {
