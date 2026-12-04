@@ -1352,12 +1352,12 @@ async function handleLogin(req,res) {
   const email=typeof input?.email==="string"?input.email.trim().toLowerCase():"";
   const password=typeof input?.password==="string"?input.password:"";
   if(!email||email.length>254||!password||password.length>128) return send(res,401,{error:"Email or password is incorrect"});
-  const found=await pool.query("SELECT id,email,password_hash,created_at,email_verified_at FROM app_users WHERE email=$1",[email]);
+  const found=await pool.query("SELECT id,email,display_name,password_hash,created_at,email_verified_at FROM app_users WHERE email=$1",[email]);
   if(!found.rowCount||!(await verifyPassword(password,found.rows[0].password_hash))) return send(res,401,{error:"Email or password is incorrect"});
   const user=found.rows[0];
   if(!user.email_verified_at) return send(res,403,{error:"Confirm your email address before signing in. You can request a new verification email.",code:"email_not_verified"});
   const token=await createUserSession(user.id);
-  return send(res,200,{token,token_type:"Bearer",expires_in:2592000,user:{id:String(user.id),email:user.email,created_at:user.created_at}});
+  return send(res,200,{token,token_type:"Bearer",expires_in:2592000,user:{id:String(user.id),email:user.email,display_name:user.display_name||'',created_at:user.created_at}});
 }
 
 async function handleVerifyEmail(req,res) {
@@ -1449,7 +1449,7 @@ async function handleMe(req, res) {
   const token = bearerToken(req);
   if (!token) return send(res, 401, { error: "Authentication required" });
   const result = await pool.query(
-    `SELECT u.id, u.email, u.created_at, u.subscription_status
+    `SELECT u.id, u.email, u.display_name, u.created_at, u.subscription_status
      FROM app_sessions s JOIN app_users u ON u.id=s.user_id
      WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
        AND u.email_verified_at IS NOT NULL`,
@@ -1457,7 +1457,17 @@ async function handleMe(req, res) {
   );
   if (!result.rowCount) return send(res, 401, { error: "Session is invalid or expired" });
   const user = result.rows[0];
-  return send(res, 200, { user: { id: String(user.id), email: user.email, created_at: user.created_at, subscription_status: user.subscription_status } });
+  return send(res, 200, { user: { id: String(user.id), email: user.email, display_name: user.display_name || '', created_at: user.created_at, subscription_status: user.subscription_status } });
+}
+async function handleUpdateProfile(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const displayName=typeof input?.display_name==="string"?input.display_name.trim().replace(/\s+/g," "):"";
+  if(displayName.length<2||displayName.length>40||/[<>]/.test(displayName)) return send(res,422,{error:"Display name must contain 2 to 40 characters and cannot include angle brackets"});
+  const result=await pool.query("UPDATE app_users SET display_name=$2,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,created_at,subscription_status",[user.id,displayName]);
+  const profile=result.rows[0];
+  return send(res,200,{user:{id:String(profile.id),email:profile.email,display_name:profile.display_name,created_at:profile.created_at,subscription_status:profile.subscription_status}});
 }
 async function handleLogout(req, res) {
   if (!pool) return send(res, 503, { error: "Account service is not configured; database is required" });
@@ -1617,7 +1627,7 @@ async function handleCommunity(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res, 503, { error: "Community database is not configured" });
     const result = await pool.query(
-      `SELECT p.id,p.body,p.created_at FROM community_posts p ORDER BY p.created_at DESC LIMIT 50`
+      `SELECT p.id,p.body,p.created_at,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS author_name FROM community_posts p JOIN app_users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50`
     );
     return send(res, 200, { posts: result.rows });
   }
@@ -1628,7 +1638,7 @@ async function handleCommunity(req, res) {
     const body = typeof input?.body === "string" ? input.body.trim() : "";
     if (!body || body.length > 1000) return send(res,422,{error:"Post must contain 1 to 1000 characters"});
     const result = await pool.query(
-      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,body,created_at",
+      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,body,created_at,(SELECT COALESCE(NULLIF(display_name,''),'ALPINOSS MEMBER') FROM app_users WHERE id=$1) AS author_name",
       [user.id,body]
     );
     return send(res,201,{post:result.rows[0]});
@@ -1670,10 +1680,10 @@ async function handleBusinessWorkspace(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
     const result=await pool.query(
-      "SELECT business_name,tagline,goals,updated_at FROM business_workspaces WHERE user_id=$1",
+      "SELECT business_name,tagline,goals,project_stage,next_step,updated_at FROM business_workspaces WHERE user_id=$1",
       [user.id]
     );
-    return send(res,200,{workspace:result.rows[0]||{business_name:"",tagline:"",goals:""}});
+    return send(res,200,{workspace:result.rows[0]||{business_name:"",tagline:"",goals:"",project_stage:"idea",next_step:""}});
   }
   if(req.method==="PUT") {
     const raw=await readBody(req); let input;
@@ -1681,13 +1691,16 @@ async function handleBusinessWorkspace(req,res) {
     const businessName=typeof input?.business_name==="string"?input.business_name.trim():"";
     const tagline=typeof input?.tagline==="string"?input.tagline.trim():"";
     const goals=typeof input?.goals==="string"?input.goals.trim():"";
-    if(businessName.length>100||tagline.length>180||goals.length>4000) return send(res,422,{error:"Workspace fields exceed allowed length"});
+    const projectStage=typeof input?.project_stage==="string"?input.project_stage:"idea";
+    const nextStep=typeof input?.next_step==="string"?input.next_step.trim():"";
+    if(businessName.length>100||tagline.length>180||goals.length>4000||nextStep.length>240) return send(res,422,{error:"Workspace fields exceed allowed length"});
+    if(!["idea","planning","building","review","launched"].includes(projectStage)) return send(res,422,{error:"Choose a valid project stage"});
     const result=await pool.query(
-      `INSERT INTO business_workspaces (user_id,business_name,tagline,goals)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (user_id) DO UPDATE SET business_name=EXCLUDED.business_name,tagline=EXCLUDED.tagline,goals=EXCLUDED.goals,updated_at=NOW()
-       RETURNING business_name,tagline,goals,updated_at`,
-      [user.id,businessName,tagline,goals]
+      `INSERT INTO business_workspaces (user_id,business_name,tagline,goals,project_stage,next_step)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (user_id) DO UPDATE SET business_name=EXCLUDED.business_name,tagline=EXCLUDED.tagline,goals=EXCLUDED.goals,project_stage=EXCLUDED.project_stage,next_step=EXCLUDED.next_step,updated_at=NOW()
+       RETURNING business_name,tagline,goals,project_stage,next_step,updated_at`,
+      [user.id,businessName,tagline,goals,projectStage,nextStep]
     );
     return send(res,200,{workspace:result.rows[0]});
   }
@@ -1852,6 +1865,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/request-password-reset") return await handleRequestPasswordReset(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/reset-password") return await handleResetPassword(req,res);
     if (req.method === "GET" && pathname === "/v1/auth/me") return await handleMe(req, res);
+    if (req.method === "PUT" && pathname === "/v1/auth/profile") return await handleUpdateProfile(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/logout") return await handleLogout(req, res);
     if (req.method === "DELETE" && pathname === "/v1/auth/account") return await handleDeleteAccount(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
