@@ -27,6 +27,7 @@ CREATE INDEX IF NOT EXISTS screening_audit_provider_event_idx ON screening_audit
 CREATE TABLE IF NOT EXISTS app_users (
   id BIGSERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
+  display_name VARCHAR(40) NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -117,8 +118,16 @@ CREATE TABLE IF NOT EXISTS business_workspaces (
   business_name VARCHAR(100) NOT NULL DEFAULT '',
   tagline VARCHAR(180) NOT NULL DEFAULT '',
   goals TEXT NOT NULL DEFAULT '',
+  project_stage TEXT NOT NULL DEFAULT 'idea' CHECK (project_stage IN ('idea','planning','building','review','launched')),
+  next_step VARCHAR(240) NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS display_name VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE business_workspaces ADD COLUMN IF NOT EXISTS project_stage TEXT NOT NULL DEFAULT 'idea';
+ALTER TABLE business_workspaces ADD COLUMN IF NOT EXISTS next_step VARCHAR(240) NOT NULL DEFAULT '';
+ALTER TABLE business_workspaces DROP CONSTRAINT IF EXISTS business_workspaces_project_stage_check;
+ALTER TABLE business_workspaces ADD CONSTRAINT business_workspaces_project_stage_check CHECK (project_stage IN ('idea','planning','building','review','launched'));
 
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS mollie_customer_id TEXT UNIQUE;
