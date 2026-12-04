@@ -1649,8 +1649,8 @@ async function handleMarketplace(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res,503,{error:"Marketplace database is not configured"});
     const result = await pool.query(
-      `SELECT l.id,l.title,l.description,l.category,l.price,l.currency,l.created_at
-       FROM marketplace_listings l
+      `SELECT l.id,l.user_id AS seller_id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS seller_name,l.title,l.description,l.category,l.price,l.currency,l.created_at
+       FROM marketplace_listings l JOIN app_users u ON u.id=l.user_id
        WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 100`
     );
     return send(res,200,{listings:result.rows});
@@ -1675,6 +1675,17 @@ async function handleMarketplace(req, res) {
     return send(res,201,{listing:result.rows[0]});
   }
   return send(res,405,{error:"Method not allowed"});
+}
+async function handlePublicMemberProfile(req,res,memberId) {
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const result=await pool.query(
+    `SELECT u.id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS display_name,u.created_at,
+      (SELECT COUNT(*)::int FROM marketplace_listings l WHERE l.user_id=u.id AND l.status='active') AS active_listings
+     FROM app_users u WHERE u.id=$1 AND u.email_verified_at IS NOT NULL`,
+    [memberId]
+  );
+  if(!result.rowCount) return send(res,404,{error:"Member profile not found"});
+  return send(res,200,{profile:result.rows[0]});
 }
 async function handleMyMarketplaceListings(req,res) {
   const user=await requireUser(req,res); if(!user) return;
@@ -1715,7 +1726,7 @@ async function handleSavedMarketplaceListings(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
   const result=await pool.query(
-    "SELECT l.id,l.title,l.description,l.category,l.price,l.currency,l.created_at,s.created_at AS saved_at FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id WHERE s.user_id=$1 AND l.status='active' ORDER BY s.created_at DESC LIMIT 100",
+    "SELECT l.id,l.user_id AS seller_id,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS seller_name,l.title,l.description,l.category,l.price,l.currency,l.created_at,s.created_at AS saved_at FROM marketplace_saved_listings s JOIN marketplace_listings l ON l.id=s.listing_id JOIN app_users u ON u.id=l.user_id WHERE s.user_id=$1 AND l.status='active' ORDER BY s.created_at DESC LIMIT 100",
     [user.id]
   );
   return send(res,200,{listings:result.rows});
@@ -1976,6 +1987,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    const publicMemberMatch = /^\/v1\/members\/(\d+)$/.exec(pathname);
+    if (publicMemberMatch) return await handlePublicMemberProfile(req,res,publicMemberMatch[1]);
     if (pathname === "/v1/marketplace/mine") return await handleMyMarketplaceListings(req,res);
     const ownListingMatch = /^\/v1\/marketplace\/listings\/(\d+)$/.exec(pathname);
     if (ownListingMatch && req.method === "PATCH") return await handleMarketplaceListingUpdate(req,res,ownListingMatch[1]);
