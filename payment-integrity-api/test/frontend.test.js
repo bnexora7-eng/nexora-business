@@ -106,7 +106,7 @@ test("workspace navigation exposes all six accessible modules and keyboard contr
     assert.match(html, new RegExp('id="tab-' + key + '"'));
     assert.match(html, new RegExp('aria-labelledby="tab-trigger-' + key + '"'));
   }
-  assert.equal((html.match(/role="tab"/g) || []).length, 6);
+  assert.equal((html.match(/role="tab"[^>]*data-tab=/g) || []).length, 6);
   assert.equal((html.match(/role="tabpanel"/g) || []).length, 6);
   assert.match(html, /ArrowRight/);
   assert.match(html, /ArrowLeft/);
