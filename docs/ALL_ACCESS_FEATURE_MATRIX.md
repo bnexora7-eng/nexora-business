@@ -71,3 +71,5 @@ Marketplace saved offers: authenticated members can maintain a private shortlist
 Marketplace seller management: members can view their own active and paused offers, edit title/description/category/EUR price, pause visibility and reactivate offers. All updates are scoped to the authenticated account. Not yet deployed to production.
 
 Public Marketplace seller profiles: display name, membership date and active offer count; no email address or private account data. Profiles are exposed only for verified members and linked from Marketplace listings. Not yet deployed to production.
+
+My Space project tasks: private task creation and tracking with four priority levels, optional due dates, overdue indicators, completion status and account-scoped updates. Existing task records receive a safe default priority through idempotent schema migration. Not yet deployed to production.
