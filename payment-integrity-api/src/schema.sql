@@ -194,13 +194,4 @@ CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
   ON business_project_tasks (user_id, is_completed, created_at DESC);
 
 
-CREATE TABLE IF NOT EXISTS business_project_tasks (
-  id BIGSERIAL PRIMARY KEY,
-  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
-  title VARCHAR(180) NOT NULL CHECK (length(trim(title)) BETWEEN 2 AND 180),
-  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
-  ON business_project_tasks (user_id, is_completed, created_at DESC);
+
