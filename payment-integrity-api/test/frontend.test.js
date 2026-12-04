@@ -73,10 +73,16 @@ test("central ALPINOSS pricing page explains individually agreed project pricing
 test("account sign-in session is shared with the member workspace", async () => {
   const account = await readFile(accountPath, "utf8");
   const workspace = await readFile(appPath, "utf8");
-  assert.match(account, /sessionStorage\.setItem\(["']alpinoss_web_token["']/);
-  assert.match(account, /sessionStorage\.setItem\(["']alpinoss_web_email["']/);
-  assert.match(workspace, /sessionStorage\.getItem\(["']alpinoss_web_token["']/);
-  assert.match(workspace, /sessionStorage\.removeItem\(["']alpinoss_web_token["']/);
-  assert.match(workspace, /sessionStorage\.removeItem\(["']alpinoss_web_email["']/);
+  assert.match(account, /function safeSessionSet\(key,value\)/);
+  assert.match(account, /safeSessionSet\(["']alpinoss_web_token["']/);
+  assert.match(account, /safeSessionSet\(["']alpinoss_web_email["']/);
+  assert.match(account, /safeSessionGet\(["']alpinoss_web_token["']/);
+  assert.match(account, /safeSessionRemove\(["']alpinoss_web_token["']/);
+  assert.match(workspace, /function safeSessionGet\(key\)/);
+  assert.match(workspace, /safeSessionGet\(["']alpinoss_web_token["']/);
+  assert.match(workspace, /safeSessionRemove\(["']alpinoss_web_token["']/);
+  assert.match(workspace, /safeSessionRemove\(["']alpinoss_web_email["']/);
+  assert.doesNotMatch(account, /(?<!window\.)sessionStorage\.(?:getItem|setItem|removeItem)\(/);
+  assert.doesNotMatch(workspace, /(?<!window\.)sessionStorage\.(?:getItem|setItem|removeItem)\(/);
   assert.doesNotMatch(workspace, /nexora_web_token|nexora_web_email/);
 });
