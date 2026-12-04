@@ -154,7 +154,7 @@ let projectRecords=[];
 function projectMessage(message,type){status("project-status",message,type);}
 function renderProjectList(){
  const picker=$("project-picker");picker.replaceChildren();
- if(!projectRecords.length){picker.append(new Option("No projects yet — create one below",""));return;}
+ picker.append(new Option("New project…",""));
  for(const p of projectRecords)picker.append(new Option(p.name+" · "+p.stage,p.id));
  picker.value=activeProjectId;
 }
@@ -191,7 +191,7 @@ async function updateProjectTask(taskId,statusValue){
  try{await request("/v1/projects/"+encodeURIComponent(activeProjectId)+"/tasks/"+encodeURIComponent(taskId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:statusValue})});await loadProjectDetail(activeProjectId);}
  catch(e){projectMessage(e.message,"error");}
 }
-$("project-picker").addEventListener("change",async()=>{if(!$("project-picker").value)return;try{await loadProjectDetail($("project-picker").value);projectMessage("Project loaded.","ok");}catch(e){projectMessage(e.message,"error");}});
+$("project-picker").addEventListener("change",async()=>{const value=$("project-picker").value;if(!value){activeProjectId="";$("project-form").reset();$("project-stage").value="idea";renderProjectItems("project-tasks",[],"tasks");renderProjectItems("project-assumptions",[],"assumptions");renderProjectItems("project-evidence",[],"evidence");projectMessage("Enter details for a new project.","");return;}try{await loadProjectDetail(value);projectMessage("Project loaded.","ok");}catch(e){projectMessage(e.message,"error");}});
 $("project-new").addEventListener("click",()=>{activeProjectId="";renderProjectList();$("project-picker").value="";$("project-form").reset();$("project-stage").value="idea";renderProjectItems("project-tasks",[],"tasks");renderProjectItems("project-assumptions",[],"assumptions");renderProjectItems("project-evidence",[],"evidence");$("project-name").focus();projectMessage("Enter details for the new project, then save.","");});
 $("project-form").addEventListener("submit",async e=>{e.preventDefault();try{if(!activeProjectId){await createProject();return;}const body={name:$("project-name").value,tagline:$("project-tagline").value,description:$("project-description").value,stage:$("project-stage").value};await request("/v1/projects/"+encodeURIComponent(activeProjectId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});await loadProjects(activeProjectId);projectMessage("Project updated.","ok");}catch(err){projectMessage(err.message,"error");}});
 $("task-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeProjectId){projectMessage("Create or select a project before adding tasks.","error");return;}try{await request("/v1/projects/"+encodeURIComponent(activeProjectId)+"/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("task-title").value,priority:$("task-priority").value})});$("task-form").reset();await loadProjectDetail(activeProjectId);projectMessage("Task saved.","ok");}catch(err){projectMessage(err.message,"error");}});
