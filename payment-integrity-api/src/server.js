@@ -1977,7 +1977,7 @@ const server = createServer(async (req, res) => {
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
     if (pathname === "/v1/marketplace/mine") return await handleMyMarketplaceListings(req,res);
-    const ownListingMatch = /^\\/v1\\/marketplace\\/listings\\/(\\d+)$/.exec(pathname);
+    const ownListingMatch = /^\/v1\/marketplace\/listings\/(\d+)$/.exec(pathname);
     if (ownListingMatch && req.method === "PATCH") return await handleMarketplaceListingUpdate(req,res,ownListingMatch[1]);
     if (pathname === "/v1/marketplace/saved") return await handleSavedMarketplaceListings(req,res);
     const savedListingMatch = /^\/v1\/marketplace\/listings\/(\d+)\/save$/.exec(pathname);
