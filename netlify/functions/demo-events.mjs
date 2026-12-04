@@ -29,7 +29,7 @@ export default async (request) => {
   if (request.method === "GET") {
     return reply(200, {
       status: "ok",
-      service: "NEXORA Payment Integrity Demo API",
+      service: "ALPINOSS Payment Integrity Demo API",
       version: "0.1.2",
       storage: "temporary-demo-memory",
       supported_methods: ["GET", "POST", "OPTIONS"]
