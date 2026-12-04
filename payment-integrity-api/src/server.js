@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { screenEvent, verifySignature } from "./screening.js";
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from "./auth.js";
 import { createActionToken, hashActionToken, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
+import { recommendNextAction } from "./project-engine.js";
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -1741,7 +1742,7 @@ async function handleProjectsCollection(req,res) {
 
 async function handleProjectRoute(req,res,pathname) {
   const user=await requireUser(req,res); if(!user) return;
-  const match=/^\/v1\/projects\/([0-9a-f-]{36})(?:\/(tasks|assumptions|evidence|export)(?:\/([0-9a-f-]{36}))?)?$/.exec(pathname);
+  const match=/^\/v1\/projects\/([0-9a-f-]{36})(?:\/(tasks|assumptions|evidence|export|next-action)(?:\/([0-9a-f-]{36}))?)?$/.exec(pathname);
   if(!match||!PROJECT_ID_PATTERN.test(match[1])||(match[3]&&!PROJECT_ID_PATTERN.test(match[3])))
     return send(res,404,{error:"Project not found"});
   const projectId=match[1], section=match[2]||"", childId=match[3]||"";
@@ -1783,6 +1784,14 @@ async function handleProjectRoute(req,res,pathname) {
     return send(res,405,{error:"Method not allowed"});
   }
 
+  if(section==="next-action"&&req.method==="GET") {
+    const [tasks,assumptions,evidence]=await Promise.all([
+      pool.query("SELECT id,title,status,priority,position FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
+      pool.query("SELECT id,assumption,status FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+      pool.query("SELECT id,title,source_url,notes,confidence FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
+    ]);
+    return send(res,200,recommendNextAction({project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows}));
+  }
   if(section==="export"&&req.method==="GET") {
     const [tasks,assumptions,evidence]=await Promise.all([
       pool.query("SELECT title,description,status,priority,due_date,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
