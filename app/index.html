@@ -328,7 +328,7 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 </style>
 </head>
 <body>
-<div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork" aria-hidden="false"><img src="../assets/alpinoss-official.jpg" alt="ALPINOSS" fetchpriority="high" decoding="async"></div>
+<div id="alpinoss-intro" role="img" aria-label="ALPINOSS opening artwork" aria-hidden="false"><img src="../assets/alpinoss-official.jpg" alt="ALPINOSS" fetchpriority="high" decoding="async"></div>
 <header class="wrap top"><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
 <section class="hero"><div class="hero-copy"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, in one place.</h1><p class="muted">A single demonstration environment for your project, digital tools, marketplace and community.</p><div class="hero-meta" aria-label="Workspace overview"><span><strong>06</strong><small>AVAILABLE MODULES</small></span><span><strong>01</strong><small>DEMO WORKSPACE</small></span><span class="hero-meta-note">ONE SYSTEM · MANY POSSIBILITIES</span></div></div><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-scene" aria-hidden="true">
@@ -390,7 +390,8 @@ const introImage=intro.querySelector("img");
 function hideIntro(){intro.classList.add("is-leaving");intro.setAttribute("aria-hidden","true");}
 function finishIntro(){window.setTimeout(hideIntro,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:3200);}
 if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){hideIntro();}
-else if(introImage.complete){finishIntro();}
+else if(introImage.complete&&introImage.naturalWidth>0){finishIntro();}
+else if(introImage.complete){hideIntro();}
 else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",hideIntro,{once:true});window.setTimeout(hideIntro,8000);}
 const API="https://nexora-payment-integrity-api.onrender.com";
 const token=safeSessionGet("alpinoss_web_token");
