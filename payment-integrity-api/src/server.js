@@ -1688,7 +1688,7 @@ async function handleBusinessTasks(req,res) {
   if(req.method==="POST") {
     const raw=await readBody(req); let input;
     try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
-    const taskTitle=typeof input?.title==="string"?input.title.trim().replace(/\\s+/g," "):"";
+    const taskTitle=typeof input?.title==="string"?input.title.trim().replace(/\s+/g," "):"";
     if(taskTitle.length<2||taskTitle.length>180||/[<>]/.test(taskTitle)) return send(res,422,{error:"Task title must contain 2 to 180 characters"});
     const result=await pool.query(
       "INSERT INTO business_project_tasks (user_id,title) VALUES ($1,$2) RETURNING id,title,is_completed,created_at,updated_at",
