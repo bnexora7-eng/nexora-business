@@ -404,6 +404,31 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ title: "Free-mode listing", description: "A verified account can publish without a subscription.", category: "service", price: "1.00" })
   });
   assert.equal(lockedMarketplace.status, 201);
+  const marketplaceListing = (await lockedMarketplace.json()).listing;
+  const saveListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(saveListing.status, 200);
+  assert.equal((await saveListing.json()).status, "saved");
+  const saveListingAgain = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(saveListingAgain.status, 200, "saving the same offer twice must be idempotent");
+  const savedOffers = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(savedOffers.status, 200);
+  assert.equal((await savedOffers.json()).listings.filter(item => item.id === marketplaceListing.id).length, 1);
+  const unsaveListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
+    method: "DELETE", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(unsaveListing.status, 200);
+  const savedOffersAfterRemoval = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal((await savedOffersAfterRemoval.json()).listings.some(item => item.id === marketplaceListing.id), false);
+  const unauthenticatedSavedOffers = await fetch(`http://127.0.0.1:${port}/v1/marketplace/saved`);
+  assert.equal(unauthenticatedSavedOffers.status, 401);
 
   const lockedWorkspace = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
     headers: { authorization: "Bearer " + loggedIn.token }
