@@ -20,13 +20,21 @@ Do not treat the grace period as a backup strategy. The database becomes inacces
 
 The Render MCP SQL query failed because the database's external IP allowlist is empty. This does not prove the application cannot connect: Render services in the same region can use the database's internal connection URL.
 
-Verified encrypted logical backups are being produced by the existing Render API backup runner. Successful backup runs are recorded from 15 through 21 November 2026. The latest verified encrypted dump is `nexora-20261120T040403Z.dump.enc` (42,675 bytes; SHA-256 `f16216855c735d663e04ed035671a1bb1d88954769a43599b208ddd9ad769dba`). The 20 November GitHub Actions run and Render backup job both completed successfully. The active runner executes `pg_dump` in custom format, validates the plaintext archive with `pg_restore --list`, encrypts it, uploads the ciphertext and manifest to the private backup repository, downloads the uploaded assets again and verifies their SHA-256. **A restore into a separate recovery database has not yet been demonstrated.**
+The latest verified encrypted dump is `nexora-20261204T042925Z.dump.enc` (43,711 bytes; SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`). The 4 December backup was read back from the private release and its SHA-256 verified. **A full restore test also passed on 4 December 2026**: GitHub Actions run `47336880242`, job `145054413903`, decrypted/authenticated the backup with AES-256-GCM, validated the PostgreSQL 18 archive, restored into a separate disposable PostgreSQL 18 database and confirmed 14 application tables and 34 indexes. No application row contents were queried or printed. Production was not overwritten.
+
+## Current verified recovery state — 4 December 2026
+
+- Latest encrypted backup: `nexora-20261204T042925Z.dump.enc` (43,711 bytes; SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`).
+- Restore run: `47336880242` in the private backup repository, completed successfully. The target was a disposable PostgreSQL 18 service container, not production.
+- Restored schema: 14 application tables and 34 indexes; no application row contents were read or printed.
+- OIDC key retrieval, private release download, manifest/hash validation, AES-GCM decryption and `pg_restore --exit-on-error` all passed.
+- Remaining critical action: provision/approve a durable replacement database and complete migration before the current Free instance expires on 12 December 2026. No paid resource has been created and no production cutover has occurred.
 
 ## Required backup procedure
 
-1. Preferred route: deploy the prepared backup Cron runner. It uses Render's private internal database connection string in Frankfurt and does not require opening the database IP allowlist.
-2. Create the required private GitHub destination repository and a fine-grained token limited to that repository. Configure the token as the Render secret `GITHUB_TOKEN` and preserve the generated backup encryption key securely.
-3. If the runner cannot be deployed in time, use the manual fallback below. Open the database in the Render Dashboard and go to **Connect**; obtain the **External Database URL** privately. Never paste it into GitHub, chat, screenshots, tickets, or source code.
+1. Active route: GitHub Actions `.github/workflows/backup-schedule.yml` runs daily at 03:17 UTC. It performs a read-only preflight and triggers the authenticated `/internal/backup` endpoint on the existing Frankfurt Render API service. The actual `pg_dump` uses the service's private internal database connection; encrypted dump and manifest assets are uploaded to the private backup repository and read back for SHA-256 verification.
+2. The encryption key and backup upload token remain in the existing Render service environment. Do not copy secret values into this repository or chat. The workflow fails closed if preflight, backup execution or asset read-back verification fails.
+3. `render-backup.yaml` is a separate prepared Cron alternative and is not deployed or required. Do not create a paid Render Cron for the active backup process. If the active runner fails, use the manual fallback below only after reviewing the target and access controls.
 4. Use a trusted machine with PostgreSQL client tools (`pg_dump`, `pg_restore`) installed. Add that machine's current public IP to the database's **Access Control / IP allowlist** only for the duration of the export, then remove it.
 5. Run a custom-format dump. Keep the connection URL in a temporary environment variable, not in command history:
 
@@ -64,11 +72,11 @@ Verified encrypted logical backups are being produced by the existing Render API
 - [x] First logical dump created (15 November 2026)
 - [x] Dump archive listing verified with `pg_restore --list` before encryption
 - [x] SHA-256 recorded; uploaded asset read-back verified
-- [ ] Restore tested on a separate PostgreSQL 18 database
+- [x] Restore tested on a separate disposable PostgreSQL 18 database (4 December 2026; run 47336880242)
 - [ ] Replacement database approved and provisioned
 - [ ] Application tested against replacement
 - [ ] DATABASE_URL cutover verified
-- [ ] Recurring backup process established
+- [x] Recurring encrypted backup process established (daily GitHub Actions schedule; latest backup verified 4 December 2026)
 
 **Historical status at original runbook creation (14 November 2026):** no verified dump; migration not performed. The current status is recorded in the dated operations section below.
 
