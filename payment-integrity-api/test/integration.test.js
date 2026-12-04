@@ -432,7 +432,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(invalidTask.status, 422);
   const createTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
     method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
-    body: JSON.stringify({ title: "Complete My Space task list" })
+    body: JSON.stringify({ title: "Complete   My Space task list" })
   });
   assert.equal(createTask.status, 201);
   const createdTask = (await createTask.json()).task;
