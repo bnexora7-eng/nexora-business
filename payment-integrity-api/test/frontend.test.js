@@ -30,9 +30,9 @@ test("member workspace page has valid JavaScript and all required product sectio
   assert.match(html, /<section id="gate" class="panel hidden">/, "sign-in gate must start hidden");
   assert.match(html, /<div id="workspace-app" class="hidden">/, "private workspace must start hidden");
   assert.match(html, /<button id="signout" type="button" hidden>/, "sign-out must start hidden");
-  assert.match(script, /if\(!token\)\{const w=readDemo/, "missing session must enter the local demo path");
+  assert.match(script, /if\(!token\)\{app\.classList\.remove\("hidden"\);gate\.classList\.add\("hidden"\);/, "no-session demo must reveal the workspace without requiring sign-in");
   assert.match(script, /Changes stay in this browser session and are not saved to your ALPINOSS account/, "demo mode must clearly state that workspace changes are local only");
-  assert.match(script, /gate\.classList\.add\("hidden"\);app\.classList\.remove\("hidden"\);\$\("signout"\)\.hidden=false;/, "authenticated workspace must appear only after session verification");
+  assert.match(script, /try\{await request\("\/v1\/auth\/me"\);gate\.classList\.add\("hidden"\);app\.classList\.remove\("hidden"\);\$\("signout"\)\.hidden=false;/, "authenticated workspace must remain hidden until the API verifies the session");
 });
 
 test("account dashboard links to the member workspace", async () => {
