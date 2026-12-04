@@ -198,7 +198,7 @@ async function loadNextAction(projectId){
   box.append(node("div","recommendation-meta","Estimated effort: "+(action.estimated_effort||"Not estimated")+" · Based on saved project data"));
   if(!["complete_existing_task","resolve_blocked_task"].includes(action.code)){
    const add=node("button","primary","Add recommended step to my tasks");add.type="button";
-   add.addEventListener("click",async()=>{add.disabled=true;try{await request("/v1/projects/"+encodeURIComponent(projectId)+"/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:action.title||"Complete recommended next step",priority:"medium"})});await loadProjectDetail(projectId);projectMessage("Recommended step added to your project tasks.","ok");}catch(e){add.disabled=false;projectMessage(e.message,"error");}});
+   add.addEventListener("click",async()=>{add.disabled=true;try{await request("/v1/projects/"+encodeURIComponent(projectId)+"/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:action.title||"Complete recommended next step",description:[action.reason,action.suggested_task?"Suggested activity: "+action.suggested_task:"",action.expected_outcome?"Expected result: "+action.expected_outcome:""].filter(Boolean).join("\n\n").slice(0,5000),priority:"medium"})});await loadProjectDetail(projectId);projectMessage("Recommended step added to your project tasks.","ok");}catch(e){add.disabled=false;projectMessage(e.message,"error");}});
    box.append(add);
   }
  }catch(error){box.replaceChildren(node("div","empty","Next-step guidance is temporarily unavailable: "+error.message));}
