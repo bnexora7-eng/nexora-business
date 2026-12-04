@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "payment-integrity-api/**"
+      - "app/index.html"
+      - "scripts/check-web-workspace-js.mjs"
       - ".github/workflows/api-tests.yml"
   workflow_dispatch:
 permissions:
