@@ -101,3 +101,6 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 
 
 - **2026-12-04:** Added the My Space project dashboard foundation: account-scoped activity history for task creation, completion/reopening, priority and due-date changes, deletion, and project stage/next-action changes; task progress aggregates (completion percentage, open, overdue and high-priority counts); and a recent activity timeline. Added API contract and integration coverage for account isolation and authentication. This remains in the review branch, not production.
+
+
+- **2026-12-04:** Extended member profiles with editable headline, short bio and optional public website. Added database migration, strict input validation (including HTTP(S)-only website URLs), public profile API fields, a live My Space preview, OpenAPI documentation and integration tests confirming private fields are not exposed. Development branch only.
