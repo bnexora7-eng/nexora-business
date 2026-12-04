@@ -1750,6 +1750,19 @@ async function handleMarketplaceListingSave(req,res,listingId) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+async function recordBusinessActivity(userId,eventType,summary,metadata={}) {
+  await pool.query("INSERT INTO business_project_activity (user_id,event_type,summary,metadata) VALUES ($1,$2,$3,$4::jsonb)",[userId,eventType,summary,JSON.stringify(metadata)]);
+}
+async function handleBusinessActivity(req,res) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(req.method!=="GET") return send(res,405,{error:"Method not allowed"});
+  const [progress,activity]=await Promise.all([
+    pool.query(`SELECT COUNT(*)::int AS total_tasks,COUNT(*) FILTER (WHERE is_completed)::int AS completed_tasks,COUNT(*) FILTER (WHERE NOT is_completed)::int AS open_tasks,COUNT(*) FILTER (WHERE NOT is_completed AND due_date < CURRENT_DATE)::int AS overdue_tasks,COUNT(*) FILTER (WHERE NOT is_completed AND priority IN ('high','urgent'))::int AS high_priority_tasks FROM business_project_tasks WHERE user_id=$1`,[user.id]),
+    pool.query("SELECT id,event_type,summary,metadata,created_at FROM business_project_activity WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",[user.id])
+  ]);
+  const row=progress.rows[0]||{},total=Number(row.total_tasks||0),completed=Number(row.completed_tasks||0);
+  return send(res,200,{summary:{total_tasks:total,completed_tasks:completed,open_tasks:Number(row.open_tasks||0),overdue_tasks:Number(row.overdue_tasks||0),high_priority_tasks:Number(row.high_priority_tasks||0),completion_percent:total?Math.round(completed/total*100):0},activity:activity.rows});
+}
 async function handleBusinessTasks(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
@@ -1772,6 +1785,7 @@ async function handleBusinessTasks(req,res) {
       "INSERT INTO business_project_tasks (user_id,title,priority,due_date) VALUES ($1,$2,$3,$4) RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
       [user.id,taskTitle,priority,dueDate]
     );
+    await recordBusinessActivity(user.id,"task.created","Added task: "+taskTitle,{task_id:result.rows[0].id,priority,due_date:dueDate});
     return send(res,201,{task:result.rows[0]});
   }
   return send(res,405,{error:"Method not allowed"});
@@ -1788,16 +1802,24 @@ async function handleBusinessTaskItem(req,res,taskId) {
     if(hasPriority&&!["low","normal","high","urgent"].includes(input.priority)) return send(res,422,{error:"Choose a valid task priority"});
     const dueDate=hasDueDate?(input.due_date===""||input.due_date===null?null:input.due_date):null;
     if(hasDueDate&&dueDate!==null&&(typeof dueDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||Number.isNaN(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) return send(res,422,{error:"Choose a valid task due date"});
+    const previous=await pool.query("SELECT id,title,is_completed,priority,due_date FROM business_project_tasks WHERE id=$1 AND user_id=$2",[taskId,user.id]);
+    if(!previous.rowCount) return send(res,404,{error:"Task not found"});
+    const before=previous.rows[0];
     const result=await pool.query(
       "UPDATE business_project_tasks SET is_completed=CASE WHEN $3 THEN $4 ELSE is_completed END,priority=CASE WHEN $5 THEN $6 ELSE priority END,due_date=CASE WHEN $7 THEN $8::date ELSE due_date END,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
       [taskId,user.id,hasStatus,input.is_completed??false,hasPriority,input.priority??"normal",hasDueDate,dueDate]
     );
     if(!result.rowCount) return send(res,404,{error:"Task not found"});
-    return send(res,200,{task:result.rows[0]});
+    const task=result.rows[0];
+    if(hasStatus&&before.is_completed!==task.is_completed) await recordBusinessActivity(user.id,task.is_completed?"task.completed":"task.reopened",(task.is_completed?"Completed task: ":"Reopened task: ")+task.title,{task_id:task.id});
+    if(hasPriority&&before.priority!==task.priority) await recordBusinessActivity(user.id,"task.priority_changed","Changed task priority: "+task.title,{task_id:task.id,from:before.priority,to:task.priority});
+    if(hasDueDate&&String(before.due_date||"").slice(0,10)!==String(task.due_date||"").slice(0,10)) await recordBusinessActivity(user.id,"task.due_date_changed","Changed task due date: "+task.title,{task_id:task.id,due_date:task.due_date});
+    return send(res,200,{task});
   }
   if(req.method==="DELETE") {
-    const result=await pool.query("DELETE FROM business_project_tasks WHERE id=$1 AND user_id=$2 RETURNING id",[taskId,user.id]);
+    const result=await pool.query("DELETE FROM business_project_tasks WHERE id=$1 AND user_id=$2 RETURNING id,title",[taskId,user.id]);
     if(!result.rowCount) return send(res,404,{error:"Task not found"});
+    await recordBusinessActivity(user.id,"task.deleted","Deleted task: "+result.rows[0].title,{task_id:result.rows[0].id});
     return send(res,200,{status:"task_deleted"});
   }
   return send(res,405,{error:"Method not allowed"});
@@ -1821,6 +1843,8 @@ async function handleBusinessWorkspace(req,res) {
     const nextStep=typeof input?.next_step==="string"?input.next_step.trim():"";
     if(businessName.length>100||tagline.length>180||goals.length>4000||nextStep.length>240) return send(res,422,{error:"Workspace fields exceed allowed length"});
     if(!["idea","planning","building","review","launched"].includes(projectStage)) return send(res,422,{error:"Choose a valid project stage"});
+    const previous=await pool.query("SELECT project_stage,next_step FROM business_workspaces WHERE user_id=$1",[user.id]);
+    const before=previous.rows[0]||null;
     const result=await pool.query(
       `INSERT INTO business_workspaces (user_id,business_name,tagline,goals,project_stage,next_step)
        VALUES ($1,$2,$3,$4,$5,$6)
@@ -1828,6 +1852,8 @@ async function handleBusinessWorkspace(req,res) {
        RETURNING business_name,tagline,goals,project_stage,next_step,updated_at`,
       [user.id,businessName,tagline,goals,projectStage,nextStep]
     );
+    if(!before||before.project_stage!==projectStage) await recordBusinessActivity(user.id,"workspace.stage_changed","Project stage set to "+projectStage,{from:before?.project_stage||null,to:projectStage});
+    if(!before||before.next_step!==nextStep) await recordBusinessActivity(user.id,"workspace.next_action_changed",nextStep?"Updated next action: "+nextStep:"Cleared the next action",{});
     return send(res,200,{workspace:result.rows[0]});
   }
   return send(res,405,{error:"Method not allowed"});
@@ -2006,6 +2032,7 @@ const server = createServer(async (req, res) => {
     const savedListingMatch = /^\/v1\/marketplace\/listings\/(\d+)\/save$/.exec(pathname);
     if (savedListingMatch && ["POST","DELETE"].includes(req.method)) return await handleMarketplaceListingSave(req,res,savedListingMatch[1]);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
+    if (pathname === "/v1/business/activity") return await handleBusinessActivity(req,res);
     if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
     const businessTaskMatch = /^\/v1\/business\/tasks\/(\d+)$/.exec(pathname);
     if (businessTaskMatch && ["PATCH","DELETE"].includes(req.method)) return await handleBusinessTaskItem(req,res,businessTaskMatch[1]);
