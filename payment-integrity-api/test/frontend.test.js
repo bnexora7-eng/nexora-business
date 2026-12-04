@@ -154,3 +154,21 @@ test("Marketplace provides a private saved offers shortlist", async () => {
   assert.match(script, /savedListingIds=new Set/);
   assert.match(script, /loadMarketplace\(\)/);
 });
+
+
+test("Marketplace provides account-scoped seller offer management", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["my-listings", "my-listings-status"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(script, /request\("\/v1\/marketplace\/mine"/);
+  assert.match(script, /async function renderMyListings/);
+  assert.match(script, /method:"PATCH"/);
+  assert.match(script, /Pause offer/);
+  assert.match(script, /Reactivate offer/);
+  assert.match(script, /Editing your offer/);
+  assert.match(script, /loadMyListings\(\)/);
+});
