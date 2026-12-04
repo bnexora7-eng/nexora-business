@@ -16,8 +16,9 @@
 | Account | Web registration, login, email-verification and password-recovery routes exist; account deletion is implemented. | Limited / gated | Fully verified transactional email delivery; real inbox delivery remains unverified. |
 | Account pricing | Account creation and basic access do not require a paid membership. | Available in current web flow | A monthly membership, recurring fee or paid entitlement. |
 | ALPINOSS services | Public page displays six indicative one-time project offers and direct email enquiry links. | Available as enquiry / quotation entry point | Automatic checkout, guaranteed delivery capability, or a binding quote before feasibility review. |
-| Business Studio workspace | Authenticated account can save and load business name, tagline and goals through the PostgreSQL-backed API. | Limited / gated | A complete business-management suite or production SaaS workspace. |
+| Business Studio workspace | Authenticated account can save and load business name, tagline, goals, project stage and next action through the PostgreSQL-backed API. | Limited / gated | A complete business-management suite or production SaaS workspace. |
 | Business Studio AI | Authenticated AI planning endpoint and mock-provider CI test exist. Live generation is disabled unless a production provider key and approved token budget are configured. | Not available for live use | Live AI generation or included AI usage. |
+| Member profile | Authenticated member can save a 2–40 character public display name. Email remains private; Community attribution uses display name or a generic fallback. | Limited / gated | Full social profile, avatar upload, or public contact details. |
 | Community | Public read preview and basic text-post publishing exist; publishing requires an authenticated account, not a paid membership. | Limited / gated | Real-time chat, direct messages, complete social profiles, moderation operations, or a mature social network. |
 | Marketplace | Public listing read and authenticated listing creation exist. | Limited / gated | Checkout, escrow, seller payouts, buyer protection, order management, or dispute resolution. |
 | Digital Tools — Project Effort Estimator | Local browser calculation of estimated hours and indicative labour cost from user-entered hours, hourly rate and contingency; no network request or persistence. | Available in web prototype | A binding quotation, VAT calculation, tax advice or full project costing. |
@@ -60,3 +61,5 @@ Do not enable checkout until Dutch business/tax status, VAT treatment, provider 
 6. Complete a separate-database restore test for the encrypted backup.
 
 This matrix records the code and verification evidence reviewed on 15 November 2026. It is not a claim of production readiness.
+
+My Space additions on the active development branch: profile display-name editing, project stage tracking (idea/planning/building/review/launched), and a saved next action. These changes require the API/database deployment and have not yet been released to production.
