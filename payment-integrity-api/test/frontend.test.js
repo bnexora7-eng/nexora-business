@@ -125,7 +125,7 @@ test("My Space exposes private profile editing and account-owned project progres
  
 test("My Space includes a private persistent project task list", async () => {
   const html = await readFile(appPath, "utf8");
-  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
   assert.ok(script);
   assert.doesNotThrow(() => new vm.Script(script));
   for (const id of ["task-form", "task-title", "task-status", "project-tasks"]) {
