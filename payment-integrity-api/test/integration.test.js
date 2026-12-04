@@ -405,6 +405,54 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(lockedMarketplace.status, 201);
   const marketplaceListing = (await lockedMarketplace.json()).listing;
+  const myListings = await fetch(`http://127.0.0.1:${port}/v1/marketplace/mine`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(myListings.status, 200);
+  assert.equal((await myListings.json()).listings.some(item => item.id === marketplaceListing.id), true);
+  const updatedListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Updated ALPINOSS offer", description: "An updated verified service offer for testing.", category: "service", price: "12.50" })
+  });
+  assert.equal(updatedListing.status, 200);
+  assert.equal((await updatedListing.json()).listing.title, "Updated ALPINOSS offer");
+  const secondEmail = "nexora-other-" + Date.now() + "@example.invalid";
+  const secondPassword = "NEXORA-other-password-2026!";
+  const secondRegister = await fetch(`http://127.0.0.1:${port}/v1/auth/register`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: secondEmail, password: secondPassword })
+  });
+  assert.equal(secondRegister.status, 201);
+  await pool.query("UPDATE app_users SET email_verified_at=NOW() WHERE email=$1", [secondEmail]);
+  const secondLoginResponse = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: secondEmail, password: secondPassword })
+  });
+  assert.equal(secondLoginResponse.status, 200);
+  const secondLogin = await secondLoginResponse.json();
+  const чужойListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
+    body: JSON.stringify({ status: "paused" })
+  });
+  assert.equal(чужойListingUpdate.status, 404, "another account must not update this listing");
+  const pauseListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "paused" })
+  });
+  assert.equal(pauseListing.status, 200);
+  assert.equal((await pauseListing.json()).listing.status, "paused");
+  const publicListingsWhilePaused = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings`);
+  assert.equal((await publicListingsWhilePaused.json()).listings.some(item => item.id === marketplaceListing.id), false);
+  const reactivateListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "active" })
+  });
+  assert.equal(reactivateListing.status, 200);
+  const invalidListingUpdate = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "deleted" })
+  });
+  assert.equal(invalidListingUpdate.status, 422);
   const saveListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}/save`, {
     method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
   });
