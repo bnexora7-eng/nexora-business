@@ -36,7 +36,7 @@ export default async (request) => {
     });
   }
 
-  if (origin && !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed" });
+  if (origin && !originAllowed) return reply(403, { error: "Origin not allowed" });
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
 
