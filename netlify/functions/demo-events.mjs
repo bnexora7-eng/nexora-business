@@ -7,11 +7,14 @@ const threshold = 10000;
 export default async (request) => {
   const origin = request.headers.get("origin") || "";
   const allowedOrigins = new Set([
-  "https://bnexora7-eng.github.io",
-  "https://splendid-lokum-02523e.netlify.app",
-  ...(process.env.DEMO_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
-]);
-  const responseOrigin = allowedOrigins.has(origin) ? origin : "https://bnexora7-eng.github.io";
+    "https://bnexora7-eng.github.io",
+    "https://nexora-business-2026.netlify.app",
+    "https://splendid-lokum-02523e.netlify.app",
+    ...(process.env.DEMO_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
+  ]);
+  const isProjectDeployPreview = /^https:\\/\\/deploy-preview-\\d+--nexora-business-2026\\.netlify\\.app$/.test(origin);
+  const originAllowed = allowedOrigins.has(origin) || isProjectDeployPreview;
+  const responseOrigin = originAllowed ? origin : "https://bnexora7-eng.github.io";
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
