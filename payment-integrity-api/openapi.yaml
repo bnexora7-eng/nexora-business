@@ -373,6 +373,14 @@ paths:
       responses:
         "200": { description: Listing removed }
         "401": { description: Authentication required }
+  /v1/business/activity:
+    get:
+      summary: Read the authenticated member's private project progress and recent activity
+      description: Returns task progress aggregates and up to 50 account-scoped activity events.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Private project summary and activity timeline }
+        "401": { description: Authentication required }
   /v1/business/tasks:
     get:
       summary: List private project tasks ordered by completion, priority and due date
