@@ -1,12 +1,12 @@
 # ALPINOSS Identity & Account Protection
 
-Status: design proposal; not deployed. This document defines a privacy-preserving account-integrity design for review before implementation.
+Status: implementation groundwork in a draft pull request; not deployed. The product decision is confirmed: every new account must verify both email and mobile phone before receiving an authenticated session.
 
 ## Objective
 
 Reduce duplicate and abusive account creation while preserving legitimate access for people who share devices, networks, households, workplaces, or public connections.
 
-The product rule is **one verified ALPINOSS account per person where a reliable proof is available**. A different email address alone must not automatically create a second identity, but IP address, browser fingerprint, or device signal alone must never be treated as proof that two registrations belong to the same person.
+The product rule is **one verified ALPINOSS account per verified phone identity**. A different email address must not bypass an already verified phone identity. A phone number is a uniqueness signal, not conclusive legal identity proof: numbers can be shared or recycled.
 
 ## Existing baseline (verified in repository)
 
@@ -15,72 +15,64 @@ The product rule is **one verified ALPINOSS account per person where a reliable 
 - Email verification is required before login.
 - Passwords use salted scrypt; sessions and email-action tokens are stored as SHA-256 hashes.
 - Authentication attempts have a PostgreSQL-backed IP rate limit.
-- There is currently no verified phone identity, person-level identifier, device registry, or duplicate-person detection. Therefore, a user can currently register another account with a different email address.
+- Currently, the application does not verify phone numbers; a different email can therefore create another account.
 
-## Proposed controls
+## Confirmed product policy
 
-### 1. Keep email uniqueness and verification
+Every new account must complete both email verification and SMS one-time-password (OTP) phone verification before login/session issuance. Existing accounts must not be silently locked out by this change; they will be asked to add and verify a phone at their next eligible sign-in, with a documented recovery path.
 
-- Preserve the database unique constraint on normalized email.
-- Normalize whitespace and case consistently at every registration, login, and email-change path.
-- Do not silently merge accounts based on similar email addresses or provider-specific aliases.
-- Email changes require recent re-authentication and verification of the new address. Keep an auditable, time-limited change record.
+## Security design
 
-### 2. Add verified phone as a person-level uniqueness signal (decision required)
+### Phone identity storage
 
-For stronger one-person/one-account enforcement, offer phone verification using an OTP provider.
+- Normalize input to E.164 using a maintained phone-number parsing library; reject invalid or unsupported numbers.
+- Encrypt the canonical phone number in the application before storing it. The migration provides a BYTEA ciphertext field; encryption keys remain in the deployment secret store and never in PostgreSQL or source control.
+- Compute a keyed HMAC-SHA-256 of the canonical E.164 value using a separate secret. Use the HMAC for uniqueness checks; never use an unkeyed phone hash.
+- Enforce uniqueness only after successful verification using a partial unique index. Pending challenges do not reserve numbers.
+- Define key versioning and a tested rotation procedure before production use.
 
-- Store the phone number encrypted for account recovery and a keyed HMAC of its canonical E.164 form for uniqueness checks; never store OTP values.
-- Enforce a unique database constraint on the HMAC identity after successful verification.
-- Do not expose whether a phone number is already registered; use a generic response.
-- Provide number-change, lost-number, accessibility, and human-review recovery paths.
-- Decide whether phone verification is mandatory for all accounts or required only for higher-risk actions. Mandatory verification increases assurance but also creates privacy, accessibility, cost, and exclusion trade-offs.
-- Keep the HMAC key in the deployment secret store, separate from the database. Define a controlled key-rotation/migration procedure before launch.
+### OTP lifecycle
 
-A verified phone number is a useful uniqueness signal, not conclusive legal identity proof. People may share or recycle numbers, and determined actors can obtain additional numbers.
+- Generate cryptographically random numeric codes; store only a keyed hash, never plaintext OTPs.
+- OTP expires after 5 minutes, is single-use, and permits at most 6 verification attempts.
+- Limit sends to 5 per rolling hour per account/phone identity, enforce a 60-second resend cooldown, and retain only the minimum challenge history needed for security.
+- Return generic responses that do not disclose whether a phone number belongs to another account.
+- Apply registration, challenge, resend, and verification rate limits. IP/device signals may add friction but must not be the sole basis for permanent denial.
 
-### 3. Add proportionate abuse-risk signals
+### Account and recovery rules
 
-- Apply rate limits to registration, verification, login, resend, and recovery.
-- Optionally use a first-party random device credential stored with user consent and a short, documented retention period.
-- Use IP/device signals only to increase friction (for example, CAPTCHA or step-up verification), never as the sole reason for permanent account denial.
-- Avoid invasive browser fingerprinting and avoid collecting precise location for account matching.
-- Support shared devices and shared networks.
+- Do not automatically merge accounts or transfer payments, content, or entitlements.
+- Changing a verified phone requires recent authentication, OTP verification of the new number, notification to the existing verified email, and an audit event.
+- Provide a secure recovery process for lost/recycled numbers and false duplicate matches.
+- Support shared devices and shared networks. No invasive browser fingerprinting, facial recognition, biometrics, or government-ID collection in this phase.
 
-### 4. Account integrity and recovery
+## Database groundwork
 
-- Add a security page showing verified email/phone and active sessions.
-- Notify the existing verified address about sensitive identity changes.
-- Require recent authentication for changing email/phone, revoking all sessions, and account recovery.
-- Provide an appeal path for false-positive duplicate detection.
-- Never automatically merge two accounts or transfer payments, content, or entitlements based only on risk scores.
+`payment-integrity-api/migrations/20261204_identity_phone_verification.sql` is an additive, **not automatically applied** migration. It adds encrypted phone storage, HMAC uniqueness after verification, OTP challenge state, and identity audit events. It must be reviewed and tested against a disposable PostgreSQL instance before any staging or production application.
 
-## Suggested implementation sequence
+## Remaining implementation sequence
 
-1. Confirm product policy: phone verification mandatory at registration, or step-up only for higher-risk actions.
-2. Select a transactional SMS provider and assess data-processing terms, regional availability, pricing, and delivery reliability.
-3. Design additive PostgreSQL migrations with encrypted phone storage, HMAC uniqueness, verification timestamps, and audit events.
-4. Implement OTP issue/verify endpoints with expiry, attempt limits, resend cooldowns, generic responses, and abuse controls.
-5. Add verified phone change/recovery flows and account security notifications.
-6. Add non-blocking risk scoring and optional CAPTCHA/step-up challenges.
-7. Add unit, integration, concurrency, migration, privacy, and recovery tests.
-8. Deploy to staging, verify backup/restore, then obtain explicit release approval before production rollout.
+1. Select and approve an SMS provider; assess delivery to target countries, pricing, data-processing terms, and service availability.
+2. Add provider credentials only through Render's secret environment configuration. Never commit credentials.
+3. Implement E.164 normalization, application-side encryption/decryption, keyed HMAC, OTP send/verify endpoints, and session gating.
+4. Update web and Android registration/login flows to require both verification steps.
+5. Add unit, integration, concurrency, migration, privacy, rate-limit, and recovery tests.
+6. Verify backup/restore and staging behavior. Production activation requires separate explicit approval.
 
 ## Acceptance criteria
 
 - Two accounts cannot verify the same canonical phone identity concurrently.
-- Email uniqueness remains enforced under concurrent registration.
-- Unverified phone numbers never reserve an identity.
-- OTPs are one-time, short-lived, rate-limited, and stored only as hashes.
+- A phone identity is not reserved before successful OTP verification.
+- OTPs are one-time, short-lived, rate-limited, and stored only as keyed hashes.
 - API responses do not reveal whether an email or phone belongs to an existing account.
+- A new account cannot receive a session until email and phone are verified.
+- Existing users have a safe phone-enrollment and recovery path; they are not mass-deleted or automatically merged.
 - Shared IPs/devices do not cause automatic permanent bans.
-- Users can recover access after changing or losing a phone number through a documented secure process.
 - All new personal data has a documented purpose, retention period, access controls, and deletion behavior.
-- Existing accounts and their data remain unchanged by the migration.
+- Migration and restore tests pass before rollout.
 
 ## Explicit non-goals
 
 - No claim of guaranteed one-human-one-account enforcement.
 - No identity matching based solely on IP address, device fingerprint, name, or inferred demographics.
-- No facial recognition, biometric identification, or government-ID collection in this phase.
 - No automatic account merging, deletion, or production enforcement in this proposal.
