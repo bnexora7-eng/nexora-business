@@ -65,3 +65,5 @@ This matrix records the code and verification evidence reviewed on 15 November 2
 My Space additions on the active development branch: profile display-name editing, project stage tracking (idea/planning/building/review/launched), and a saved next action. These changes require the API/database deployment and have not yet been released to production.
 
 My Space project task list: signed-in members can add, complete/reopen and delete their own private tasks. Every task query and mutation is scoped to the authenticated account. Not yet deployed to production.
+
+Marketplace saved offers: authenticated members can maintain a private shortlist of active listings. Saving is idempotent; removal and listing retrieval are scoped to the signed-in account. Not yet deployed to production.
