@@ -16,9 +16,9 @@
 
 Do not treat the grace period as a backup strategy. The database becomes inaccessible at expiry.
 
-## Current access limitation
+## Current access limitation — 4 December 2026
 
-The Render MCP SQL query failed because the database's external IP allowlist is empty. This does not prove the application cannot connect: Render services in the same region can use the database's internal connection URL.
+The connected Render workspace tools currently return no Postgres instances and an empty service list, so the database resource and service cannot be independently inspected through this connector session. This is **not proof that Render deleted the database**. The project records still identify `nexora-business-db` in Frankfurt with a listed Free-plan expiry of 12 December 2026 at 14:31:31 UTC. Do not create replacement resources or change workspace selection just because the connector cannot enumerate the existing resources. The application previously passed `/ready` checks against its same-region internal database connection; never expose or copy the internal connection URL into chat or source control.
 
 The latest verified encrypted dump is `nexora-20261204T042925Z.dump.enc` (43,711 bytes; SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`). The 4 December backup was read back from the private release and its SHA-256 verified. **A full restore test also passed on 4 December 2026**: GitHub Actions run `47336880242`, job `145054413903`, decrypted/authenticated the backup with AES-256-GCM, validated the PostgreSQL 18 archive, restored into a separate disposable PostgreSQL 18 database and confirmed 14 application tables and 34 indexes. No application row contents were queried or printed. Production was not overwritten.
 
