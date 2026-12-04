@@ -63,3 +63,5 @@ Do not enable checkout until Dutch business/tax status, VAT treatment, provider 
 This matrix records the code and verification evidence reviewed on 15 November 2026. It is not a claim of production readiness.
 
 My Space additions on the active development branch: profile display-name editing, project stage tracking (idea/planning/building/review/launched), and a saved next action. These changes require the API/database deployment and have not yet been released to production.
+
+My Space project task list: signed-in members can add, complete/reopen and delete their own private tasks. Every task query and mutation is scoped to the authenticated account. Not yet deployed to production.
