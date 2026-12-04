@@ -87,3 +87,12 @@ test("account sign-in session is shared with the member workspace", async () => 
   assert.doesNotMatch(workspace, /(?<!window\.)sessionStorage\.(?:getItem|setItem|removeItem)\(/);
   assert.doesNotMatch(workspace, /nexora_web_token|nexora_web_email/);
 });
+
+test("Payment Integrity browser demo uses ALPINOSS event identifiers", async () => {
+  const demoScript = await readFile(new URL("../../payment-integrity-demo/app.js", import.meta.url), "utf8");
+  assert.match(demoScript, /alpinoss-accept-/);
+  assert.match(demoScript, /alpinoss-review-/);
+  assert.match(demoScript, /alpinoss-reject-/);
+  assert.match(demoScript, /alpinoss-duplicate-/);
+  assert.doesNotMatch(demoScript, /nexora-(?:accept|review|reject|duplicate)-/);
+});
