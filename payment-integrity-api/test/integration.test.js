@@ -416,6 +416,20 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(publicSellerData.profile.display_name, "ALPINOSS Member");
   assert.equal(publicSellerData.profile.active_listings, 1);
   assert.equal(Object.hasOwn(publicSellerData.profile, "email"), false, "public profile must not expose email");
+  const savePublicProfile = await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, { method:"PUT", headers:{"content-type":"application/json",authorization:"Bearer "+loggedIn.token}, body:JSON.stringify({display_name:"ALPINOSS Member",profile_headline:"Independent maker",profile_bio:"Building useful digital products.",profile_website_url:"https://alpinoss.example"}) });
+  assert.equal(savePublicProfile.status,200);
+  const savedProfileData=await savePublicProfile.json();
+  assert.equal(savedProfileData.user.profile_headline,"Independent maker");
+  assert.equal(savedProfileData.user.profile_bio,"Building useful digital products.");
+  assert.equal(savedProfileData.user.profile_website_url,"https://alpinoss.example");
+  const publicProfileAfterEdit=await fetch(`http://127.0.0.1:${port}/v1/members/${loggedIn.user.id}`);
+  const publicProfileAfterEditData=await publicProfileAfterEdit.json();
+  assert.equal(publicProfileAfterEditData.profile.profile_headline,"Independent maker");
+  assert.equal(publicProfileAfterEditData.profile.profile_bio,"Building useful digital products.");
+  assert.equal(publicProfileAfterEditData.profile.profile_website_url,"https://alpinoss.example");
+  assert.equal(Object.hasOwn(publicProfileAfterEditData.profile,"password_hash"),false);
+  const invalidPublicProfile=await fetch(`http://127.0.0.1:${port}/v1/auth/profile`, {method:"PUT",headers:{"content-type":"application/json",authorization:"Bearer "+loggedIn.token},body:JSON.stringify({display_name:"ALPINOSS Member",profile_website_url:"javascript:alert(1)"})});
+  assert.equal(invalidPublicProfile.status,422);
   const missingSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/members/999999999`);
   assert.equal(missingSellerProfile.status, 404);
   const updatedListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
