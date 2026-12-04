@@ -654,7 +654,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     [accountEmail, accountId]
   );
   assert.deepEqual(deletedRows.rows[0], {
-    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, ai_usage: 0
+    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, ai_usage: 0
   });
   const retainedPayment = await pool.query("SELECT user_id FROM own_payments WHERE order_id=$1", [paymentOrderId]);
   assert.equal(retainedPayment.rowCount, 1);
