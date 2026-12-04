@@ -17,7 +17,7 @@
 ## Patched Expo CLI archive dependency
 
 - The Expo SDK 54 dependency tree previously resolved `tar@7.5.24` beneath `expo`, which is affected by multiple high-severity archive extraction advisories published in December 2026.
-- `mobile/package.json` now overrides `tar` to `8.0.0`, the first fixed release identified by the reviewed advisories.
+- `mobile/package.json` now overrides `tar` to `8.0.2`, the first fixed release identified by the reviewed advisories.
 - The previous build-only exception has been removed from the audit gate. The Android validation must now pass without a `tar` exception and must complete Expo prebuild to demonstrate compatibility.
 - If Expo SDK 54 prebuild is incompatible with `tar@8`, do not re-add a broad package exception. Investigate an Expo-supported patch or SDK-aligned upgrade and keep Android release validation blocked until resolved.
 
@@ -36,6 +36,6 @@ The Expo SDK 54 toolchain currently reports lower-severity advisories for transi
 - [ ] Re-run `npm audit --omit=dev --json` after each Expo/Metro upgrade.
 - [ ] Confirm PostCSS remains at 8.5.23 or later.
 - [ ] Confirm `image-size` remains only in Metro's build-time dependency path.
-- [ ] Confirm Expo CLI resolves `tar@8.0.0` or later and the full prebuild/build succeeds.
+- [ ] Confirm Expo CLI resolves `tar@8.0.2` or later and the full prebuild/build succeeds.
 - [ ] Remove the two-advisory exception when a patched version is published.
 - [ ] If the app begins accepting/processing user-provided images in a Node runtime, reassess this exception immediately.
