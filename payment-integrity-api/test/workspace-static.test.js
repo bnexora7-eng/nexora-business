@@ -50,3 +50,10 @@ test("demo mode is session-only and reduced-motion preferences are respected", (
   assert.match(script, /not published|not sent|not saved/i);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
+
+test("ALPINOSS intro does not present an unapproved image as official and hides failed images", () => {
+  assert.match(html, /aria-label="ALPINOSS opening artwork"/);
+  assert.doesNotMatch(html, /aria-label="ALPINOSS — official opening artwork"/);
+  assert.match(script, /introImage\.complete&&introImage\.naturalWidth>0/);
+  assert.match(script, /else if\(introImage\.complete\)\{hideIntro\(\);\}/);
+});
