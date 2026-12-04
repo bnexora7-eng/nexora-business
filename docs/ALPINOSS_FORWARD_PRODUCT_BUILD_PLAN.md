@@ -104,3 +104,5 @@ The Payment Integrity experience is a deterministic demonstration, not certified
 
 
 - **2026-12-04:** Extended member profiles with editable headline, short bio and optional public website. Added database migration, strict input validation (including HTTP(S)-only website URLs), public profile API fields, a live My Space preview, OpenAPI documentation and integration tests confirming private fields are not exposed. Development branch only.
+
+- **2026-12-04:** Connected Community post author names to privacy-safe public member profiles. Community feed now includes verified authors' member IDs alongside display names; selecting a name loads headline, bio, join date and active Marketplace offer count. Optional website links are restricted to HTTP(S), rendered with safe link attributes, and all profile text uses text nodes. Email and private workspace fields are not exposed. Added frontend and API integration regression coverage. Development branch only.
