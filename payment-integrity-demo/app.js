@@ -41,9 +41,11 @@
       " / " + escapeHtml(item.event) + "</div>";
   }
   function record(data, decision, reason) {
-    const item = { time: new Date().toLocaleTimeString(), ...data, decision, reason };
+    const suppliedDecision = String(decision || "").toUpperCase();
+    const safeDecision = ["ACCEPT", "REVIEW", "REJECT"].includes(suppliedDecision) ? suppliedDecision : "REJECT";
+    const item = { time: new Date().toLocaleTimeString(), ...data, decision: safeDecision, reason: String(reason || "") };
     rows.unshift(item);
-    if (decision === "ACCEPT") accepted++; else flagged++;
+    if (safeDecision === "ACCEPT") accepted++; else flagged++;
     stats(); renderLog(); showDecision(item);
   }
   async function apiRequest(path, options = {}) {
