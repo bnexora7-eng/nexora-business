@@ -3,6 +3,7 @@ import {
   createDecipheriv,
   createHmac,
   randomBytes,
+  randomInt,
   timingSafeEqual
 } from "node:crypto";
 
@@ -59,7 +60,7 @@ export function decryptPhone(payload, key = readBase64Key("ALPINOSS_PHONE_ENCRYP
 }
 
 export function createPhoneOtp(now = Date.now(), key = readBase64Key("ALPINOSS_OTP_PEPPER")) {
-  const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const challengeId = randomBytes(16).toString("hex");
   const expiresAt = new Date(now + OTP_TTL_MS);
   return {
