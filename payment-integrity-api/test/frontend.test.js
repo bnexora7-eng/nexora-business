@@ -137,3 +137,19 @@ test("My Space includes a private persistent project task list", async () => {
   assert.match(script, /method:"DELETE"/);
   assert.match(script, /loadTasks\(\)/);
 });
+
+ 
+test("My Space includes a private persistent project task list", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script);
+  assert.doesNotThrow(() => new vm.Script(script));
+  for (const id of ["task-form", "task-title", "task-status", "project-tasks"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /Tasks are private to your account/);
+  assert.match(script, /request\("\/v1\/business\/tasks"/);
+  assert.match(script, /method:"PATCH"/);
+  assert.match(script, /method:"DELETE"/);
+  assert.match(script, /loadTasks\(\)/);
+});
