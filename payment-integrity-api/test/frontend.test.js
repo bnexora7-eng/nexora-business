@@ -91,7 +91,7 @@ test("Digital Tools project estimator calculates labour hours and cost including
     assert.match(html, new RegExp('id="' + id + '"'), "missing estimator element: " + id);
   }
   assert.match(html, /Values are not sent to ALPINOSS or stored/, "estimator must disclose local-only handling");
-  assert.match(html, /excludes VAT/, "estimator must not imply VAT is included");
+  assert.match(html, /excludes VAT/i, "estimator must not imply VAT is included");
   const helper = script.match(/function calculateProjectEstimate\(hours,rate,buffer\)\{[^}]*\}/)?.[0];
   assert.ok(helper, "pure estimate calculation must be available for verification");
   const calculate = vm.runInNewContext("(" + helper + ")");
@@ -119,5 +119,5 @@ test("My Space exposes private profile editing and account-owned project progres
   assert.match(script, /request\("\/v1\/auth\/profile"/);
   assert.match(script, /project_stage:\$\("project-stage"\)\.value/);
   assert.match(script, /next_step:\$\("next-step"\)\.value/);
-  assert.match(script, /await loadProfile\(\);await loadWorkspace\(\)/);
+  assert.match(script, /Promise\.all\(\[loadProfile\(\),loadWorkspace\(\)/);
 });
