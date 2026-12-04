@@ -114,12 +114,12 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 
 ## Automated backup runner preparation — 14 November 2026
 
-- Runner source is in `backup/`; Render Blueprint is `render-backup.yaml` and is configured for a daily 03:30 UTC Cron run on the lowest approved plan (approximately $1/month), with `autoDeploy: false` to avoid rebuilds on routine application commits.
+- Historical alternative: `backup/` and `render-backup.yaml` describe a separate Render Cron runner. It is inactive and not required. The active process is GitHub Actions `.github/workflows/backup-schedule.yml`, daily at 03:17 UTC, calling the existing Render API service.
 - The runner uses PostgreSQL 18 `pg_dump` custom format, validates the archive with `pg_restore --list`, encrypts with AES-256-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), uploads only encrypted release assets to a private GitHub repository, verifies downloaded asset hashes and applies 30-day retention.
 - Backup runner CI run **43618325150** passed on commit `0b5a23be44`: Docker image build, PostgreSQL 18.7 client tools, shell/Python syntax, encryption/decryption and tamper rejection.
 - Render Blueprint planning previously returned `need_payment_info`; **no Cron service was created and no payment was taken**. This Blueprint is inactive; the active backup scheduler uses the existing Render API service and the private destination repository.
-- **Actual encrypted database dumps have been completed and uploaded.** The latest verified backup is `nexora-20261118T040615Z.dump.enc`, 42,520 bytes, created 18 November 2026 at 04:06:15 UTC. GitHub reports asset SHA-256 `2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`. The upload code verifies the downloaded asset against the original bytes before the job is marked successful. The 18 November Render backup job and GitHub Actions run both report success.
-- **Restore remains unverified.** The isolated PostgreSQL 18 restore workflow exists, but no completed run was found in the recent workflow history. Do not mark the restore gate complete until that workflow successfully decrypts, lists and restores a selected backup into its disposable database and validates the resulting schema.
+- **Historical backup record — 18 November 2026.** The verified backup was `nexora-20261118T040615Z.dump.enc`, 42,520 bytes, SHA-256 `2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`. This record is superseded by the 4 December backup and restore evidence at the beginning of this runbook.
+- **Historical status as of 18 November 2026:** a full restore had not yet been demonstrated at that time. This status was superseded by the successful 4 December 2026 isolated PostgreSQL 18 restore recorded above.
 
 
 ## Verified backup operations — 18 November 2026
@@ -129,7 +129,7 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 - Private release: `nexora-backup-20261118T040615Z`; encrypted asset size 42,520 bytes; GitHub asset digest `sha256:2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`.
 - The workflow log shows the read-only database preflight passed, the Render endpoint accepted the backup, and the final status endpoint returned `succeeded`. The API implementation marks a backup job successful only when the backup process exits with code 0. `backup/run.sh` runs `pg_dump --format=custom`, then `pg_restore --list`, then encryption and upload. `backup/upload_backup.py` downloads each uploaded release asset and compares its SHA-256 with the original bytes before reporting success.
 - This is evidence of a completed logical dump, archive-list validation and encrypted asset read-back verification. It is **not** evidence of a full restore.
-- Next recovery gate: manually dispatch `.github/workflows/nexora-restore-test.yml` for backup stamp `20261118T040615Z`. The workflow is designed to restore into a disposable PostgreSQL 18 service, then check application table and index counts. Do not point it at the production database.
+- Historical next step on 18 November was a manual restore of that backup. The legacy application-repository workflow was later superseded by the private-repository OIDC workflow; the 4 December backup has now passed the isolated restore test.
 
 
 ## Verified backup operations — 20 November 2026
@@ -139,7 +139,7 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 - Private release: `nexora-backup-20261120T040403Z`; encrypted asset `nexora-20261120T040403Z.dump.enc`, 42,675 bytes; GitHub asset digest `sha256:f16216855c735d663e04ed035671a1bb1d88954769a43599b208ddd9ad769dba`.
 - The workflow's success gate requires the Render backup job to report `succeeded`. The checked-in `backup/run.sh` executes `pg_dump --format=custom`, then `pg_restore --list`, then encryption and upload. The uploader downloads the uploaded release asset and verifies its SHA-256 before reporting success.
 - This confirms the dump process, archive-list validation, encrypted upload and asset read-back verification for the 20 November run. It does **not** confirm a full restore.
-- The isolated restore workflow `.github/workflows/nexora-restore-test.yml` is present, but no completed `workflow_dispatch` run for that restore workflow was found as of 20 November 2026. The recovery gate remains open.
+- Restore status as of 20 November 2026: no completed restore workflow run had been found at that time. This historical status was superseded by the successful private-repository OIDC restore run on 4 December 2026 (run `47336880242`).
 
 
 ## Verified backup operations — 21 November 2026
