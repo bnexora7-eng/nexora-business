@@ -1632,7 +1632,7 @@ async function handleCommunity(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res, 503, { error: "Community database is not configured" });
     const result = await pool.query(
-      `SELECT p.id,p.body,p.created_at,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS author_name FROM community_posts p JOIN app_users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50`
+      `SELECT p.id,p.user_id AS author_id,p.body,p.created_at,COALESCE(NULLIF(u.display_name,''),'ALPINOSS MEMBER') AS author_name FROM community_posts p JOIN app_users u ON u.id=p.user_id WHERE u.email_verified_at IS NOT NULL ORDER BY p.created_at DESC LIMIT 50`
     );
     return send(res, 200, { posts: result.rows });
   }
@@ -1643,7 +1643,7 @@ async function handleCommunity(req, res) {
     const body = typeof input?.body === "string" ? input.body.trim() : "";
     if (!body || body.length > 1000) return send(res,422,{error:"Post must contain 1 to 1000 characters"});
     const result = await pool.query(
-      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,body,created_at,(SELECT COALESCE(NULLIF(display_name,''),'ALPINOSS MEMBER') FROM app_users WHERE id=$1) AS author_name",
+      "INSERT INTO community_posts (user_id,body) VALUES ($1,$2) RETURNING id,user_id AS author_id,body,created_at,(SELECT COALESCE(NULLIF(display_name,''),'ALPINOSS MEMBER') FROM app_users WHERE id=$1) AS author_name",
       [user.id,body]
     );
     return send(res,201,{post:result.rows[0]});
