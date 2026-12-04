@@ -105,3 +105,19 @@ test("Digital Tools project estimator calculates labour hours and cost including
   assert.equal(contingency.hours, 10);
   assert.equal(contingency.cost, 500);
 });
+
+ 
+test("My Space exposes private profile editing and account-owned project progress", async () => {
+  const html = await readFile(appPath, "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+  assert.ok(script, "workspace page must include its application script");
+  assert.doesNotThrow(() => new vm.Script(script), "workspace application script must parse");
+  for (const id of ["profile-form", "profile-display-name", "profile-status", "project-stage", "next-step"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing My Space element: " + id);
+  }
+  assert.match(html, /Your email address remains private/);
+  assert.match(script, /request\("\/v1\/auth\/profile"/);
+  assert.match(script, /project_stage:\$\("project-stage"\)\.value/);
+  assert.match(script, /next_step:\$\("next-step"\)\.value/);
+  assert.match(script, /await loadProfile\(\);await loadWorkspace\(\)/);
+});
