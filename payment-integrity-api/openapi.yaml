@@ -317,6 +317,51 @@ paths:
       responses:
         "201": { description: Listing created for an authenticated account }
         "401": { description: Authentication required }
+  /v1/marketplace/mine:
+    get:
+      summary: Read listings owned by the authenticated account, including paused offers
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Account-owned listing list }
+        "401": { description: Authentication required }
+  /v1/marketplace/listings/{listingId}:
+    patch:
+      summary: Edit or pause/reactivate an account-owned Marketplace listing
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing updated }
+        "401": { description: Authentication required }
+        "404": { description: Listing not found for this account }
+        "422": { description: Invalid listing fields or status }
+  /v1/marketplace/listings/{listingId}/save:
+    post:
+      summary: Save an active Marketplace listing to the authenticated member's private shortlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing saved }
+        "401": { description: Authentication required }
+        "404": { description: Active listing not found }
+    delete:
+      summary: Remove a listing from the authenticated member's private shortlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: Listing removed }
+        "401": { description: Authentication required }
   /v1/business/workspace:
     get:
       summary: Read authenticated Business Studio workspace
