@@ -297,3 +297,65 @@ A user can draft a basic plan, but cannot yet rely on ALPINOSS as a complete ide
 A new user can sign in, create two separate idea projects, save a confirmed brief and a seven-step task list in each, sign out, sign in on another supported client, and see the correct projects and task completion states. A different account cannot read or modify either project. The user can export the project and invoke the existing account deletion process without leaving orphaned private project data.
 
 This implementation baseline was derived from the checked source files `app/index.html`, `mobile/BusinessStudio.tsx`, `payment-integrity-api/src/server.js` and `docs/ALL_ACCESS_FEATURE_MATRIX.md`. It should be rechecked before implementation because the default branch may change.
+
+
+## 12. Proposed technical contract for the first workspace slice
+
+This section is a design proposal only. It must be reconciled with the full schema, account-deletion transaction, current API conventions and verified backup/restore state before implementation.
+
+### Resource model
+
+- **Project:** one user's independent idea or business initiative. Stable UUID, owner user ID, title, lifecycle stage, created/updated timestamps and optional archive timestamp.
+- **Project brief:** one-to-one editable snapshot for the current project version. Keep customer hypothesis, problem, offer, geography (optional), budget amount/currency (optional), stage and user-confirmed summary in validated fields rather than an opaque text blob.
+- **Assumption:** a statement that may or may not be true, with status such as untested, testing, supported or rejected. Never silently convert it into a verified fact.
+- **Evidence item:** a separate record linked to an assumption, with source label/URL where applicable, date checked, geography/context, user notes and confidence. Avoid collecting personal data about interviewees unless a separately reviewed feature requires it.
+- **Task:** a project-owned action with title, description, status, sort order and optional due date. Completion is durable and synchronised across clients.
+- **Decision/event history:** optional later phase; do not make a full audit-log system a blocker for the first MVP, but retain security audit events for access and account-sensitive operations.
+
+### API shape to validate against existing conventions
+
+All routes require an authenticated account and enforce project ownership in the database query itself.
+
+- `POST /v1/projects` — create a project; return its stable ID and initial state.
+- `GET /v1/projects` — list only the authenticated user's projects.
+- `GET /v1/projects/:projectId` — fetch one owned project and its brief.
+- `PATCH /v1/projects/:projectId` — update validated project metadata/brief.
+- `DELETE /v1/projects/:projectId` — archive or delete according to an explicitly chosen retention policy; do not hard-delete by default until export/deletion semantics are reviewed.
+- `GET/POST/PATCH/DELETE /v1/projects/:projectId/assumptions` — manage assumptions and linked evidence with ownership checks.
+- `GET/POST/PATCH/DELETE /v1/projects/:projectId/tasks` — manage durable tasks and completion.
+- `GET /v1/projects/:projectId/export` — export only the user's selected project data in a documented portable format.
+
+Prefer bounded list pagination, request-size limits, strict field allowlists, parameterised SQL and consistent error responses. Avoid endpoints that accept a caller-supplied owner ID.
+
+### Database and isolation rules
+
+- Use a generated stable project primary key; do not use account ID as the project primary key.
+- Every project-owned child record must reference its parent project with an FK and an intentional deletion policy.
+- Every read/update/delete of a child must scope through the authenticated owner, not trust a project ID alone.
+- Add indexes for owner/project/time access patterns after examining actual query plans.
+- Use transactions for multi-record brief/task changes and export snapshots where consistency matters.
+- Use additive migrations only after a verified current backup and isolated restore. Do not edit the existing single-workspace row destructively; decide whether it becomes a default project through an explicit, reversible backfill.
+- Preserve existing account deletion behavior: deleting an account must remove or anonymise its private project data consistently with the published policy. Test cascade behavior with multiple projects and child records.
+- Never put secrets, access tokens, private keys or payment credentials in project notes.
+
+### API acceptance tests
+
+1. Unauthenticated requests receive 401 and reveal no project data.
+2. Account A can create and list two independent projects; editing one never overwrites the other.
+3. Account B cannot read, modify, archive or export either project, even with a guessed UUID.
+4. Invalid IDs, oversized strings, invalid dates, unsupported status values and malformed JSON fail safely.
+5. Brief, assumption, evidence and task changes persist after a new session.
+6. A task marked complete on one client is complete on the other.
+7. Project export contains only the requested owner's selected project and no unrelated account data.
+8. Account deletion removes all private project records and invalidates active sessions, consistent with the existing deletion flow.
+9. Backup and restore reproduce projects, child records, constraints and indexes on a disposable PostgreSQL 18 instance.
+
+### Migration gate
+
+Before a migration is authored for rollout:
+- inspect all current schema and migration ordering;
+- identify how the current one-workspace record is preserved/backfilled;
+- verify the current production backup by decrypting and restoring it into a disposable PostgreSQL 18 database;
+- confirm a rollback/recovery path and the target database's actual lifecycle/expiry;
+- run migration tests on disposable data;
+- obtain explicit approval before applying any production migration or deployment.
