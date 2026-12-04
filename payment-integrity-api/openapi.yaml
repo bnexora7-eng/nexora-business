@@ -52,6 +52,22 @@ components:
         priority: { type: string, enum: [low, medium, high] }
         due_date: { type: [string, "null"], format: date }
         position: { type: integer, minimum: -100000, maximum: 100000 }
+    ProjectPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        tagline: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 10000 }
+        stage: { type: string, enum: [idea, understanding, validation, planning, creation, action, learning, completed] }
+    TaskPatch:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        description: { type: string, maxLength: 5000 }
+        status: { type: string, enum: [todo, in_progress, done, blocked] }
+        priority: { type: string, enum: [low, medium, high] }
+        due_date: { type: [string, "null"], format: date }
+        position: { type: integer, minimum: -100000, maximum: 100000 }
     AssumptionInput:
       type: object
       required: [assumption]
@@ -365,7 +381,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ProjectInput" }
+            schema: { $ref: "#/components/schemas/ProjectPatch" }
       responses:
         "200": { description: Project updated }
         "404": { description: Project not found or not owned by this account }
@@ -415,7 +431,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/TaskInput" }
+            schema: { $ref: "#/components/schemas/TaskPatch" }
       responses:
         "200": { description: Task updated }
         "404": { description: Task or project not found }
