@@ -1917,9 +1917,7 @@ const server = createServer(async (req, res) => {
     if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
     const businessTaskMatch = /^\/v1\/business\/tasks\/(\d+)$/.exec(pathname);
     if (businessTaskMatch && ["PATCH","DELETE"].includes(req.method)) return await handleBusinessTaskItem(req,res,businessTaskMatch[1]);
-    if (pathname === "/v1/business/tasks") return await handleBusinessTasks(req,res);
-    const businessTaskMatch = /^\\/v1\\/business\\/tasks\\/(\\d+)$/.exec(pathname);
-    if (businessTaskMatch && ["PATCH","DELETE"].includes(req.method)) return await handleBusinessTaskItem(req,res,businessTaskMatch[1]);
+
     if (pathname === "/v1/business/ai-plan") return await handleBusinessAIPlan(req,res);
     if (req.method === "GET" && pathname === "/v1/quotes") return await handleGetQuotes(req,res);
     if (req.method === "GET" && pathname === "/internal/quotes") return await handleListOperatorQuotes(req,res);
