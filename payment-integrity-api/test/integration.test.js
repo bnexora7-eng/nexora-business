@@ -434,7 +434,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
     body: JSON.stringify({ status: "paused" })
   });
-  assert.equal(чужойListingUpdate.status, 404, "another account must not update this listing");
+  assert.equal(otherAccountListingUpdate.status, 404, "another account must not update this listing");
   const pauseListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
     body: JSON.stringify({ status: "paused" })
