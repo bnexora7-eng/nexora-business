@@ -16,17 +16,25 @@
 
 Do not treat the grace period as a backup strategy. The database becomes inaccessible at expiry.
 
-## Current access limitation
+## Current access limitation — 4 December 2026
 
-The Render MCP SQL query failed because the database's external IP allowlist is empty. This does not prove the application cannot connect: Render services in the same region can use the database's internal connection URL.
+The connected Render workspace tools currently return no Postgres instances and an empty service list, so the database resource and service cannot be independently inspected through this connector session. This is **not proof that Render deleted the database**. The project records still identify `nexora-business-db` in Frankfurt with a listed Free-plan expiry of 12 December 2026 at 14:31:31 UTC. Do not create replacement resources or change workspace selection just because the connector cannot enumerate the existing resources. The application previously passed `/ready` checks against its same-region internal database connection; never expose or copy the internal connection URL into chat or source control.
 
-Verified encrypted logical backups are being produced by the existing Render API backup runner. Successful backup runs are recorded from 15 through 21 November 2026. The latest verified encrypted dump is `nexora-20261120T040403Z.dump.enc` (42,675 bytes; SHA-256 `f16216855c735d663e04ed035671a1bb1d88954769a43599b208ddd9ad769dba`). The 20 November GitHub Actions run and Render backup job both completed successfully. The active runner executes `pg_dump` in custom format, validates the plaintext archive with `pg_restore --list`, encrypts it, uploads the ciphertext and manifest to the private backup repository, downloads the uploaded assets again and verifies their SHA-256. **A restore into a separate recovery database has not yet been demonstrated.**
+The latest verified encrypted dump is `nexora-20261204T042925Z.dump.enc` (43,711 bytes; SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`). The 4 December backup was read back from the private release and its SHA-256 verified. **A full restore test also passed on 4 December 2026**: GitHub Actions run `47336880242`, job `145054413903`, decrypted/authenticated the backup with AES-256-GCM, validated the PostgreSQL 18 archive, restored into a separate disposable PostgreSQL 18 database and confirmed 14 application tables and 34 indexes. No application row contents were queried or printed. Production was not overwritten.
+
+## Current verified recovery state — 4 December 2026
+
+- Latest encrypted backup: `nexora-20261204T042925Z.dump.enc` (43,711 bytes; SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`).
+- Restore run: `47336880242` in the private backup repository, completed successfully. The target was a disposable PostgreSQL 18 service container, not production.
+- Restored schema: 14 application tables and 34 indexes; no application row contents were read or printed.
+- OIDC key retrieval, private release download, manifest/hash validation, AES-GCM decryption and `pg_restore --exit-on-error` all passed.
+- Remaining critical action: provision/approve a durable replacement database and complete migration before the current Free instance expires on 12 December 2026. No paid resource has been created and no production cutover has occurred.
 
 ## Required backup procedure
 
-1. Preferred route: deploy the prepared backup Cron runner. It uses Render's private internal database connection string in Frankfurt and does not require opening the database IP allowlist.
-2. Create the required private GitHub destination repository and a fine-grained token limited to that repository. Configure the token as the Render secret `GITHUB_TOKEN` and preserve the generated backup encryption key securely.
-3. If the runner cannot be deployed in time, use the manual fallback below. Open the database in the Render Dashboard and go to **Connect**; obtain the **External Database URL** privately. Never paste it into GitHub, chat, screenshots, tickets, or source code.
+1. Active route: GitHub Actions `.github/workflows/backup-schedule.yml` runs daily at 03:17 UTC. It performs a read-only preflight and triggers the authenticated `/internal/backup` endpoint on the existing Frankfurt Render API service. The actual `pg_dump` uses the service's private internal database connection; encrypted dump and manifest assets are uploaded to the private backup repository and read back for SHA-256 verification.
+2. The encryption key and backup upload token remain in the existing Render service environment. Do not copy secret values into this repository or chat. The workflow fails closed if preflight, backup execution or asset read-back verification fails.
+3. `render-backup.yaml` is a separate prepared Cron alternative and is not deployed or required. Do not create a paid Render Cron for the active backup process. If the active runner fails, use the manual fallback below only after reviewing the target and access controls.
 4. Use a trusted machine with PostgreSQL client tools (`pg_dump`, `pg_restore`) installed. Add that machine's current public IP to the database's **Access Control / IP allowlist** only for the duration of the export, then remove it.
 5. Run a custom-format dump. Keep the connection URL in a temporary environment variable, not in command history:
 
@@ -64,11 +72,11 @@ Verified encrypted logical backups are being produced by the existing Render API
 - [x] First logical dump created (15 November 2026)
 - [x] Dump archive listing verified with `pg_restore --list` before encryption
 - [x] SHA-256 recorded; uploaded asset read-back verified
-- [ ] Restore tested on a separate PostgreSQL 18 database
+- [x] Restore tested on a separate disposable PostgreSQL 18 database (4 December 2026; run 47336880242)
 - [ ] Replacement database approved and provisioned
 - [ ] Application tested against replacement
 - [ ] DATABASE_URL cutover verified
-- [ ] Recurring backup process established
+- [x] Recurring encrypted backup process established (daily GitHub Actions schedule; latest backup verified 4 December 2026)
 
 **Historical status at original runbook creation (14 November 2026):** no verified dump; migration not performed. The current status is recorded in the dated operations section below.
 
@@ -106,12 +114,12 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 
 ## Automated backup runner preparation — 14 November 2026
 
-- Runner source is in `backup/`; Render Blueprint is `render-backup.yaml` and is configured for a daily 03:30 UTC Cron run on the lowest approved plan (approximately $1/month), with `autoDeploy: false` to avoid rebuilds on routine application commits.
+- Historical alternative: `backup/` and `render-backup.yaml` describe a separate Render Cron runner. It is inactive and not required. The active process is GitHub Actions `.github/workflows/backup-schedule.yml`, daily at 03:17 UTC, calling the existing Render API service.
 - The runner uses PostgreSQL 18 `pg_dump` custom format, validates the archive with `pg_restore --list`, encrypts with AES-256-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), uploads only encrypted release assets to a private GitHub repository, verifies downloaded asset hashes and applies 30-day retention.
 - Backup runner CI run **43618325150** passed on commit `0b5a23be44`: Docker image build, PostgreSQL 18.7 client tools, shell/Python syntax, encryption/decryption and tamper rejection.
 - Render Blueprint planning previously returned `need_payment_info`; **no Cron service was created and no payment was taken**. This Blueprint is inactive; the active backup scheduler uses the existing Render API service and the private destination repository.
-- **Actual encrypted database dumps have been completed and uploaded.** The latest verified backup is `nexora-20261118T040615Z.dump.enc`, 42,520 bytes, created 18 November 2026 at 04:06:15 UTC. GitHub reports asset SHA-256 `2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`. The upload code verifies the downloaded asset against the original bytes before the job is marked successful. The 18 November Render backup job and GitHub Actions run both report success.
-- **Restore remains unverified.** The isolated PostgreSQL 18 restore workflow exists, but no completed run was found in the recent workflow history. Do not mark the restore gate complete until that workflow successfully decrypts, lists and restores a selected backup into its disposable database and validates the resulting schema.
+- **Historical backup record — 18 November 2026.** The verified backup was `nexora-20261118T040615Z.dump.enc`, 42,520 bytes, SHA-256 `2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`. This record is superseded by the 4 December backup and restore evidence at the beginning of this runbook.
+- **Historical status as of 18 November 2026:** a full restore had not yet been demonstrated at that time. This status was superseded by the successful 4 December 2026 isolated PostgreSQL 18 restore recorded above.
 
 
 ## Verified backup operations — 18 November 2026
@@ -121,7 +129,7 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 - Private release: `nexora-backup-20261118T040615Z`; encrypted asset size 42,520 bytes; GitHub asset digest `sha256:2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`.
 - The workflow log shows the read-only database preflight passed, the Render endpoint accepted the backup, and the final status endpoint returned `succeeded`. The API implementation marks a backup job successful only when the backup process exits with code 0. `backup/run.sh` runs `pg_dump --format=custom`, then `pg_restore --list`, then encryption and upload. `backup/upload_backup.py` downloads each uploaded release asset and compares its SHA-256 with the original bytes before reporting success.
 - This is evidence of a completed logical dump, archive-list validation and encrypted asset read-back verification. It is **not** evidence of a full restore.
-- Next recovery gate: manually dispatch `.github/workflows/nexora-restore-test.yml` for backup stamp `20261118T040615Z`. The workflow is designed to restore into a disposable PostgreSQL 18 service, then check application table and index counts. Do not point it at the production database.
+- Historical next step on 18 November was a manual restore of that backup. The legacy application-repository workflow was later superseded by the private-repository OIDC workflow; the 4 December backup has now passed the isolated restore test.
 
 
 ## Verified backup operations — 20 November 2026
@@ -131,7 +139,7 @@ The final Cron Blueprint now pins branch `main` and sets `autoDeploy: false` so 
 - Private release: `nexora-backup-20261120T040403Z`; encrypted asset `nexora-20261120T040403Z.dump.enc`, 42,675 bytes; GitHub asset digest `sha256:f16216855c735d663e04ed035671a1bb1d88954769a43599b208ddd9ad769dba`.
 - The workflow's success gate requires the Render backup job to report `succeeded`. The checked-in `backup/run.sh` executes `pg_dump --format=custom`, then `pg_restore --list`, then encryption and upload. The uploader downloads the uploaded release asset and verifies its SHA-256 before reporting success.
 - This confirms the dump process, archive-list validation, encrypted upload and asset read-back verification for the 20 November run. It does **not** confirm a full restore.
-- The isolated restore workflow `.github/workflows/nexora-restore-test.yml` is present, but no completed `workflow_dispatch` run for that restore workflow was found as of 20 November 2026. The recovery gate remains open.
+- Restore status as of 20 November 2026: no completed restore workflow run had been found at that time. This historical status was superseded by the successful private-repository OIDC restore run on 4 December 2026 (run `47336880242`).
 
 
 ## Verified backup operations — 21 November 2026
