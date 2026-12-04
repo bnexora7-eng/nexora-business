@@ -463,6 +463,44 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const unauthenticatedTasks = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`);
   assert.equal(unauthenticatedTasks.status, 401);
 
+  const invalidTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "<script>" })
+  });
+  assert.equal(invalidTask.status, 422);
+  const createTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Complete My Space task list" })
+  });
+  assert.equal(createTask.status, 201);
+  const createdTask = (await createTask.json()).task;
+  assert.equal(createdTask.title, "Complete My Space task list");
+  assert.equal(createdTask.is_completed, false);
+  const taskList = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  assert.ok((await taskList.json()).tasks.some(task => task.id === createdTask.id));
+  const completeTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: true })
+  });
+  assert.equal(completeTask.status, 200);
+  assert.equal((await completeTask.json()).task.is_completed, true);
+  const invalidTaskStatus = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: "yes" })
+  });
+  assert.equal(invalidTaskStatus.status, 422);
+  const deleteTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "DELETE", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(deleteTask.status, 200);
+  const deletedTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ is_completed: false })
+  });
+  assert.equal(deletedTask.status, 404);
+  const unauthenticatedTasks = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`);
+  assert.equal(unauthenticatedTasks.status, 401);
+
   // Temporary free-access mode ignores subscription state, including expired legacy states.
   await pool.query(
     "UPDATE app_users SET subscription_status='canceled',subscription_access_until=NOW() + INTERVAL '1 day' WHERE id=$1",
