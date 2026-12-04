@@ -1,6 +1,6 @@
 # ALPINOSS Identity & Account Protection
 
-Status: cryptographic groundwork and additive database migration are committed to a draft pull request; not deployed. The product decision is confirmed: every new account must verify both email and mobile phone before receiving an authenticated session.
+Status: cryptographic groundwork, additive database migration, and a guarded Bird SMS adapter are committed to a draft pull request; not deployed. The product decision is confirmed: every new account must verify both email and mobile phone before receiving an authenticated session.
 
 ## Objective
 
@@ -51,7 +51,9 @@ Every new account must complete both email verification and SMS one-time-passwor
 - `src/phone-identity.js` provides strict E.164-format validation, keyed HMAC identity derivation, AES-256-GCM phone encryption/decryption, random six-digit OTP generation, challenge-bound HMAC OTP hashes, expiry checks, attempt-count checks, and policy constants.
 - `test/phone-identity.test.js` covers canonical format validation, HMAC stability, encryption round-trip/tamper detection, and OTP expiry/attempt behavior.
 - The cryptographic helpers require three independent 32-byte base64 keys: `ALPINOSS_PHONE_ENCRYPTION_KEY`, `ALPINOSS_PHONE_HMAC_KEY`, and `ALPINOSS_OTP_PEPPER`. These must be generated and stored only in the deployment secret manager. They are not configured in this repository or production.
-- The helpers are not yet connected to registration, login, database challenge persistence, or an SMS gateway. No OTP can currently be sent and no account policy has changed.
+- The helpers are not yet connected to registration, login, or database challenge persistence. No account policy has changed.
+- `src/sms-provider.js` provides a Bird adapter using Bird's EU/US regional API host and built-in `bird_otp_verification` template. `ALPINOSS_SMS_MODE` defaults to `mock`; mock mode never performs network I/O. Bird mode requires an explicit `ALPINOSS_SMS_MODE=bird` and a regional `BIRD_API_KEY`.
+- `test/sms-provider.test.js` tests mock isolation, E.164/code validation, the regional request shape, and provider rejection using an injected fake fetch. These tests do not send real SMS. The adapter is not imported by the server routes and is not active in production.
 
 ## Database groundwork
 
@@ -59,9 +61,9 @@ Every new account must complete both email verification and SMS one-time-passwor
 
 ## Remaining implementation sequence
 
-1. Select and approve an SMS provider; assess delivery to target countries, pricing, data-processing terms, and service availability. No provider has been selected or configured.
-2. Add provider credentials only through Render's secret environment configuration. Never commit credentials.
-3. Implement E.164 normalization, application-side encryption/decryption, keyed HMAC, OTP send/verify endpoints, and session gating.
+1. Bird is the selected candidate provider for the integration; review its data-processing terms, destination-country availability, sender/template behavior, and final pricing before any live use.
+2. Configure credentials only in the deployment secret manager after separate approval. Never commit credentials. Do not set `ALPINOSS_SMS_MODE=bird` until a live-send test is explicitly approved.
+3. Wire the provider into OTP challenge persistence and send/verify endpoints, then implement session gating.
 4. Update web and Android registration/login flows to require both verification steps.
 5. Add unit, integration, concurrency, migration, privacy, rate-limit, and recovery tests.
 6. Verify backup/restore and staging behavior. Production activation requires separate explicit approval.
