@@ -98,3 +98,14 @@ test("demo configuration selects the correct API host for Netlify and GitHub Pag
   assert.equal(pages.ALPINOSS_API_BASE_URL, "https://nexora-payment-integrity-api.onrender.com");
   assert.equal(pages.ALPINOSS_DEMO_API_MODE, "render");
 });
+
+
+test("Netlify demo bounds temporary memory and expires stale entries", async () => {
+  const source = await readFile(new URL("../../netlify/functions/demo-events.mjs", import.meta.url), "utf8");
+  assert.match(source, /MAX_TRACKED_CLIENTS = 10000/);
+  assert.match(source, /MAX_DEMO_EVENTS = 5000/);
+  assert.match(source, /DEMO_EVENT_TTL_MS = 60 \* 60 \* 1000/);
+  assert.match(source, /requests\.delete\(client\)/);
+  assert.match(source, /events\.delete\(eventKey\)/);
+  assert.match(source, /events\.size >= MAX_DEMO_EVENTS/);
+});
