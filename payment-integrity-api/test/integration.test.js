@@ -545,6 +545,19 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(updateSchedule.status, 200);
   assert.equal((await updateSchedule.json()).task.priority, "high");
+  const projectDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  assert.equal(projectDashboard.status, 200);
+  const projectDashboardData = await projectDashboard.json();
+  assert.equal(projectDashboardData.summary.total_tasks, 2);
+  assert.equal(projectDashboardData.summary.open_tasks, 2);
+  assert.equal(projectDashboardData.summary.completion_percent, 0);
+  assert.ok(projectDashboardData.activity.some(event => event.event_type === "task.created"));
+  assert.ok(projectDashboardData.activity.some(event => event.event_type === "task.priority_changed"));
+  const otherAccountDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + secondLogin.token } });
+  assert.equal(otherAccountDashboard.status, 200);
+  assert.equal((await otherAccountDashboard.json()).summary.total_tasks, 0);
+  const unauthenticatedProjectDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`);
+  assert.equal(unauthenticatedProjectDashboard.status, 401);
   const otherAccountTaskUpdate = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + secondLogin.token },
     body: JSON.stringify({ priority: "low", due_date: null })
@@ -562,6 +575,12 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(completeTask.status, 200);
   assert.equal((await completeTask.json()).task.is_completed, true);
+  const completedDashboard = await fetch(`http://127.0.0.1:${port}/v1/business/activity`, { headers: { authorization: "Bearer " + loggedIn.token } });
+  const completedDashboardData = await completedDashboard.json();
+  assert.equal(completedDashboardData.summary.completed_tasks, 1);
+  assert.equal(completedDashboardData.summary.open_tasks, 1);
+  assert.equal(completedDashboardData.summary.completion_percent, 50);
+  assert.ok(completedDashboardData.activity.some(event => event.event_type === "task.completed"));
   const invalidTaskStatus = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
     body: JSON.stringify({ is_completed: "yes" })
