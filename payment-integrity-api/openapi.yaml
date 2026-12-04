@@ -121,6 +121,28 @@ paths:
       responses:
         "200": { description: Current account profile }
         "401": { description: Missing, invalid or expired session }
+  /v1/auth/profile:
+    put:
+      summary: Update the authenticated member's public profile
+      description: Updates display name, headline, short bio and optional public HTTP(S) website. Email, password and private project data are never exposed by the public profile.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [display_name]
+              properties:
+                display_name: { type: string, minLength: 2, maxLength: 40 }
+                profile_headline: { type: string, maxLength: 100 }
+                profile_bio: { type: string, maxLength: 500 }
+                profile_website_url: { type: string, maxLength: 200, format: uri }
+      responses:
+        "200": { description: Public profile updated; email remains private }
+        "401": { description: Authentication required }
+        "422": { description: Invalid profile fields or website URL }
   /v1/auth/logout:
     post:
       summary: Revoke current session
@@ -315,7 +337,7 @@ paths:
           required: true
           schema: { type: integer, minimum: 1 }
       responses:
-        "200": { description: Public display name, join date and active offer count; no email address }
+        "200": { description: Public display name, headline, bio, optional website, join date and active offer count; no email or private account data }
         "404": { description: Verified member profile not found }
   /v1/marketplace/listings:
     get:
