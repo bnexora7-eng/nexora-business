@@ -92,7 +92,7 @@ test("Digital Tools project estimator calculates labour hours and cost including
   }
   assert.match(html, /Values are not sent to ALPINOSS or stored/, "estimator must disclose local-only handling");
   assert.match(html, /excludes VAT/i, "estimator must not imply VAT is included");
-  const helper = script.match(/function calculateProjectEstimate\(hours,rate,buffer\)\{[^}]*\}/)?.[0];
+  const helper = script.match(/function calculateProjectEstimate\(hours,rate,buffer\)\{const estimatedHours=hours\*\(1\+buffer\/100\);return \{hours:estimatedHours,cost:estimatedHours\*rate\};\}/)?.[0];
   assert.ok(helper, "pure estimate calculation must be available for verification");
   const calculate = vm.runInNewContext("(" + helper + ")");
   const standard = calculate(10, 75, 15);
