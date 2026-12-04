@@ -58,7 +58,7 @@ export function decryptPhone(payload, key = readBase64Key("ALPINOSS_PHONE_ENCRYP
   return normalizePhoneE164(value);
 }
 
-export function createPhoneOtp(now = Date.now()) {
+export function createPhoneOtp(now = Date.now(), key = readBase64Key("ALPINOSS_OTP_PEPPER")) {
   const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
   const challengeId = randomBytes(16).toString("hex");
   const expiresAt = new Date(now + OTP_TTL_MS);
@@ -66,7 +66,7 @@ export function createPhoneOtp(now = Date.now()) {
     challengeId,
     code,
     expiresAt,
-    otpHash: hashPhoneOtp(challengeId, code)
+    otpHash: hashPhoneOtp(challengeId, code, key)
   };
 }
 
@@ -76,12 +76,12 @@ export function hashPhoneOtp(challengeId, code, key = readBase64Key("ALPINOSS_OT
   return createHmac("sha256", key).update("alpinoss-phone-otp-v1:").update(challengeId).update(":").update(code).digest("hex");
 }
 
-export function verifyPhoneOtp({ challengeId, code, otpHash, expiresAt, attemptCount = 0, now = Date.now() }) {
+export function verifyPhoneOtp({ challengeId, code, otpHash, expiresAt, attemptCount = 0, now = Date.now(), key = readBase64Key("ALPINOSS_OTP_PEPPER") }) {
   if (!Number.isInteger(attemptCount) || attemptCount < 0 || attemptCount >= OTP_MAX_ATTEMPTS) return false;
   const expiry = new Date(expiresAt).getTime();
   if (!Number.isFinite(expiry) || expiry <= now) return false;
   let candidate;
-  try { candidate = Buffer.from(hashPhoneOtp(challengeId, code), "hex"); } catch { return false; }
+  try { candidate = Buffer.from(hashPhoneOtp(challengeId, code, key), "hex"); } catch { return false; }
   if (typeof otpHash !== "string" || !/^[a-f0-9]{64}$/.test(otpHash)) return false;
   return timingSafeEqual(candidate, Buffer.from(otpHash, "hex"));
 }
