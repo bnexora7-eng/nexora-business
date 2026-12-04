@@ -519,6 +519,32 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const createdTask = (await createTask.json()).task;
   assert.equal(createdTask.title, "Complete My Space task list");
   assert.equal(createdTask.is_completed, false);
+  assert.equal(createdTask.priority, "normal");
+  assert.equal(createdTask.due_date, null);
+  const scheduleTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Prepare launch checklist", priority: "urgent", due_date: "2026-12-10" })
+  });
+  assert.equal(scheduleTask.status, 201);
+  const scheduledTask = (await scheduleTask.json()).task;
+  assert.equal(scheduledTask.priority, "urgent");
+  assert.equal(String(scheduledTask.due_date).slice(0,10), "2026-12-10");
+  const invalidPriority = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ title: "Invalid priority test", priority: "critical" })
+  });
+  assert.equal(invalidPriority.status, 422);
+  const invalidDueDate = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ due_date: "2026-02-31" })
+  });
+  assert.equal(invalidDueDate.status, 422);
+  const updateSchedule = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${scheduledTask.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ priority: "high", due_date: "2026-12-11" })
+  });
+  assert.equal(updateSchedule.status, 200);
+  assert.equal((await updateSchedule.json()).task.priority, "high");
   const taskList = await fetch(`http://127.0.0.1:${port}/v1/business/tasks`, { headers: { authorization: "Bearer " + loggedIn.token } });
   assert.ok((await taskList.json()).tasks.some(task => task.id === createdTask.id));
   const completeTask = await fetch(`http://127.0.0.1:${port}/v1/business/tasks/${createdTask.id}`, {
