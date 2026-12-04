@@ -410,6 +410,14 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(myListings.status, 200);
   assert.equal((await myListings.json()).listings.some(item => item.id === marketplaceListing.id), true);
+  const publicSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/members/${loggedIn.user.id}`);
+  assert.equal(publicSellerProfile.status, 200);
+  const publicSellerData = await publicSellerProfile.json();
+  assert.equal(publicSellerData.profile.display_name, "ALPINOSS Member");
+  assert.equal(publicSellerData.profile.active_listings, 1);
+  assert.equal(Object.hasOwn(publicSellerData.profile, "email"), false, "public profile must not expose email");
+  const missingSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/members/999999999`);
+  assert.equal(missingSellerProfile.status, 404);
   const updatedListing = await fetch(`http://127.0.0.1:${port}/v1/marketplace/listings/${marketplaceListing.id}`, {
     method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
     body: JSON.stringify({ title: "Updated ALPINOSS offer", description: "An updated verified service offer for testing.", category: "service", price: "12.50" })
