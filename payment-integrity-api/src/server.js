@@ -1754,7 +1754,7 @@ async function handleBusinessTasks(req,res) {
   const user=await requireUser(req,res); if(!user) return;
   if(req.method==="GET") {
     const result=await pool.query(
-      "SELECT id,title,is_completed,created_at,updated_at FROM business_project_tasks WHERE user_id=$1 ORDER BY is_completed ASC,created_at DESC LIMIT 100",
+      "SELECT id,title,is_completed,priority,due_date,created_at,updated_at FROM business_project_tasks WHERE user_id=$1 ORDER BY is_completed ASC, CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, due_date ASC NULLS LAST, created_at DESC LIMIT 100",
       [user.id]
     );
     return send(res,200,{tasks:result.rows});
@@ -1763,10 +1763,14 @@ async function handleBusinessTasks(req,res) {
     const raw=await readBody(req); let input;
     try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
     const taskTitle=typeof input?.title==="string"?input.title.trim().replace(/\s+/g," "):"";
+    const priority=input?.priority===undefined?"normal":input.priority;
+    const dueDate=input?.due_date===undefined||input?.due_date===""?null:input.due_date;
     if(taskTitle.length<2||taskTitle.length>180||/[<>]/.test(taskTitle)) return send(res,422,{error:"Task title must contain 2 to 180 characters"});
+    if(!["low","normal","high","urgent"].includes(priority)) return send(res,422,{error:"Choose a valid task priority"});
+    if(dueDate!==null&&(typeof dueDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||Number.isNaN(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) return send(res,422,{error:"Choose a valid task due date"});
     const result=await pool.query(
-      "INSERT INTO business_project_tasks (user_id,title) VALUES ($1,$2) RETURNING id,title,is_completed,created_at,updated_at",
-      [user.id,taskTitle]
+      "INSERT INTO business_project_tasks (user_id,title,priority,due_date) VALUES ($1,$2,$3,$4) RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
+      [user.id,taskTitle,priority,dueDate]
     );
     return send(res,201,{task:result.rows[0]});
   }
@@ -1777,10 +1781,16 @@ async function handleBusinessTaskItem(req,res,taskId) {
   if(req.method==="PATCH") {
     const raw=await readBody(req); let input;
     try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
-    if(typeof input?.is_completed!=="boolean") return send(res,422,{error:"Choose a valid task status"});
+    if(!input||typeof input!=="object"||Array.isArray(input)) return send(res,422,{error:"Invalid task update"});
+    const hasStatus=Object.hasOwn(input,"is_completed"),hasPriority=Object.hasOwn(input,"priority"),hasDueDate=Object.hasOwn(input,"due_date");
+    if(!hasStatus&&!hasPriority&&!hasDueDate) return send(res,422,{error:"No task changes supplied"});
+    if(hasStatus&&typeof input.is_completed!=="boolean") return send(res,422,{error:"Choose a valid task status"});
+    if(hasPriority&&!["low","normal","high","urgent"].includes(input.priority)) return send(res,422,{error:"Choose a valid task priority"});
+    const dueDate=hasDueDate?(input.due_date===""||input.due_date===null?null:input.due_date):null;
+    if(hasDueDate&&dueDate!==null&&(typeof dueDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||Number.isNaN(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) return send(res,422,{error:"Choose a valid task due date"});
     const result=await pool.query(
-      "UPDATE business_project_tasks SET is_completed=$3,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,is_completed,created_at,updated_at",
-      [taskId,user.id,input.is_completed]
+      "UPDATE business_project_tasks SET is_completed=CASE WHEN $3 THEN $4 ELSE is_completed END,priority=CASE WHEN $5 THEN $6 ELSE priority END,due_date=CASE WHEN $7 THEN $8::date ELSE due_date END,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,is_completed,priority,due_date,created_at,updated_at",
+      [taskId,user.id,hasStatus,input.is_completed??false,hasPriority,input.priority??"normal",hasDueDate,dueDate]
     );
     if(!result.rowCount) return send(res,404,{error:"Task not found"});
     return send(res,200,{task:result.rows[0]});
