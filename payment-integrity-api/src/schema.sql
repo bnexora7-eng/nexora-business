@@ -231,13 +231,24 @@ CREATE TABLE IF NOT EXISTS project_tasks (
 );
 CREATE INDEX IF NOT EXISTS project_tasks_owner_idx ON project_tasks (user_id,project_id,status,position,created_at);
 
--- Preserve the existing single-workspace data when the new schema is first
--- initialized. This is idempotent and never overwrites an existing project.
+-- Preserve the existing single-workspace data exactly once. A migration
+-- marker prevents a deliberately deleted project from being recreated on
+-- every API restart.
+CREATE TABLE IF NOT EXISTS alpinoss_schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+WITH first_application AS (
+  INSERT INTO alpinoss_schema_migrations(version)
+  VALUES ('multi-project-workspace-v1')
+  ON CONFLICT (version) DO NOTHING
+  RETURNING version
+)
 INSERT INTO projects (user_id,name,tagline,description)
 SELECT w.user_id,
        COALESCE(NULLIF(trim(w.business_name),''),'My first project'),
        w.tagline,
        w.goals
 FROM business_workspaces w
-WHERE (trim(w.business_name)<>'' OR trim(w.tagline)<>'' OR trim(w.goals)<>'')
-  AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.user_id=w.user_id);
+CROSS JOIN first_application
+WHERE (trim(w.business_name)<>'' OR trim(w.tagline)<>'' OR trim(w.goals)<>'');
