@@ -171,4 +171,7 @@ test("Marketplace provides account-scoped seller offer management", async () => 
   assert.match(script, /Reactivate offer/);
   assert.match(script, /Editing your offer/);
   assert.match(script, /loadMyListings\(\)/);
+  assert.match(html, /id="seller-profile-panel"/);
+  assert.match(script, /request\("\/v1\/members\//);
+  assert.match(script, /View seller profile/);
 });
