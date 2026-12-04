@@ -76,3 +76,6 @@ My Space project tasks: private task creation and tracking with four priority le
 
 
 My Space project dashboard (development branch): private task progress totals, completion percentage, open/overdue/high-priority counts, and a recent activity timeline. Activity records are scoped to the authenticated account and cascade-delete with that account. The feature is implemented in the open development PR and is not deployed to production.
+
+
+Public member profiles (development branch): members can set a public display name, headline, 500-character introduction and optional HTTP(S) website. My Space includes a live text preview. Public API exposes only those fields, join date and active Marketplace offer count; email, password and private workspace data remain excluded. Website protocol is restricted to HTTP(S). Not deployed to production.
