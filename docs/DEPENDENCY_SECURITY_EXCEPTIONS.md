@@ -14,12 +14,13 @@
 - Remediation status: no patched npm release is available in the current registry metadata; the advisory's stated `2.0.3` fix is not published.
 - Acceptance: narrow temporary build-tool exception only. The audit script verifies both advisory IDs and the exact lockfile node path. Reassess on every Expo/Metro upgrade and remove the exception as soon as a patched release or dependency removal is available.
 
-## Patched Expo CLI archive dependency
+## Temporary Expo CLI archive dependency exception
 
-- The Expo SDK 54 dependency tree previously resolved `tar@7.5.24` beneath `expo`, which is affected by multiple high-severity archive extraction advisories published in December 2026.
-- `mobile/package.json` now overrides `tar` to `8.0.2`, the first fixed release identified by the reviewed advisories.
-- The previous build-only exception has been removed from the audit gate. The Android validation must now pass without a `tar` exception and must complete Expo prebuild to demonstrate compatibility.
-- If Expo SDK 54 prebuild is incompatible with `tar@8`, do not re-add a broad package exception. Investigate an Expo-supported patch or SDK-aligned upgrade and keep Android release validation blocked until resolved.
+- Expo SDK 54's bundled CLI currently calls the legacy node-tar v7 stream API during prebuild template extraction. A tested override to tar 8.0.2 passes the audit but breaks prebuild with `TypeError: extract needs input or file`; therefore tar 8 cannot be forced safely without upgrading or patching the Expo CLI caller.
+- The mobile workspace remains pinned to `tar@7.5.24` for SDK 54 compatibility. This version has multiple high-severity advisories and is **not considered generally safe**.
+- A narrowly scoped exception is accepted only when npm audit reports the exact dependency path `node_modules/expo/node_modules/tar` and the complete 19-advisory ID set listed in `scripts/check-mobile-audit.mjs`. Any additional advisory, different path, or other high/critical finding blocks validation.
+- Exposure is limited to Expo SDK 54 CLI prebuild template extraction in the build toolchain. This exception must never be copied into an application/runtime service or used to process user-supplied archives.
+- Remediation: upgrade to an Expo CLI release whose template extraction supports tar 8.0.2+ or adopt an SDK-aligned upgrade and remove this exception. Until then, keep the exception visible and re-evaluate on every Expo SDK change.
 
 ## Patched PostCSS
 
@@ -36,6 +37,6 @@ The Expo SDK 54 toolchain currently reports lower-severity advisories for transi
 - [ ] Re-run `npm audit --omit=dev --json` after each Expo/Metro upgrade.
 - [ ] Confirm PostCSS remains at 8.5.23 or later.
 - [ ] Confirm `image-size` remains only in Metro's build-time dependency path.
-- [ ] Confirm Expo CLI resolves `tar@8.0.2` or later and the full prebuild/build succeeds.
+- [ ] Confirm the Expo CLI tar exception remains limited to the exact path and advisory set; remove it after an SDK/CLI upgrade.
 - [ ] Remove the two-advisory exception when a patched version is published.
 - [ ] If the app begins accepting/processing user-provided images in a Node runtime, reassess this exception immediately.
