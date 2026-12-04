@@ -597,6 +597,13 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(detailBody.tasks.length, 1);
   assert.equal(detailBody.assumptions.length, 1);
   assert.equal(detailBody.evidence.length, 1);
+  const nextActionResponse = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/next-action`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(nextActionResponse.status, 200);
+  const nextActionBody = await nextActionResponse.json();
+  assert.equal(nextActionBody.action.code, "test_assumption");
+  assert.match(nextActionBody.action.suggested_task, /low-cost test/i);
   const projectExport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/export`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
@@ -614,6 +621,10 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     headers: { authorization: "Bearer " + otherSession }
   });
   assert.equal(crossAccountRead.status, 404);
+  const crossAccountNextAction = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/next-action`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(crossAccountNextAction.status, 404);
   const otherProjectList = await fetch(`http://127.0.0.1:${port}/v1/projects`, {
     headers: { authorization: "Bearer " + otherSession }
   });
