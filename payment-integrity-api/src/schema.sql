@@ -195,6 +195,17 @@ ALTER TABLE business_project_tasks ADD COLUMN IF NOT EXISTS due_date DATE;
 CREATE INDEX IF NOT EXISTS business_project_tasks_user_created_idx
   ON business_project_tasks (user_id, is_completed, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS business_project_activity (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  event_type VARCHAR(48) NOT NULL,
+  summary VARCHAR(300) NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS business_project_activity_user_created_idx
+  ON business_project_activity (user_id, created_at DESC, id DESC);
+
 
 
 
