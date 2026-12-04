@@ -1,6 +1,6 @@
 # ALPINOSS — Production Readiness Master Checklist
 
-**Last reviewed:** 1 December 2026  
+**Last reviewed:** 4 December 2026  
 **Release status:** **PRE-PRODUCTION — NOT CLEARED FOR PUBLIC PAID LAUNCH**  
 **Commercial model:** free accounts and individually scoped one-time project fees. No monthly membership or recurring platform fee.
 
@@ -20,15 +20,18 @@ This file is the current release-gate summary. A green CI check validates only t
 | Public Pages smoke check | Run 43620113826 checked homepage, account, verification, recovery, deletion and privacy pages plus API readiness | **PASS** |
 | Android target SDK and signing setup | Run 43619553655: Expo config, TypeScript, SDK 36 baseline and upload-key alias validation | **PASS; current signed AAB build 43619876826 completed successfully and artifact verification passed** |
 | Android billing safety | External Mollie checkout button disabled in the Android client until compliant Play billing is implemented | **PASS as a safety block** |
+| ALPINOSS multi-project workspace API | PR #42: PostgreSQL 18 integration tests, owner isolation, task persistence, account-deletion cascade, OpenAPI and web JavaScript syntax validation; run 47336675507 | **PASS in automated tests** |
+| Mobile multi-project client | TypeScript, dependency audit and Expo prebuild passed in Android CI run 47336675660; APK compilation remains in progress | **PARTIAL — APK build pending** |
 
 ## 2. Open production gates
 
 ### A. Database durability — critical
 
 - Render PostgreSQL 18 database `nexora-business-db` is on the Free plan in Frankfurt and is scheduled to expire **12 December 2026 at 14:31:31 UTC**. Free has no automated backups or point-in-time recovery.
-- Actual encrypted logical backups have been created successfully and uploaded to the private repository `bnexora7-eng/nexora-private-backups`. The latest verified backup is `nexora-20261118T040615Z.dump.enc`, 42,520 bytes, SHA-256 `2fe50f48da2edce91559ebee9a298b44dd35e5019b3bf70e9adee3319a2c66af`. Render backup job `583fb9f2-9fea-479b-8df5-696ad8240c2c` and GitHub Actions run `44234946355` completed successfully on 18 November 2026.
+- Actual encrypted logical backups are produced by the daily GitHub Actions scheduler through the existing Render API and uploaded to the private repository `bnexora7-eng/nexora-private-backups`. The latest verified backup is `nexora-20261204T042925Z.dump.enc`, 43,711 bytes, SHA-256 `9ddf14d96e4291c974a011c0782b595cac155adf4ce134e940b9f09655e33312`. The upload was read back from the private release and its SHA-256 verified.
 - The backup procedure uses PostgreSQL 18 custom-format `pg_dump`, validates the archive with `pg_restore --list`, encrypts with AES-256-GCM, uploads only ciphertext to the private repository, and verifies the uploaded asset by reading it back and comparing SHA-256. This verifies the dump/archive and encrypted asset, **not a full restore**.
 - **Restore test — PASS (1 December 2026).** The latest encrypted backup `nexora-20261201T051545Z.dump.enc` was downloaded from the private release, its manifest and SHA-256 were verified, AES-256-GCM authentication/decryption succeeded, the PostgreSQL 18 archive was validated, and the dump was restored into a separate disposable PostgreSQL 18 database. Schema validation confirmed application tables and indexes without querying or printing application row contents. GitHub Actions run `46660532222` (successful attempt 5; job `142743223351`) completed successfully. Production was not overwritten. The OIDC key exchange is restricted to the exact private repository, main branch and restore workflow. This closes the restore-validation gate for this backup; retain periodic restore tests and keep encrypted backups current.
+- **Latest restore test — PASS (4 December 2026).** Backup `nexora-20261204T042925Z.dump.enc` was downloaded from the private release, manifest and SHA-256 verification passed, AES-256-GCM authentication/decryption succeeded, the PostgreSQL 18 archive was validated and restored with `pg_restore --exit-on-error` into a separate disposable PostgreSQL 18 database. Schema validation confirmed 14 application tables and 34 indexes without querying or printing application row contents. Private-repository GitHub Actions run `47336880242`, job `145054413903`, completed successfully. The test used the repository's built-in token and an OIDC key exchange; the legacy cross-repository `BACKUP_READ_TOKEN` workflow was not used. Production was not overwritten.
 - The active backup scheduler uses the existing Render API and private backup repository. The separate Blueprint `exs-dbt262mc6qcc73ah50pg` is inactive, no Cron resource was created from it, and it is not required for the active backup path. Do not add paid resources without separate approval.
 - A secret-safe, authenticated, read-only runtime diagnostic was added in PR #19 and deployed to Render on 18 November 2026 (commit `a90b4dcb60d9797010a47d4a818d53b59fc07383`; deployment `dep-dburk2mi0phs73bf67r0`, status `live`). The endpoint reports backup configuration and sanitized email/AI/payment readiness. It does not start a backup or expose secret values. The authenticated read-only check completed successfully on 18 November 2026 at 14:53:38 UTC: database size 9,041,599 bytes (8.62 MiB), all three backup configuration checks true, and status `preflight_passed`. Runtime configuration reported Brevo active with API key and sender values present (test transport off); AI key absent, monthly budget not configured and AI disabled; Mollie key missing, one-off checkout disabled and live payments disabled. This confirms configuration presence/flags only, not actual email delivery or provider-side sender verification. No backup was started by this preflight.
 
@@ -93,7 +96,7 @@ PostCSS is pinned to 8.5.33 to address the current PostCSS advisories. Full rati
 
 ## 4. Owner actions still required
 
-1. Restore validation passed on 1 December 2026 for backup stamp `20261201T051545Z`; do not restore into production. Plan database replacement before the Free database expires on 12 December 2026.
+1. Restore validation passed on 4 December 2026 for backup stamp `20261204T042925Z` (and previously on 1 December); do not restore into production. Plan database replacement before the Free database expires on 12 December 2026.
 2. If migrating from the currently active Brevo provider to Resend, register an owner-controlled ALPINOSS domain, configure DNS and verify it in Resend. No domain purchase or registration is confirmed; do not invent DNS records. If staying on Brevo, verify its configured sender in Brevo and complete an end-to-end delivery test first.
 3. Complete end-to-end registration verification, resend-verification and password-reset tests with an owner-controlled inbox using the currently active Brevo provider. If switching to Resend, first verify the owner-controlled domain, then enter `RESEND_API_KEY` and `RESEND_FROM` directly in Render.
 4. Assess KVK entrepreneur criteria and registration timing; confirm the appropriate Dutch business form, Tax Administration status and VAT treatment before paid trading.
