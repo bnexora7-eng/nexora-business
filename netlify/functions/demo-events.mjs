@@ -3,6 +3,10 @@ import { screenEvent } from "../../payment-integrity-api/src/screening.js";
 const requests = new Map();
 const events = new Map();
 const threshold = 10000;
+const MAX_TRACKED_CLIENTS = 10000;
+const MAX_DEMO_EVENTS = 5000;
+const DEMO_EVENT_TTL_MS = 60 * 60 * 1000;
+let lastCleanup = 0;
 
 export default async (request) => {
   const origin = request.headers.get("origin") || "";
@@ -42,12 +46,29 @@ export default async (request) => {
 
   const ip = request.headers.get("x-nf-client-connection-ip") || "unknown";
   const now = Date.now();
-  const bucket = requests.get(ip);
+  if (now - lastCleanup >= 60000) {
+    for (const [client, entry] of requests) {
+      if (now - entry.startedAt >= 60000) requests.delete(client);
+    }
+    for (const [eventKey, entry] of events) {
+      if (now - entry.createdAt >= DEMO_EVENT_TTL_MS) events.delete(eventKey);
+    }
+    lastCleanup = now;
+  }
+  let bucket = requests.get(ip);
   if (bucket && now - bucket.startedAt < 60000 && bucket.count >= 20) {
     return reply(429, { error: "Demo rate limit exceeded; try again in one minute" });
   }
-  if (!bucket || now - bucket.startedAt >= 60000) requests.set(ip, { startedAt: now, count: 1 });
-  else bucket.count++;
+  if (!bucket) {
+    if (requests.size >= MAX_TRACKED_CLIENTS) {
+      return reply(503, { error: "Demo request capacity is temporarily full" });
+    }
+    requests.set(ip, { startedAt: now, count: 1 });
+  } else if (now - bucket.startedAt >= 60000) {
+    requests.set(ip, { startedAt: now, count: 1 });
+  } else {
+    bucket.count++;
+  }
 
   const raw = await request.text();
   if (raw.length > 65536) return reply(413, { error: "Payload too large" });
@@ -72,8 +93,11 @@ export default async (request) => {
     return reply(200, { decision: "REJECT", reason: "Duplicate provider + event identifier", duplicate: true,
       reference: { provider_id: event.provider_id, event_id: event.event_id }, storage: "temporary-demo-memory" });
   }
+  if (events.size >= MAX_DEMO_EVENTS) {
+    return reply(503, { error: "Demo event capacity is temporarily full" });
+  }
   const result = screenEvent(event, { reviewThreshold: threshold });
-  events.set(key, result);
+  events.set(key, { createdAt: now, result });
   return reply(200, { ...result, duplicate: false,
     reference: { provider_id: event.provider_id, event_id: event.event_id }, storage: "temporary-demo-memory" });
 };
