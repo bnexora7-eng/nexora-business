@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="t d">
+<title id="t">ALPINOSS</title><desc id="d">Metallic silver ALPINOSS wordmark with a large letter A and luminous electric-blue orbital ring on a deep-space background.</desc>
+<defs>
+ <radialGradient id="bg"><stop stop-color="#092b52"/><stop offset=".58" stop-color="#031326"/><stop offset="1" stop-color="#01050c"/></radialGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#fff"/><stop offset=".16" stop-color="#71869b"/><stop offset=".31" stop-color="#f4f8fc"/><stop offset=".52" stop-color="#687b8f"/><stop offset=".72" stop-color="#e9f1f8"/><stop offset="1" stop-color="#42566d"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b7f6ff"/><stop offset=".2" stop-color="#00baff"/><stop offset=".55" stop-color="#075dff"/><stop offset="1" stop-color="#001d65"/></linearGradient>
+ <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0.35 0 0 0 0 1 0 0 0 1 0" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="14"/><feComponentTransfer><feFuncA type="linear" slope=".8"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grain" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 2L9 0M-2 8L7 6" stroke="#fff" stroke-opacity=".10" stroke-width="1"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<g fill="none" stroke="#087bff" opacity=".12"><circle cx="800" cy="450" r="330"/><circle cx="800" cy="450" r="390"/><circle cx="800" cy="450" r="455"/></g>
+<g fill="none" stroke="#0a5fc9" stroke-width="30" opacity=".24" filter="url(#glow)"><ellipse cx="800" cy="450" rx="590" ry="260" transform="rotate(-17 800 450)"/></g>
+<g filter="url(#shadow)">
+ <circle cx="800" cy="450" r="350" fill="#020914" fill-opacity=".4" stroke="url(#steel)" stroke-width="18"/>
+ <circle cx="800" cy="450" r="330" fill="none" stroke="#183e68" stroke-width="7"/>
+ <path d="M800 112L1080 760H958L800 393L642 760H520Z" fill="url(#steel)" stroke="#d8efff" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M800 112L1080 760H958L800 393Z" fill="url(#grain)" opacity=".75"/>
+ <path d="M800 112L1080 760H958L800 393L642 760H520Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+ <ellipse cx="800" cy="450" rx="585" ry="165" transform="rotate(-17 800 450)" fill="none" stroke="#00132d" stroke-width="36"/>
+ <ellipse cx="800" cy="450" rx="585" ry="165" transform="rotate(-17 800 450)" fill="none" stroke="url(#blue)" stroke-width="20" filter="url(#glow)"/>
+ <path d="M255 568C500 700 1130 665 1370 300" fill="none" stroke="#d8f8ff" stroke-width="5" opacity=".9"/>
+ <path d="M255 568C500 700 1130 665 1370 300" fill="none" stroke="#00baff" stroke-width="13" opacity=".9" filter="url(#glow)"/>
+ <path d="M425 296C710 110 1120 175 1320 370" fill="none" stroke="#168dff" stroke-width="10" opacity=".95" filter="url(#glow)"/>
+</g>
+<g filter="url(#shadow)" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="190" letter-spacing="3">
+ <text x="800" y="540" fill="#06101d" stroke="#06101d" stroke-width="30" paint-order="stroke">ALPINOSS</text>
+ <text x="800" y="520" fill="url(#steel)" stroke="#263b51" stroke-width="8" paint-order="stroke">ALPINOSS</text>
+ <text x="800" y="520" fill="url(#grain)" opacity=".35">ALPINOSS</text>
+</g>
+<g fill="none" stroke="#4bdcff" stroke-width="4" opacity=".9" filter="url(#glow)"><path d="M0 450H210M1390 450H1600"/></g>
+</svg>
