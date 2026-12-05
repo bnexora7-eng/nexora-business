@@ -4,7 +4,7 @@ const APP_FILES = [
   BASE_URL,
   BASE_URL + "index.html",
   BASE_URL + "manifest.webmanifest",
-  BASE_URL + "alpinoss-icon.svg"
+  BASE_URL + "assets/alpinoss-logo.webp"
 ];
 
 self.addEventListener("install", event => {
