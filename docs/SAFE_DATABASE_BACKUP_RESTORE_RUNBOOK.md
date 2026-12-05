@@ -1,6 +1,6 @@
 # ALPINOSS — Safe PostgreSQL Backup and Restore Runbook
 
-**Status (5 December 2026):** the 5 December encrypted production backup was uploaded and read-back verified. A full restore of the 4 December backup passed in disposable PostgreSQL 18 using the canonical private-repository workflow and GitHub OIDC key retrieval (run `47336880242`; 14 application tables and 34 indexes). A restore of the newer 5 December backup remains pending verification. The old application-repository workflow's `BACKUP_READ_TOKEN` 404 is a legacy-path failure, not a blocker for the canonical workflow.  
+**Status (5 December 2026):** the 5 December encrypted production backup was uploaded and read-back verified. A full restore of the 4 December backup passed in disposable PostgreSQL 18 using the canonical private-repository workflow and GitHub OIDC key retrieval (run `47336880242`; 14 application tables and 34 indexes). A full restore of the 5 December backup also passed in disposable PostgreSQL 18 (private workflow run `47524872731`, job `145689067759`; 14 application tables and 34 indexes). The old application-repository workflow's `BACKUP_READ_TOKEN` 404 is a legacy-path failure, not a blocker for the canonical workflow.  
 **Production database:** Render PostgreSQL 18, `nexora-business-db`, Frankfurt.  
 **Listed Free-plan expiry:** 12 December 2026.  
 **Safety rule:** all restore tests use a disposable PostgreSQL 18 service container on a GitHub-hosted runner. Production is never a restore target.
@@ -53,7 +53,7 @@ Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 b
 
 Latest confirmed full restore: backup stamp `20261204T042925Z`; private workflow run `47336880242`, job `145054413903`, success; PostgreSQL 18.7 disposable target; 14 application tables and 34 indexes. Production was not modified.
 
-The canonical private restore workflow's default stamp has been updated to `20261205T041723Z`. Do not record the 5 December restore as PASS until its own run completes successfully. Preserve all known-good encrypted releases.
+The canonical private restore workflow's default stamp is `20261205T041723Z`. The 5 December restore is confirmed PASS; preserve all known-good encrypted releases and continue periodic restore tests.
 
 ## 5. Restore acceptance criteria
 
