@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../alpinoss-icon.svg">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="preload" as="image" href="../assets/alpinoss-approved.svg" fetchpriority="high">
+<link rel="preload" as="image" href="../assets/alpinoss-official.jpg" fetchpriority="high">
 <meta name="theme-color" content="#030916">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 @media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 22px}.tabs button{min-height:132px;padding:18px 20px}.tabs button strong{font-size:18px;letter-spacing:.12em}.tabs button small{max-width:82%;font-size:12px}.tab-symbol{right:22px;top:18px;font-size:24px}.tab-plus{right:19px;bottom:12px}}
 
 /* Cinematic ALPINOSS opening: preserve the approved original artwork exactly */
-#alpinoss-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#092b49 0,#041426 42%,#01050d 100%);opacity:1;visibility:visible;isolation:isolate;transition:opacity .85s cubic-bezier(.22,.75,.22,1),visibility .85s ease}
+#alpinoss-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;width:100%;border:0;padding:0;cursor:pointer;color:inherit;background:radial-gradient(ellipse at 50% 48%,#092b49 0,#041426 42%,#01050d 100%);opacity:1;visibility:visible;isolation:isolate;transition:opacity .85s cubic-bezier(.22,.75,.22,1),visibility .85s ease}
 #alpinoss-intro:before,#alpinoss-intro:after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(88vw,82vh);aspect-ratio:1;border:1px solid #45cfff35;border-radius:50%;transform:translate(-50%,-50%) rotateX(68deg);box-shadow:0 0 42px #009dff19,inset 0 0 42px #009dff12;animation:alpinoss-intro-orbit 12s linear infinite}
 #alpinoss-intro:after{width:min(105vw,96vh);border-color:#a6f2ff19;animation-duration:19s;animation-direction:reverse}
 #alpinoss-intro img{display:block;position:relative;width:100vw;height:100dvh;max-width:100%;max-height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 28px #13aaff35);animation:alpinoss-logo-arrive 1.15s cubic-bezier(.16,.78,.22,1) both}
@@ -328,7 +328,7 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 </style>
 </head>
 <body>
-<div id="alpinoss-intro" role="img" aria-label="ALPINOSS opening artwork" aria-hidden="false"><img src="../assets/alpinoss-approved.svg" alt="ALPINOSS" fetchpriority="high" decoding="async"></div>
+<button id="alpinoss-intro" type="button" aria-label="Otwórz menu ALPINOSS"><img src="../assets/alpinoss-official.jpg" alt="ALPINOSS — Next Level Together" fetchpriority="high" decoding="async"></button>
 <header class="wrap top"><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
 <section class="hero"><div class="hero-copy"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, in one place.</h1><p class="muted">A single demonstration environment for your project, digital tools, marketplace and community.</p><div class="hero-meta" aria-label="Workspace overview"><span><strong>06</strong><small>AVAILABLE MODULES</small></span><span><strong>01</strong><small>DEMO WORKSPACE</small></span><span class="hero-meta-note">ONE SYSTEM · MANY POSSIBILITIES</span></div></div><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-scene" aria-hidden="true">
@@ -387,12 +387,10 @@ function safeSessionSet(key,value){try{window.sessionStorage.setItem(key,value);
 function safeSessionRemove(key){try{window.sessionStorage.removeItem(key);return true;}catch{return false;}}
 const intro=document.getElementById("alpinoss-intro");
 const introImage=intro.querySelector("img");
-function hideIntro(){intro.classList.add("is-leaving");intro.setAttribute("aria-hidden","true");}
-function finishIntro(){window.setTimeout(hideIntro,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:3200);}
-if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){hideIntro();}
-else if(introImage.complete&&introImage.naturalWidth>0){finishIntro();}
-else if(introImage.complete){hideIntro();}
-else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",hideIntro,{once:true});window.setTimeout(hideIntro,8000);}
+function hideIntro(){intro.classList.add("is-leaving");intro.disabled=true;}
+intro.addEventListener("click",hideIntro);
+if(introImage.complete&&introImage.naturalWidth===0){hideIntro();}
+else{introImage.addEventListener("error",hideIntro,{once:true});}
 const API="https://nexora-payment-integrity-api.onrender.com";
 const token=safeSessionGet("alpinoss_web_token");
 const gate=document.getElementById("gate"),app=document.getElementById("workspace-app");
