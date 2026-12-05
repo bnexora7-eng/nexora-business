@@ -12,15 +12,15 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "./alpinoss-icon.svg",
+      "src": "./assets/alpinoss-logo.webp",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "./alpinoss-icon.svg",
+      "src": "./assets/alpinoss-logo.webp",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/webp",
       "purpose": "maskable"
     }
   ]
