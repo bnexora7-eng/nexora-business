@@ -1,6 +1,6 @@
 # ALPINOSS — Safe PostgreSQL Backup and Restore Runbook
 
-**Status (5 December 2026):** encrypted production backup confirmed and read-back verified. Full restore of the 5 December backup is still blocked because the `BACKUP_READ_TOKEN` GitHub Actions secret cannot read the private backup repository.  
+**Status (5 December 2026):** the 5 December encrypted production backup was uploaded and read-back verified. A full restore of the 4 December backup passed in disposable PostgreSQL 18 using the canonical private-repository workflow and GitHub OIDC key retrieval (run `47336880242`; 14 application tables and 34 indexes). A restore of the newer 5 December backup remains pending verification. The old application-repository workflow's `BACKUP_READ_TOKEN` 404 is a legacy-path failure, not a blocker for the canonical workflow.  
 **Production database:** Render PostgreSQL 18, `nexora-business-db`, Frankfurt.  
 **Listed Free-plan expiry:** 12 December 2026.  
 **Safety rule:** all restore tests use a disposable PostgreSQL 18 service container on a GitHub-hosted runner. Production is never a restore target.
@@ -11,7 +11,7 @@
 - Never run destructive SQL or schema replacement against production during recovery testing.
 - Never put database URLs, GitHub tokens or encryption keys in chat, logs, screenshots or committed files.
 - Keep live payments and one-off checkout disabled. Backup work does not require enabling them.
-- Only the previously approved backup Cron cost (approximately US$1/month) is in scope. Any other paid resource requires separate approval.
+- Do not upgrade, delete, suspend, or change the plan of a production resource without explicit owner approval. The existing backup scheduler runs through the Render API and does not require a separate Cron resource.
 - Stop on any mismatch or unexpected target; do not improvise against production.
 
 ## 2. Existing backup implementation
@@ -37,25 +37,23 @@ Workflow file: `.github/workflows/nexora-restore-test.yml` in the **nexora-busin
 
 No production database URL is passed to this workflow. It does not upload plaintext dumps or recovered database contents as artifacts.
 
-### Required GitHub Actions secrets
+### Authentication and restore execution
 
-In the **nexora-business** repository, configure:
-- `BACKUP_READ_TOKEN`: fine-grained token with read-only Contents access to `bnexora7-eng/nexora-private-backups` (needed to download private release assets).
-- `BACKUP_ENCRYPTION_KEY`: the exact existing backup encryption passphrase, at least 24 characters.
+The canonical private workflow obtains the existing encryption key from the ALPINOSS API using GitHub OIDC, restricted to the approved private repository, main branch and workflow identity. It downloads the private release using that repository's built-in `GITHUB_TOKEN`; it does not require a cross-repository `BACKUP_READ_TOKEN` or a copied encryption key secret.
 
-Do not create a new encryption key for restore testing; it must match the key used when the backup was encrypted. Do not paste either secret into chat. The workflow uses GitHub's ephemeral `GITHUB_TOKEN` only as the disposable test database password.
+The older `.github/workflows/nexora-restore-test.yml` in the public application repository uses the obsolete `BACKUP_READ_TOKEN` path. Its 404 failure is not evidence that the canonical OIDC restore path is broken. Do not add a new cross-repository token merely to repair the obsolete workflow.
 
-After a real backup release exists, run **Actions → ALPINOSS isolated PostgreSQL restore test → Run workflow**, entering the timestamp from its release tag, for example the timestamp portion of `nexora-backup-YYYYMMDDTHHMMSSZ`.
+Run **Actions → ALPINOSS encrypted backup restore test** in `bnexora7-eng/nexora-private-backups`, selecting the timestamp from the private release tag.
 
-## 4. Backup creation gate
+## 4. Backup creation and restore status
 
-The Render backup Cron service has not yet been created. No actual encrypted production backup has yet been confirmed in the private repository. Before the restore workflow can run:
-1. review and create only the previously approved backup Cron resource;
-2. configure its GitHub upload token and encryption key as private Render secrets;
-3. run it and confirm both encrypted dump and manifest exist in the private release;
-4. confirm the runner reports `status=verified` and successful asset read-back hash checks.
+The active scheduled backup process is `.github/workflows/backup-schedule.yml` in `nexora-business`. It performs a read-only preflight, triggers the existing Render API backup runner, and waits for encrypted upload plus asset read-back verification. A separate Render Cron service is not required.
 
-A failed or partial run is not a valid backup. Preserve prior known-good releases.
+Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). Backup workflow `47477812895` succeeded and verified asset read-back.
+
+Latest confirmed full restore: backup stamp `20261204T042925Z`; private workflow run `47336880242`, job `145054413903`, success; PostgreSQL 18.7 disposable target; 14 application tables and 34 indexes. Production was not modified.
+
+The canonical private restore workflow's default stamp has been updated to `20261205T041723Z`. Do not record the 5 December restore as PASS until its own run completes successfully. Preserve all known-good encrypted releases.
 
 ## 5. Restore acceptance criteria
 
