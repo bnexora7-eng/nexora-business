@@ -6,6 +6,8 @@
 <link rel="icon" type="image/webp" href="../assets/alpinoss-logo.webp">
 <meta name="theme-color" content="#020711">
 <meta name="description" content="ALPINOSS member workspace: business tools, community and marketplace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <title>ALPINOSS Workspace</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#102238;--line:#29435d;--text:#eff6ff;--muted:#a8b8ca;--mint:#4b8dff;--blue:#78aaff;--red:#ff8998}
@@ -91,6 +93,31 @@ body:before{content:"";position:fixed;inset:-5%;z-index:-1;pointer-events:none;b
 .tabs button{background:linear-gradient(145deg,rgba(8,20,34,.76),rgba(2,7,17,.84));border-color:#9bdfff55;box-shadow:inset 0 1px 0 #ffffff20,inset 0 -22px 35px #00101b44,0 14px 28px #0007;backdrop-filter:blur(8px)}
 .tabs button:hover,.tabs button.active{background:linear-gradient(145deg,rgba(14,39,57,.82),rgba(2,9,20,.88))}
 .panel{background:linear-gradient(145deg,rgba(8,27,43,.86),rgba(2,9,20,.9))}
+
+
+/* ALPINOSS refined heraldic menu — restrained, ordered, logo-led */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=UnifrakturMaguntia&display=swap');
+:root{--mint:#8fdcf4;--line:#315b78}
+body:before{filter:blur(30px) brightness(.24) saturate(.72)}
+.top{height:76px;border-bottom:1px solid #8ccce52b;background:linear-gradient(180deg,#020711a8,#02071130)}
+.hero{padding:38px 0 22px;margin:0;background:transparent;border:0;box-shadow:none}
+.hero:after{display:none}
+.eyebrow{font-family:'Cinzel',Georgia,serif;color:#8bcde5;font-size:10px;letter-spacing:.28em}
+.hero h1{font-family:'Cinzel',Georgia,serif;font-weight:500;letter-spacing:.045em;text-transform:none;font-size:clamp(27px,4.2vw,40px);text-shadow:0 2px 18px #000}
+.hero .muted{color:#b4c8d5;max-width:620px}
+.tabs{gap:12px;padding:12px 0 26px;border:0;max-width:900px;margin:0 auto}
+.tabs button{min-height:132px;padding:22px 26px;gap:7px;border:1px solid #7ab8d044;border-radius:4px;background:linear-gradient(135deg,#071726e8,#030b17f2);box-shadow:inset 0 0 0 1px #ffffff08,0 8px 24px #0006;backdrop-filter:blur(10px)}
+.tabs button:before{inset:5px;border:1px solid #8ccce51b;border-radius:2px;clip-path:none}
+.tabs button:after{display:none}
+.tabs button:hover,.tabs button.active{transform:translateY(-1px);border-color:#9bdcf0a8;background:linear-gradient(135deg,#102b40f2,#061321f5);box-shadow:inset 0 0 24px #70c8e512,0 10px 26px #0008}
+.tabs button .tab-number,.tabs button .tab-symbol,.tabs button .tab-plus{display:none}
+.tabs button strong{margin:0;font-family:'Cinzel',Georgia,serif;font-size:clamp(15px,2vw,19px);font-weight:600;letter-spacing:.13em;color:#e5f4fb}
+.tabs button small{max-width:100%;font-family:Georgia,serif;font-size:13px;letter-spacing:.015em;color:#a9bfce}
+.panel{border:1px solid #6ba8c52b;border-radius:5px;background:linear-gradient(145deg,#071a2beF,#030c18f5);box-shadow:0 12px 30px #0007}
+.panel h2,.panel h3{font-family:'Cinzel',Georgia,serif;font-weight:500;letter-spacing:.035em}
+.footer{border-top:1px solid #8ccce51b}
+@media(max-width:700px){.hero{padding:27px 0 14px}.tabs{gap:9px;padding:10px 0 22px}.tabs button{min-height:118px;padding:17px 14px}.tabs button strong{font-size:13px;letter-spacing:.08em}.tabs button small{font-size:11px;line-height:1.45}}
+@media(max-width:360px){.tabs{grid-template-columns:1fr}.tabs button{min-height:100px}}
 
 </style>
 </head>
