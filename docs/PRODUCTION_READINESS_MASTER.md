@@ -1,6 +1,6 @@
 # ALPINOSS — Production Readiness Master Checklist
 
-**Last reviewed:** 1 December 2026  
+**Last reviewed:** 5 December 2026  
 **Release status:** **PRE-PRODUCTION — NOT CLEARED FOR PUBLIC PAID LAUNCH**  
 **Commercial model:** free accounts and individually scoped one-time project fees. No monthly membership or recurring platform fee.
 
@@ -22,6 +22,16 @@ This file is the current release-gate summary. A green CI check validates only t
 | Android billing safety | External Mollie checkout button disabled in the Android client until compliant Play billing is implemented | **PASS as a safety block** |
 
 ## 2. Open production gates
+
+### Operations update — 5 December 2026
+
+- Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). GitHub Actions backup run `47477812895` completed successfully; Render reported the backup job succeeded and the uploaded encrypted asset passed read-back verification.
+- A full restore of that latest backup is **not yet verified**. Restore attempt `47328104471` failed before download: GitHub returned HTTP 404 when the workflow used the `BACKUP_READ_TOKEN` secret to read the private backup repository. No decryption or database restore was attempted. The restore workflow's default backup stamp has now been updated to `20261205T041723Z`; the private-repository read token still needs correction and a new isolated restore run.
+- Runtime email preflight on 5 December reports Resend selected, API key configured, but no verified sender configured; the service is using Resend's test sender. Test transport is disabled. Real customer verification and password-reset delivery are therefore not cleared.
+- Android workflow runs for the current mobile branch are still building APK/AAB artifacts. TypeScript, dependency audit and Expo prebuild steps passed; Gradle build, artifact verification and upload have not yet completed.
+- The Render connector currently lists the ALPINOSS workspace but returns no services or Postgres instances. This is a connector visibility limitation; do not infer that the running service/database is absent. The production PostgreSQL expiry remains listed as 12 December 2026 at 14:31:31 UTC.
+
+
 
 ### A. Database durability — critical
 
