@@ -23,38 +23,29 @@ Inspected files in `payment-integrity-api/backup-runtime/`:
 
 The runner has a 90 MiB encrypted-artifact limit. `pg_restore --list` checks archive readability only; it is not a database restore. CI crypto tests and successful upload/hash checks do not prove recoverability.
 
-## 3. Manual restore workflow
+## 3. Canonical isolated restore workflow
 
-Workflow file: `.github/workflows/nexora-restore-test.yml` in the **nexora-business application repository**. It is deliberately `workflow_dispatch` only and runs against a disposable PostgreSQL 18 service container. It:
-1. validates a UTC backup timestamp;
-2. downloads the matching encrypted dump and manifest from the private backup repository;
-3. verifies timestamp, filename, PostgreSQL major version, file size and SHA-256 before decryption;
-4. authenticates/decrypts using the existing `crypto.py`;
-5. checks archive readability and PostgreSQL 18 server version;
-6. restores into a newly created disposable database with `pg_restore --exit-on-error --no-owner --no-acl`;
-7. verifies that application tables exist and reports only aggregate schema counts;
-8. removes temporary plaintext files; the hosted runner and database service are ephemeral.
+Canonical workflow: `.github/workflows/restore-test.yml` in the private repository `bnexora7-eng/nexora-private-backups`. It restores only into a disposable PostgreSQL 18 service container. It obtains the existing encryption key from the ALPINOSS API using GitHub OIDC, downloads the encrypted release using the private repository's built-in `GITHUB_TOKEN`, verifies the manifest and SHA-256, decrypts with AES-256-GCM, validates the PostgreSQL 18 archive, restores with `pg_restore --exit-on-error`, checks schema counts, and removes temporary plaintext files.
 
-No production database URL is passed to this workflow. It does not upload plaintext dumps or recovered database contents as artifacts.
+Latest verified restore:
+- Backup stamp: `20261205T041723Z`
+- Workflow run: `47524872731`
+- Job: `145689067759` — success
+- Encrypted dump: 43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`
+- AES-256-GCM authentication/decryption: PASS
+- PostgreSQL 18.7 archive validation and `pg_restore --exit-on-error`: PASS
+- Restored schema: 14 application tables and 34 indexes
+- Production database was not modified.
 
-### Authentication and restore execution
+The older `.github/workflows/nexora-restore-test.yml` in the public application repository uses the obsolete `BACKUP_READ_TOKEN` cross-repository path. Its 404 failure is not evidence that the canonical OIDC restore path is broken. Do not add a new cross-repository token to repair the obsolete workflow.
 
-The canonical private workflow obtains the existing encryption key from the ALPINOSS API using GitHub OIDC, restricted to the approved private repository, main branch and workflow identity. It downloads the private release using that repository's built-in `GITHUB_TOKEN`; it does not require a cross-repository `BACKUP_READ_TOKEN` or a copied encryption key secret.
-
-The older `.github/workflows/nexora-restore-test.yml` in the public application repository uses the obsolete `BACKUP_READ_TOKEN` path. Its 404 failure is not evidence that the canonical OIDC restore path is broken. Do not add a new cross-repository token merely to repair the obsolete workflow.
-
-Run **Actions → ALPINOSS encrypted backup restore test** in `bnexora7-eng/nexora-private-backups`, selecting the timestamp from the private release tag.
-
-## 4. Backup creation and restore status
+## 4. Backup creation and migration status
 
 The active scheduled backup process is `.github/workflows/backup-schedule.yml` in `nexora-business`. It performs a read-only preflight, triggers the existing Render API backup runner, and waits for encrypted upload plus asset read-back verification. A separate Render Cron service is not required.
 
 Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). Backup workflow `47477812895` succeeded and verified asset read-back.
 
-Latest confirmed full restore: backup stamp `20261204T042925Z`; private workflow run `47336880242`, job `145054413903`, success; PostgreSQL 18.7 disposable target; 14 application tables and 34 indexes. Production was not modified.
-
-The canonical private restore workflow's default stamp is `20261205T041723Z`. The 5 December restore is confirmed PASS; preserve all known-good encrypted releases and continue periodic restore tests.
-
+Database migration remains open: the Render PostgreSQL 18 Free instance is listed to expire on 12 December 2026 at 14:31:31 UTC. The correct Render workspace currently returns no service/database resources through the connector. Do not change or delete the production database. Provision a replacement only after its owner-controlled account is connected and the destination plan and cost are confirmed.
 ## 5. Restore acceptance criteria
 
 Do not mark database recovery PASS until one real backup has:
@@ -71,10 +62,12 @@ Record only non-sensitive evidence: backup timestamp, release tag, encrypted fil
 
 ## 6. Current release status
 
-- Backup Cron: not created.
-- Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). The 5 December scheduled backup workflow completed successfully and verified asset read-back.
-- Restore workflow: committed; run 47328104471 on 4 December failed before download because `BACKUP_READ_TOKEN` received HTTP 404 when reading the private repository. No decryption or restore was attempted.
-- Real restore: not yet tested against the 5 December backup. The disposable PostgreSQL 18 restore path is implemented; the private-repository read credential must be corrected first.
-- Production database: temporary Free PostgreSQL 18; listed expiry 12 December 2026. Preserve it until a separate-database restore and replacement migration are confirmed.
+- Scheduled encrypted backup: PASS — 5 December backup uploaded and read-back verified.
+- Full restore of the 5 December backup: PASS — private workflow run `47524872731`, job `145689067759`, PostgreSQL 18.7, 14 application tables and 34 indexes.
+- Production database: temporary Render Free PostgreSQL 18; listed expiry 12 December 2026 at 14:31:31 UTC.
+- Replacement database: NOT YET PROVISIONED. No paid upgrade or migration has been performed.
+- Email delivery: NOT CLEARED. Resend API key exists, but no verified sender is configured.
+- Live payments: DISABLED pending legal/operator verification and payment-provider onboarding.
+- Android: APK and signed AAB build/signature checks PASS; physical-device acceptance and Google Play submission remain open.
 
-Database durability remains a critical open release gate. Keep paid functionality disabled until a real restore passes and all other release gates are satisfied.
+Database recovery is now proven for the latest backup. The remaining database gate is migration to a durable replacement before the Render Free expiry. Keep live payments disabled and preserve the encrypted backup releases.
