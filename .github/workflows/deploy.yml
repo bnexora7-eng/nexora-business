@@ -83,18 +83,18 @@ jobs:
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
           grep -q 'class="brand-logo"' /tmp/alpinoss-site.html
-          grep -q 'assets/alpinoss-logo.svg' /tmp/alpinoss-site.html
-          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.svg" -o /tmp/alpinoss-logo.webp
-          file /tmp/alpinoss-logo.webp | grep -q 'SVG image'
+          grep -q 'assets/alpinoss-logo.webp' /tmp/alpinoss-site.html
+          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.webp" -o /tmp/alpinoss-logo.webp
+          file /tmp/alpinoss-logo.webp | grep -Eqi 'Web/P image'
           grep -q 'alpinoss-luxury-cabin' /tmp/alpinoss-site.html
           ! grep -q 'MATRIX visual direction' /tmp/alpinoss-site.html
           for section in technology marketplace community about; do
             grep -Fq "id=\"$section\"" /tmp/alpinoss-site.html
             grep -Fq "href=\"#$section\"" /tmp/alpinoss-site.html
           done
-          grep -q '../assets/alpinoss-logo.svg' /tmp/alpinoss-app.html
-          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.svg" -o /tmp/alpinoss-logo-check.webp
-          file /tmp/alpinoss-logo-check.webp | grep -q 'SVG image'
+          grep -q '../assets/alpinoss-logo.webp' /tmp/alpinoss-app.html
+          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.webp" -o /tmp/alpinoss-logo-check.webp
+          file /tmp/alpinoss-logo-check.webp | grep -Eqi 'Web/P image'
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-site.html
           echo "PASS: ALPINOSS inline portal artwork and all four homepage menu destinations are present."
