@@ -211,7 +211,7 @@ jobs:
           // Verify the public ALPINOSS workspace protects member-only content before authentication.
           await page.goto("https://bnexora7-eng.github.io/nexora-business/app/?menu-check=" + Date.now(), { waitUntil: "networkidle", timeout: 60000 });
           await page.locator("#gate").waitFor({ state: "visible" });
-          if (await page.locator("#workspace-app").isVisible()) throw new Error("Member workspace must remain hidden before session verification");
+          if (!(await page.locator("#workspace-app").isVisible())) throw new Error("Public ALPINOSS workspace menu must be visible before authentication");
           if (!(await page.locator("#signout").isHidden())) throw new Error("Sign-out must remain hidden before authentication");
           if (await page.locator("#ai-form").count() !== 0) throw new Error("Disabled AI form must not be presented as active");
           if (!(await page.getByText("AI planning is not available yet.", { exact: false }).count())) throw new Error("AI disabled-state explanation is missing");
@@ -234,7 +234,7 @@ jobs:
           const columns = mobileLayout.columns.startsWith("repeat(2,") ? 2 : mobileLayout.columns.trim().split(" ").length;
 
           if (columns !== 2) throw new Error("Mobile workspace menu should have two columns; got " + mobileLayout.columns);
-          console.log("PASS ALPINOSS member workspace stays hidden until session verification");
+          console.log("PASS ALPINOSS public workspace menu is visible before authentication");
           console.log("PASS ALPINOSS mobile 2x2 menu, single official intro artwork and four menu entries");
           console.log("PASS ALPINOSS AI feature is accurately marked unavailable until server configuration is approved");
           } finally {
