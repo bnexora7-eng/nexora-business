@@ -6,7 +6,7 @@ on:
       backup_stamp:
         description: "UTC backup stamp, exactly YYYYMMDDTHHMMSSZ (from the private backup release)"
         required: false
-        default: "20261204T042925Z"
+        default: "20261205T041723Z"
         type: string
 
 permissions:
