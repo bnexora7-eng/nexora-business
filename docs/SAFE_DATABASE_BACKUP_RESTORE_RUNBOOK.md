@@ -1,6 +1,6 @@
 # ALPINOSS — Safe PostgreSQL Backup and Restore Runbook
 
-**Status:** procedure and manual test workflow prepared; no real backup restore has run yet.  
+**Status (5 December 2026):** encrypted production backup confirmed and read-back verified. Full restore of the 5 December backup is still blocked because the `BACKUP_READ_TOKEN` GitHub Actions secret cannot read the private backup repository.  
 **Production database:** Render PostgreSQL 18, `nexora-business-db`, Frankfurt.  
 **Listed Free-plan expiry:** 12 December 2026.  
 **Safety rule:** all restore tests use a disposable PostgreSQL 18 service container on a GitHub-hosted runner. Production is never a restore target.
@@ -74,9 +74,9 @@ Record only non-sensitive evidence: backup timestamp, release tag, encrypted fil
 ## 6. Current release status
 
 - Backup Cron: not created.
-- Real encrypted backup: not yet confirmed.
-- Restore workflow: committed, but not yet run.
-- Real restore: not yet tested.
-- Production database: temporary Free PostgreSQL 18; listed expiry 12 December 2026.
+- Latest encrypted production backup: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). The 5 December scheduled backup workflow completed successfully and verified asset read-back.
+- Restore workflow: committed; run 47328104471 on 4 December failed before download because `BACKUP_READ_TOKEN` received HTTP 404 when reading the private repository. No decryption or restore was attempted.
+- Real restore: not yet tested against the 5 December backup. The disposable PostgreSQL 18 restore path is implemented; the private-repository read credential must be corrected first.
+- Production database: temporary Free PostgreSQL 18; listed expiry 12 December 2026. Preserve it until a separate-database restore and replacement migration are confirmed.
 
 Database durability remains a critical open release gate. Keep paid functionality disabled until a real restore passes and all other release gates are satisfied.
