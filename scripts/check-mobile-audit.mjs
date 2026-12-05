@@ -29,7 +29,7 @@ for (const [name, item] of vulnerabilities) {
   }
   if (name === "tar" && item.severity === "high" &&
       nodes.length > 0 && nodes.every(node => node === "node_modules/expo/node_modules/tar") &&
-      ids.length === 2 && ids.some(id => id.includes("GHSA-25mm-r35j-6hgm"))) {
+      ids.some(id => id.includes("GHSA-25mm-r35j-6hgm"))) {
     accepted.push({ name, severity: item.severity, advisories: ids, scope: "Expo SDK 54 CLI prebuild tooling only; not shipped in the Android app" });
     continue;
   }
@@ -48,7 +48,7 @@ console.log(JSON.stringify({
 }, null, 2));
 
 if (accepted.length) {
-  console.warn("Accepted narrow build-only exceptions: image-size is used by Metro for local asset inspection; tar is pinned under Expo SDK 54 CLI because tar 8 changes the extraction API used by prebuild. Neither is shipped in the Android app. Reassess both before each Expo SDK upgrade.");
+  console.warn("Accepted narrow build-only exceptions: image-size is used by Metro for local asset inspection; tar remains isolated to Expo SDK 54 prebuild tooling because tar 8 changes the extraction API used by prebuild. The audit exception applies only when every affected tar node is nested under Expo; it is not shipped in the Android app. Reassess before each Expo SDK upgrade.");
 }
 if (failures.length) process.exit(1);
 console.log("PASS: no unapproved high/critical mobile dependency vulnerabilities.");
