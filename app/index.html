@@ -167,18 +167,26 @@ body:before{
 #workspace-app.page-open .menu-account-wrap,
 #workspace-app.page-open .tabs{display:none!important}
 @media(max-width:600px){
-  #workspace-app{min-height:100dvh}
-  .menu-account-wrap{padding-top:10px}
+  #workspace-app{min-height:100dvh;padding:0}
+  .menu-account-wrap{height:54px;min-height:54px;padding:10px 0 0}
   .menu-account{min-width:176px;min-height:44px;font-size:12px}
   .tabs{
-    width:calc(100% - 24px);max-width:none;min-height:calc(100dvh - 74px);
-    padding:14px 0 20px!important;gap:12px!important;
+    box-sizing:border-box;width:100%;max-width:none;
+    height:calc(100dvh - 54px);min-height:calc(100dvh - 54px);
+    margin:0;padding:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    column-gap:10px!important;row-gap:clamp(12px,2vh,20px)!important;
+    align-content:space-between;justify-items:stretch;align-items:stretch;
   }
-  .tabs button{aspect-ratio:1.30/1;min-height:0;padding:10px 5px}
+  .tabs button{
+    width:100%;height:100%;min-height:0;aspect-ratio:auto;
+    padding:10px 5px;border-radius:4px;
+  }
   .tabs button strong{font-size:clamp(11px,3.1vw,15px);letter-spacing:.065em}
 }
 @media(max-width:350px){
-  .tabs{width:calc(100% - 18px);gap:10px!important}
+  .tabs{column-gap:8px!important;row-gap:12px!important}
   .tabs button strong{font-size:11px;letter-spacing:.035em}
 }
 
