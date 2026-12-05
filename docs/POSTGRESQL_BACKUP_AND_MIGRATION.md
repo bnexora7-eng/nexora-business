@@ -22,7 +22,7 @@ The Render connector lists the correct ALPINOSS workspace but currently returns 
 
 Latest encrypted dump: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). Scheduled backup run `47477812895` completed and verified encrypted asset read-back.
 
-Full restore of the 4 December backup passed in disposable PostgreSQL 18 on 4 December (private repository run `47336880242`; 14 tables and 34 indexes). The canonical private-repository OIDC workflow now defaults to the 5 December backup; its latest-backup restore result is still pending. The legacy public-repository workflow's BACKUP_READ_TOKEN failure is obsolete and does not affect the canonical workflow.
+Full restore of the latest 5 December backup passed in disposable PostgreSQL 18 (private repository run `47524872731`, job `145689067759`; 14 tables and 34 indexes). Manifest and SHA-256, AES-256-GCM decryption, PostgreSQL 18 archive validation and `pg_restore --exit-on-error` all passed. The canonical private-repository workflow uses OIDC and the repository's built-in token. The legacy public-repository workflow's BACKUP_READ_TOKEN failure is obsolete and does not affect the canonical workflow.
 
 ## Required backup procedure
 
