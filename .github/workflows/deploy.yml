@@ -94,7 +94,9 @@ jobs:
             grep -Fq "id=\"$section\"" /tmp/alpinoss-site.html
             grep -Fq "href=\"#$section\"" /tmp/alpinoss-site.html
           done
-          grep -q '../assets/alpinoss-official.jpg' /tmp/alpinoss-app.html
+          grep -q '../assets/alpinoss-logo.webp' /tmp/alpinoss-app.html
+          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.webp" -o /tmp/alpinoss-logo-check.webp
+          file /tmp/alpinoss-logo-check.webp | grep -q 'Web/P image'
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-app.html
           ! grep -q '1794828604878.jpg' /tmp/alpinoss-site.html
           echo "PASS: ALPINOSS inline portal artwork and all four homepage menu destinations are present."
