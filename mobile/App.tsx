@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import AlpinossModules from "./NexoraModules";
 import { API_BASE, apiRequest } from "./api";
-import { Alert, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View, Linking } from "react-native";
+import { Alert, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, Image, TextInput, TouchableOpacity, View, Linking } from "react-native";
 
 type Tab = "Home" | "Community" | "Marketplace" | "Business" | "Integrity" | "Profile";
 type Decision = "ACCEPT" | "REVIEW" | "REJECT";
@@ -174,7 +174,7 @@ export default function App() {
     <View pointerEvents="none" style={styles.bioStructure}><View style={styles.bioSpineLeft}/><View style={styles.bioSpineRight}/><View style={styles.bioCrossbarTop}/><View style={styles.bioCrossbarBottom}/><View style={styles.bioNodeTopLeft}/><View style={styles.bioNodeTopRight}/><View style={styles.bioNodeBottomLeft}/><View style={styles.bioNodeBottomRight}/><View style={styles.bioCableOne}/><View style={styles.bioCableTwo}/></View>
     <StatusBar barStyle="light-content" backgroundColor={C.bg}/>
     <View style={styles.header}>
-      <View><Text style={styles.brand}>ALPINOSS</Text><Text style={styles.tag}>MANY POSSIBILITIES</Text></View>
+      <Image source={require("../assets/alpinoss-logo.webp")} resizeMode="contain" style={{width:190,height:58}}/>
       <TouchableOpacity onPress={()=>go("Profile")} style={styles.accountButton}><Text style={styles.accountButtonText}>ACCOUNT ↗</Text></TouchableOpacity>
     </View>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -184,9 +184,9 @@ export default function App() {
         <View style={styles.brandHero}>
           <View style={styles.heroTopLine}><View style={styles.heroLine}/><Text style={styles.heroOverline}>A WORLD OF POSSIBILITIES</Text><View style={styles.heroLine}/></View>
           <View style={styles.heroWordmarkStage}>
-            <Text style={styles.heroWordmark}>ALPINOSS</Text>
-            <View style={styles.wordmarkUnderline}/>
-            <Text style={styles.heroTagline}>MANY POSSIBILITIES</Text>
+            <Image source={require("../assets/alpinoss-logo.webp")} resizeMode="contain" style={{width:"100%",height:190}}/>
+
+
           </View>
           <View style={styles.heroBottom}><Text style={styles.heroBottomText}>CONNECT  •  CREATE  •  EXPLORE</Text></View>
         </View>
