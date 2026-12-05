@@ -40,7 +40,7 @@ button.primary,.primary{display:inline-flex;align-items:center;justify-content:c
 </style>
 </head>
 <body>
-<div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork"><img src="../assets/alpinoss-logo.webp" alt="Official ALPINOSS metallic blue orbital logo" fetchpriority="high"></div>
+<div id="alpinoss-intro" role="button" tabindex="0" aria-label="Kliknij logo ALPINOSS, aby otworzyć menu"><img src="../assets/alpinoss-logo.webp" alt="Oficjalne logo ALPINOSS" fetchpriority="high"></div>
 <header class="wrap top"><a class="brand" href="../" aria-label="ALPINOSS — strona główna"><img src="../assets/alpinoss-logo.webp" alt="Oficjalne logo ALPINOSS"></a><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
 <section class="hero"><div class="eyebrow">YOUR ALPINOSS SPACE · FOUR AREAS</div><h1>Choose what you want to do.</h1><p class="muted">Choose an area below. You can manage your project, explore digital tools, find offers or connect with people.</p><div id="global-status" class="status" role="status" aria-live="polite"></div></section>
@@ -72,8 +72,11 @@ button.primary,.primary{display:inline-flex;align-items:center;justify-content:c
 "use strict";
 const intro=document.getElementById("alpinoss-intro");
 const introImage=intro.querySelector("img");
-function finishIntro(){window.setTimeout(()=>intro.classList.add("is-leaving"),3200);}
-if(introImage.complete){finishIntro();}else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",()=>intro.classList.add("is-leaving"),{once:true});window.setTimeout(()=>intro.classList.add("is-leaving"),8000);}
+function openMenu(){intro.classList.add("is-leaving");}
+intro.addEventListener("click",openMenu);
+intro.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openMenu();}});
+intro.style.cursor="pointer";
+introImage.addEventListener("error",openMenu,{once:true});
 const API="https://nexora-payment-integrity-api.onrender.com";
 const token=sessionStorage.getItem("alpinoss_web_token");
 const gate=document.getElementById("gate"),app=document.getElementById("workspace-app");
