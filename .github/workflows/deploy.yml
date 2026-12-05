@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Rebuild supplied ALPINOSS logo image
+        run: cat assets/logo-parts/*.txt | base64 -d > assets/alpinoss-logo.webp
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -83,7 +85,9 @@ jobs:
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
           grep -q 'class="brand-logo"' /tmp/alpinoss-site.html
-          grep -q 'assets/alpinoss-logo.svg' /tmp/alpinoss-site.html
+          grep -q 'assets/alpinoss-logo.webp' /tmp/alpinoss-site.html
+          curl --fail --silent --show-error --location "$URL/assets/alpinoss-logo.webp" -o /tmp/alpinoss-logo.webp
+          file /tmp/alpinoss-logo.webp | grep -q 'Web/P image'
           grep -q 'alpinoss-luxury-cabin' /tmp/alpinoss-site.html
           ! grep -q 'MATRIX visual direction' /tmp/alpinoss-site.html
           for section in technology marketplace community about; do
