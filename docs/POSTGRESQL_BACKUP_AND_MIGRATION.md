@@ -16,11 +16,13 @@
 
 Do not treat the grace period as a backup strategy. The database becomes inaccessible at expiry.
 
-## Current access limitation
+## Current verified recovery state — 5 December 2026
 
-The Render MCP SQL query failed because the database's external IP allowlist is empty. This does not prove the application cannot connect: Render services in the same region can use the database's internal connection URL.
+The Render connector lists the correct ALPINOSS workspace but currently returns no service or PostgreSQL resources. This is a connector visibility limitation, not proof that the database is absent. Project records identify PostgreSQL 18 instance `nexora-business-db` in Frankfurt, with Free-plan expiry listed as 12 December 2026 at 14:31:31 UTC.
 
-Verified encrypted logical backups are being produced by the existing Render API backup runner. Successful backup runs are recorded from 15 through 21 November 2026. The latest verified encrypted dump is `nexora-20261120T040403Z.dump.enc` (42,675 bytes; SHA-256 `f16216855c735d663e04ed035671a1bb1d88954769a43599b208ddd9ad769dba`). The 20 November GitHub Actions run and Render backup job both completed successfully. The active runner executes `pg_dump` in custom format, validates the plaintext archive with `pg_restore --list`, encrypts it, uploads the ciphertext and manifest to the private backup repository, downloads the uploaded assets again and verifies their SHA-256. **A restore into a separate recovery database has not yet been demonstrated.**
+Latest encrypted dump: `nexora-20261205T041723Z.dump.enc` (43,753 bytes; SHA-256 `024be64aeec9fb1056de0dd0d4d6b8d74becf00e1814f9cb500dcf403aa96ea7`). Scheduled backup run `47477812895` completed and verified encrypted asset read-back.
+
+Full restore of the 4 December backup passed in disposable PostgreSQL 18 on 4 December (private repository run `47336880242`; 14 tables and 34 indexes). The canonical private-repository OIDC workflow now defaults to the 5 December backup; its latest-backup restore result is still pending. The legacy public-repository workflow's BACKUP_READ_TOKEN failure is obsolete and does not affect the canonical workflow.
 
 ## Required backup procedure
 
