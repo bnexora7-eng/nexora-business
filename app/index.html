@@ -35,21 +35,21 @@ button.primary,.primary{display:inline-flex;align-items:center;justify-content:c
 .footer{margin-top:20px;padding:18px 0 30px;border-top:1px solid rgba(216,185,121,.22);color:#c8b99f;font-size:11px}.footer a{color:#e3c88f}
 #alpinoss-intro{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#020711;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease;padding:0}#alpinoss-intro:before{content:"";position:absolute;inset:-5%;background:url("../assets/alpinoss-logo.webp") center/cover no-repeat;filter:blur(22px) brightness(.72);transform:scale(1.08)}#alpinoss-intro img{position:relative;z-index:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}#alpinoss-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
 
-/* ALPINOSS clean book-like navigation */
+/* ALPINOSS minimal four-tile navigation */
 .top{display:none!important}
 .hero{display:none!important}
 #workspace-app{width:100%;min-height:calc(100vh - 24px)}
-.tabs{min-height:calc(100vh - 40px);align-content:center;align-items:stretch;margin:0 auto;padding:clamp(20px,7vh,72px) 0!important;gap:clamp(12px,2.4vw,22px)!important}
-.tabs button{min-height:clamp(145px,22vh,210px);background:linear-gradient(145deg,rgba(0,0,0,.78),rgba(14,10,6,.68));border:1px solid rgba(226,193,126,.78);box-shadow:0 12px 38px rgba(0,0,0,.56),inset 0 0 0 1px rgba(255,255,255,.08);backdrop-filter:blur(3px)}
-.tabs button strong{font-size:clamp(14px,2vw,20px);letter-spacing:.13em}
-.tabs button small{font-size:clamp(11px,1.3vw,13px)}
+.tabs{min-height:calc(100vh - 40px);align-content:center;align-items:center;justify-items:center;margin:0 auto;padding:clamp(20px,7vh,72px) 0!important;gap:clamp(12px,2.4vw,22px)!important}
+.tabs button{width:100%;max-width:390px;min-height:clamp(112px,16vh,158px);align-items:center;justify-content:center;text-align:center;padding:clamp(14px,2vw,22px);background:linear-gradient(145deg,rgba(0,0,0,.78),rgba(14,10,6,.68));border:1px solid rgba(226,193,126,.78);box-shadow:0 12px 38px rgba(0,0,0,.56),inset 0 0 0 1px rgba(255,255,255,.08);backdrop-filter:blur(3px)}
+.tabs button small{display:none!important}
+.tabs button strong{font-size:clamp(13px,1.8vw,18px);letter-spacing:.13em}
 body:before{background-image:linear-gradient(180deg,rgba(0,0,0,.20),rgba(0,0,0,.12) 48%,rgba(0,0,0,.30)),url("../assets/alpinoss-menu-background.webp");background-position:center center;background-size:contain}
 #workspace-app.page-open .tabs{display:none!important}
 main{padding-top:clamp(18px,4vh,36px)}
 @media(max-width:600px){
 #workspace-app{min-height:100vh}
 .tabs{min-height:calc(100vh - 24px);padding:24px 0!important;gap:12px!important}
-.tabs button{min-height:clamp(145px,21vh,190px);padding:17px 14px}
+.tabs button{min-height:clamp(112px,16vh,150px);padding:15px 12px}
 }
 
 @media(max-width:600px){.wrap{width:calc(100% - 26px)}.top{height:50px}.hero{padding:24px 0 13px}.hero h1{font-size:25px}.hero .muted{font-size:12px}.tabs{gap:9px;margin:8px auto 28px}.tabs button{min-height:132px;padding:15px 13px}.tabs button strong{font-size:13px;letter-spacing:.075em}.tabs button small{font-size:11px;line-height:1.4}.grid{grid-template-columns:1fr}main{padding-top:4px}.panel{padding:17px}.page-back{margin-bottom:12px}}
