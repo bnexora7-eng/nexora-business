@@ -82,8 +82,8 @@ jobs:
           done
           grep -q 'id="alpinoss-intro"' /tmp/alpinoss-app.html
           ! grep -q 'class="brand-visual"' /tmp/alpinoss-app.html
-          grep -q 'class="brand-emblem alpinoss-emblem"' /tmp/alpinoss-site.html
-          grep -q 'alpinoss-emblem' /tmp/alpinoss-site.html
+          grep -q 'class="brand-logo"' /tmp/alpinoss-site.html
+          grep -q 'assets/alpinoss-logo.svg' /tmp/alpinoss-site.html
           grep -q 'alpinoss-luxury-cabin' /tmp/alpinoss-site.html
           ! grep -q 'MATRIX visual direction' /tmp/alpinoss-site.html
           for section in technology marketplace community about; do
