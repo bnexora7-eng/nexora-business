@@ -41,9 +41,11 @@
       " / " + escapeHtml(item.event) + "</div>";
   }
   function record(data, decision, reason) {
-    const item = { time: new Date().toLocaleTimeString(), ...data, decision, reason };
+    const suppliedDecision = String(decision || "").toUpperCase();
+    const safeDecision = ["ACCEPT", "REVIEW", "REJECT"].includes(suppliedDecision) ? suppliedDecision : "REJECT";
+    const item = { time: new Date().toLocaleTimeString(), ...data, decision: safeDecision, reason: String(reason || "") };
     rows.unshift(item);
-    if (decision === "ACCEPT") accepted++; else flagged++;
+    if (safeDecision === "ACCEPT") accepted++; else flagged++;
     stats(); renderLog(); showDecision(item);
   }
   async function apiRequest(path, options = {}) {
@@ -121,12 +123,13 @@
     testBox.innerHTML = '<div class="muted">Running live API checks…</div>';
     try {
       if (!apiBase) throw new Error("API URL is not configured.");
-      const health = await apiRequest("/health");
+      const healthPath = window.ALPINOSS_DEMO_API_MODE === "netlify" ? "/v1/demo/events" : "/health";
+      const health = await apiRequest(healthPath);
       const stamp = Date.now();
       const cases = [
-        { label: "ACCEPT", event: "nexora-accept-" + stamp, status: "succeeded", expected: "ACCEPT" },
-        { label: "REVIEW", event: "nexora-review-" + stamp, status: "pending", expected: "REVIEW" },
-        { label: "REJECT", event: "nexora-reject-" + stamp, status: "failed", expected: "REJECT" }
+        { label: "ACCEPT", event: "alpinoss-accept-" + stamp, status: "succeeded", expected: "ACCEPT" },
+        { label: "REVIEW", event: "alpinoss-review-" + stamp, status: "pending", expected: "REVIEW" },
+        { label: "REJECT", event: "alpinoss-reject-" + stamp, status: "failed", expected: "REJECT" }
       ];
       const send = (item) => apiRequest("/v1/demo/events", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -137,7 +140,7 @@
         const answer = await send(item);
         outcomes.push({ label: item.label, pass: answer.decision === item.expected, detail: answer.decision + " — " + (answer.reason || "") });
       }
-      const duplicateId = "nexora-duplicate-" + stamp;
+      const duplicateId = "alpinoss-duplicate-" + stamp;
       const first = await send({ event: duplicateId, status: "succeeded" });
       const second = await send({ event: duplicateId, status: "succeeded" });
       outcomes.push({

@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../alpinoss-icon.svg">
-<meta name="theme-color" content="#07111f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" as="image" href="../assets/alpinoss-official.jpg" fetchpriority="high">
+<meta name="theme-color" content="#030916">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ALPINOSS">
 <meta name="description" content="ALPINOSS member workspace: business tools, community and marketplace.">
 <title>ALPINOSS Workspace</title>
 <style>
@@ -30,7 +35,7 @@ body{background:radial-gradient(ellipse at 50% 0,#0b3150 0,transparent 42%),radi
 .tabs button:before{content:"";position:absolute;inset:6px;border:1px solid #55dfff38;border-radius:8px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 78%,92% 78%,92% 100%,0 100%)}
 .tabs button:after{content:"";position:absolute;right:-35px;bottom:-55px;width:125px;height:125px;border:1px solid #25cfff33;transform:rotate(45deg);box-shadow:0 0 0 10px #00d9ff09,0 0 0 22px #00d9ff06}
 .tabs button:hover,.tabs button.active{transform:translateY(-2px);border-color:#00d9ff;box-shadow:inset 0 0 30px #00bfff25,0 0 22px #00bfff33,0 14px 28px #0008;background:linear-gradient(145deg,#103b59,#071b30)}
-.tabs button.active{color:#effcff}.tabs button:focus-visible{outline:3px solid #9ff5ff;outline-offset:4px}.tabs button[aria-pressed="true"]{border-color:#00d9ff}
+.tabs button.active{color:#effcff}.tabs button:focus-visible{outline:3px solid #9ff5ff;outline-offset:4px}.tabs button[aria-selected="true"]{border-color:#00d9ff}
 .tab-number{font-size:10px;letter-spacing:.22em;color:#68cfff;border:1px solid #287fb0;border-radius:5px;padding:4px 8px}
 .tab-symbol{position:absolute;top:20px;right:24px;font-size:25px;color:#55eaff;text-shadow:0 0 15px #00d9ff88}
 .tabs button strong{margin-top:9px;font-size:clamp(16px,2.3vw,21px);letter-spacing:.12em;color:#ff8999}
@@ -52,11 +57,16 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 /* Mobile menu layout aligned to the supplied portrait reference */
 @media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 22px}.tabs button{min-height:132px;padding:18px 20px}.tabs button strong{font-size:18px;letter-spacing:.12em}.tabs button small{max-width:82%;font-size:12px}.tab-symbol{right:22px;top:18px;font-size:24px}.tab-plus{right:19px;bottom:12px}}
 
-/* Full-screen ALPINOSS intro: show the untouched official artwork before the workspace menu */
-#alpinoss-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#020711;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
-#alpinoss-intro img{display:block;width:100vw;height:100dvh;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+/* Cinematic ALPINOSS opening: preserve the approved original artwork exactly */
+#alpinoss-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;width:100%;border:0;padding:0;cursor:pointer;color:inherit;background:radial-gradient(ellipse at 50% 48%,#092b49 0,#041426 42%,#01050d 100%);opacity:1;visibility:visible;isolation:isolate;transition:opacity .85s cubic-bezier(.22,.75,.22,1),visibility .85s ease}
+#alpinoss-intro:before,#alpinoss-intro:after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(88vw,82vh);aspect-ratio:1;border:1px solid #45cfff35;border-radius:50%;transform:translate(-50%,-50%) rotateX(68deg);box-shadow:0 0 42px #009dff19,inset 0 0 42px #009dff12;animation:alpinoss-intro-orbit 12s linear infinite}
+#alpinoss-intro:after{width:min(105vw,96vh);border-color:#a6f2ff19;animation-duration:19s;animation-direction:reverse}
+#alpinoss-intro img{display:block;position:relative;width:100vw;height:100dvh;max-width:100%;max-height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 28px #13aaff35);animation:alpinoss-logo-arrive 1.15s cubic-bezier(.16,.78,.22,1) both}
 #alpinoss-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#alpinoss-intro{transition:none}}
+#alpinoss-intro.is-leaving img{transform:scale(1.035);filter:brightness(1.25) drop-shadow(0 0 42px #29cfff77)}
+@keyframes alpinoss-logo-arrive{from{opacity:0;transform:scale(.91);filter:brightness(.65) drop-shadow(0 0 0 #13aaff00)}to{opacity:1;transform:scale(1);filter:brightness(1) drop-shadow(0 0 28px #13aaff35)}}
+@keyframes alpinoss-intro-orbit{to{transform:translate(-50%,-50%) rotateX(68deg) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#alpinoss-intro,#alpinoss-intro img{transition:none;animation:none}#alpinoss-intro:before,#alpinoss-intro:after{animation:none}}
 
 /* Clean premium ALPINOSS workspace menu — no secondary logo in the menu */
 .top{height:58px;justify-content:flex-end;border-bottom:1px solid #20435b}
@@ -80,24 +90,270 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 
 /* Final responsive safeguard: keep the four workspace areas in a 2×2 mobile grid */
 @media(max-width:700px){#workspace-app nav.tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+
+/* Cinematic ALPINOSS control hub — first structural navigation pass */
+.hero{isolation:isolate;min-height:188px;display:flex;flex-direction:column;justify-content:center;padding:30px 34px;margin:18px 0 20px;border:1px solid #28658a;border-radius:18px;background:linear-gradient(112deg,rgba(5,19,34,.98),rgba(8,38,59,.92) 58%,rgba(4,17,31,.98));box-shadow:inset 0 0 48px #008cc51c,0 18px 48px #0008}
+.hero>*:not(.hero-orbit){position:relative;z-index:2}
+.hero .muted{max-width:620px}
+.hero-orbit{position:absolute;z-index:1;right:7%;top:50%;width:150px;height:150px;transform:translateY(-50%);border:1px solid #3ccfff66;border-radius:50%;box-shadow:0 0 34px #00bfff20,inset 0 0 32px #00bfff14}
+.hero-orbit:before,.hero-orbit:after{content:"";position:absolute;inset:15px;border:1px solid #4bdcff55;border-radius:50%;transform:rotateX(68deg) rotate(25deg)}
+.hero-orbit:after{inset:-12px;border-color:#4bdcff35;transform:rotateX(68deg) rotate(-35deg)}
+.hero-orbit span{position:absolute;inset:37px;border:1px solid #5ce7ff99;border-radius:50%;background:radial-gradient(circle,#42dfff30,transparent 68%);box-shadow:0 0 28px #00cfff33}
+.hero-orbit i,.hero-orbit b{position:absolute;width:7px;height:7px;border-radius:50%;background:#a4f5ff;box-shadow:0 0 15px #00d9ff;top:17px;left:36px}
+.hero-orbit b{top:auto;left:auto;right:18px;bottom:39px}
+#workspace-app{display:grid;grid-template-columns:minmax(218px,260px) minmax(0,1fr);align-items:start;gap:clamp(18px,3vw,30px)}
+#workspace-app>.tabs{grid-column:1;grid-row:1;position:sticky;top:18px;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #1b5277;border-radius:16px;background:linear-gradient(155deg,#071b2df2,#04111ff5);box-shadow:inset 0 0 28px #00a6d51a,0 16px 36px #0007}
+#workspace-app>.tabs:before{content:"NAVIGATION / MODULES";display:block;padding:3px 8px 8px;color:#75dfff;font-size:9px;font-weight:800;letter-spacing:.2em}
+#workspace-app>.tabs button{width:100%;min-height:104px;flex:none;padding:15px 15px 14px 17px;border-radius:11px;background:linear-gradient(145deg,#102c43eF,#071727f5);text-align:left}
+#workspace-app>.tabs button strong{margin-top:5px;font-size:14px;letter-spacing:.12em}
+#workspace-app>.tabs button small{max-width:82%;font-size:11px}
+#workspace-app>.tabs button .tab-symbol{top:15px;right:17px}
+#workspace-app>.tabs button .tab-plus{right:14px;bottom:8px;font-size:20px}
+#workspace-app>main{grid-column:2;grid-row:1;min-width:0;padding:0 0 50px}
+#workspace-app>main>.panel:first-child{margin-top:0}
+#workspace-app .panel{backdrop-filter:blur(10px)}
+#workspace-app .panel h2{font-size:clamp(21px,2.4vw,29px)}
+#workspace-app .grid .panel{margin:0}
+#workspace-app .status{max-width:100%}
+@media(max-width:760px){
+ .hero{min-height:0;padding:26px 20px;margin:12px 0 14px}
+ .hero-orbit{right:5%;width:94px;height:94px;opacity:.5}
+ .hero h1{max-width:78%;font-size:clamp(24px,6vw,36px)}
+ .hero .muted{max-width:78%;font-size:13px}
+ #workspace-app{display:block}
+ #workspace-app>.tabs{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px;margin:0 0 16px}
+ #workspace-app>.tabs:before{grid-column:1/-1}
+ #workspace-app>.tabs button{min-height:132px;padding:15px 12px}
+ #workspace-app>.tabs button strong{font-size:13px;letter-spacing:.08em}
+ #workspace-app>.tabs button small{font-size:10px;max-width:90%}
+ #workspace-app>main{padding-bottom:32px}
+}
+@media(max-width:380px){
+ .hero-orbit{right:-12px;opacity:.28}
+ .hero h1,.hero .muted{max-width:100%}
+ #workspace-app>.tabs button{min-height:122px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #workspace-app>.tabs button{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease}
+ #workspace-app>.tabs button:hover{transform:translateY(-2px)}
+ .hero-orbit{animation:alpinoss-orbit 18s linear infinite}
+ @keyframes alpinoss-orbit{to{transform:translateY(-50%) rotate(360deg)}}
+}
+
+
+/* Accessible module panels and restrained cinematic transitions */
+[role="tabpanel"]:not(.hidden){animation:alpinoss-panel-in .28s ease both}
+[role="tab"]:focus-visible{outline:2px solid #9ff5ff;outline-offset:4px}
+@keyframes alpinoss-panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){[role="tabpanel"]:not(.hidden){animation:none}}
+
+/* AI Core and Account & Security module surfaces */
+.core-state{display:flex;align-items:center;gap:14px;padding:17px 18px;margin-top:22px;border:1px solid #8a7445;border-radius:12px;background:linear-gradient(110deg,#292515aa,#111c29)}
+.state-indicator{width:11px;height:11px;flex:none;border-radius:50%;background:#e8bc65;box-shadow:0 0 15px #e8bc6577}
+.core-state strong,.security-row strong{display:block;color:#f0f8ff;font-size:14px}
+.core-state small,.security-row small{display:block;color:#a9c2d6;font-size:12px;margin-top:3px}
+.module-state{display:inline-flex;align-items:center;margin-top:14px;padding:5px 8px;border:1px solid #39718c;border-radius:5px;color:#8deaff;font-size:9px;font-weight:850;letter-spacing:.13em}
+.security-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;border-bottom:1px solid #174565}
+.security-row .module-state{margin:0;flex:none}
+.security-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:22px}
+.security-actions .primary{width:auto;margin:0}
+.security-actions>a:not(.primary){color:#9feaff}
+@media(max-width:760px){.security-actions{align-items:stretch;flex-direction:column}.security-actions .primary{width:100%;text-align:center}}
+
+
+/* ALPINOSS hero refinement — clearer hierarchy and a more immersive control-hub surface */
+.hero{position:relative;overflow:hidden;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:28px;min-height:230px;padding:34px clamp(22px,4vw,48px);border-color:#286b91;background:linear-gradient(112deg,rgba(4,17,31,.99),rgba(7,37,57,.95) 58%,rgba(3,14,27,.99));box-shadow:inset 0 0 55px #00a9dc18,0 20px 52px #0009}
+.hero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.34;background:linear-gradient(90deg,transparent 49.8%,#43c9ed12 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#43c9ed0d 50%,transparent 50.2%);background-size:42px 42px;mask-image:linear-gradient(90deg,#000,transparent 78%)}
+.hero-copy{position:relative;z-index:2;max-width:680px}
+.hero .eyebrow{display:flex;align-items:center;gap:10px;color:#7feaff;font-size:10px;letter-spacing:.24em}
+.hero .eyebrow:before{content:"";width:20px;height:1px;background:#00d9ff;box-shadow:0 0 10px #00d9ff}
+.hero h1{max-width:650px;margin:12px 0 10px;font-size:clamp(32px,5.2vw,54px);line-height:1.04;letter-spacing:-.035em;text-shadow:0 0 26px #00aaff44}
+.hero .muted{max-width:540px;font-size:14px;line-height:1.7}
+.hero-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:25px;padding-top:16px;border-top:1px solid #2a6a8a88}
+.hero-meta>span{display:flex;flex-direction:column;gap:2px;padding:0 22px;border-right:1px solid #2a6a8a88}
+.hero-meta>span:first-child{padding-left:0}
+.hero-meta>span:last-child{border:0}
+.hero-meta strong{color:#e9fbff;font-size:19px;line-height:1;font-weight:800;letter-spacing:.06em}
+.hero-meta small{color:#8fb8cc;font-size:8px;font-weight:800;letter-spacing:.16em}
+.hero-meta .hero-meta-note{justify-content:center;color:#72dff8;font-size:9px;font-weight:800;letter-spacing:.13em}
+.hero-orbit{right:7%;width:174px;height:174px;border-color:#42d9ff88;box-shadow:0 0 45px #00bfff28,inset 0 0 38px #00bfff1c}
+.hero-orbit:before{inset:17px;transform:rotateX(68deg) rotate(25deg)}
+.hero-orbit:after{inset:-15px;transform:rotateX(68deg) rotate(-35deg)}
+.hero-orbit span{inset:42px}
+.hero-orbit i{animation:alpinoss-orbit 12s linear infinite}
+.hero-orbit b{animation:alpinoss-orbit 16s linear infinite reverse}
+@media(max-width:760px){
+ .hero{min-height:0;display:block;padding:26px 20px 22px}
+ .hero-copy{max-width:100%}
+ .hero h1{max-width:78%;font-size:clamp(26px,6.3vw,38px)}
+ .hero .muted{max-width:78%;font-size:12px}
+ .hero-orbit{right:5%;top:38%;width:100px;height:100px;opacity:.58}
+ .hero-meta{gap:0;margin-top:20px;padding-top:13px}
+ .hero-meta>span{padding:0 12px}
+ .hero-meta>span:first-child{padding-left:0}
+ .hero-meta strong{font-size:16px}
+ .hero-meta small{font-size:7px;letter-spacing:.1em}
+ .hero-meta .hero-meta-note{display:none}
+}
+@media(max-width:380px){
+ .hero h1,.hero .muted{max-width:100%}
+ .hero-orbit{right:-15px;top:24%;opacity:.25}
+ .hero-meta>span{padding:0 9px}
+ .hero-meta small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){.hero-orbit i,.hero-orbit b{animation:none}}
+
+
+/* ALPINOSS workspace finish pass — consistent depth, module surfaces and accessible controls */
+#workspace-app{position:relative;isolation:isolate}
+#workspace-app:before{content:"";position:absolute;z-index:-1;inset:-18px -24px 0;pointer-events:none;background:radial-gradient(ellipse at 68% 4%,#087eaa18,transparent 42%),linear-gradient(180deg,#06162922,transparent 48%)}
+#workspace-app>.tabs{align-self:start}
+#workspace-app>.tabs button{position:relative;isolation:isolate;min-height:96px;border-color:#245a78;background:linear-gradient(145deg,#102b41f5,#061526f7);box-shadow:inset 0 1px 0 #c5f5ff16,inset 0 -18px 30px #00101b55,0 9px 22px #0006}
+#workspace-app>.tabs button:before{content:"";position:absolute;z-index:-1;inset:5px;border:1px solid #6bdfff20;border-radius:8px;pointer-events:none}
+#workspace-app>.tabs button:after{content:"";position:absolute;z-index:-1;right:-42px;bottom:-52px;width:116px;height:116px;border:1px solid #55dfff25;border-radius:50%;box-shadow:0 0 0 10px #00d9ff08,0 0 0 22px #00d9ff05;pointer-events:none}
+#workspace-app>.tabs button.active{border-color:#39dfff;background:linear-gradient(145deg,#12405c,#081c30);box-shadow:inset 0 0 28px #00cfff1c,0 0 0 1px #00cfff30,0 0 24px #00bfff24,0 12px 25px #0008}
+#workspace-app>.tabs button.active .tab-number{border-color:#47dfff;color:#c5f8ff;background:#0a3b54}
+#workspace-app>.tabs button strong{color:#d9f8ff}
+#workspace-app>.tabs button.active strong{color:#fff;text-shadow:0 0 14px #00cfff55}
+#workspace-app>.tabs button small{color:#a9c5d8}
+#workspace-app>.tabs button:focus-visible{outline:2px solid #b6f5ff;outline-offset:3px}
+#workspace-app>main>section{scroll-margin-top:24px;animation:alpinoss-panel-in .32s ease both}
+#workspace-app .panel{position:relative;border-color:#225b7b;background:linear-gradient(145deg,rgba(12,39,60,.97),rgba(5,18,33,.98));box-shadow:inset 0 1px 0 #d6f7ff12,inset 0 -28px 45px #00101b44,0 14px 30px #0006}
+#workspace-app .panel:after{content:"";position:absolute;top:0;left:22px;width:78px;height:1px;background:linear-gradient(90deg,#00d9ff,transparent);box-shadow:0 0 12px #00d9ff66;pointer-events:none}
+#workspace-app .panel h2{margin-top:8px;font-size:clamp(21px,2.4vw,29px);line-height:1.2}
+#workspace-app .panel h3{color:#e7f8ff;letter-spacing:.015em}
+#workspace-app .panel .eyebrow{color:#77dff8;font-size:9px;letter-spacing:.2em}
+#workspace-app .grid{align-items:stretch}
+#workspace-app .grid>.panel{height:100%;margin:0}
+#workspace-app .field{margin:17px 0}
+#workspace-app label{color:#a8c8da;font-size:10px;letter-spacing:.13em}
+#workspace-app input,#workspace-app textarea,#workspace-app select{border-color:#285a78;background:rgba(2,14,26,.88);border-radius:9px;transition:border-color .18s,box-shadow .18s}
+#workspace-app input:hover,#workspace-app textarea:hover,#workspace-app select:hover{border-color:#4384a4}
+#workspace-app input:focus,#workspace-app textarea:focus,#workspace-app select:focus{outline:2px solid #00d9ff35;border-color:#42ddff;box-shadow:0 0 0 4px #00cfff12}
+#workspace-app button.primary,#workspace-app a.primary{border:1px solid #69eaff;background:linear-gradient(100deg,#00bde9,#70edff);color:#031522;box-shadow:0 5px 18px #00bfff20;transition:transform .18s,box-shadow .18s,filter .18s}
+#workspace-app button.primary:hover,#workspace-app a.primary:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 7px 23px #00bfff35}
+#workspace-app button.primary:focus-visible,#workspace-app a.primary:focus-visible{outline:2px solid #d5fbff;outline-offset:3px}
+#workspace-app .notice{margin-top:18px;padding:16px 18px;border:1px solid #356c88;border-radius:11px;background:linear-gradient(110deg,#0b2b40,#091a2b)}
+#workspace-app .notice strong{color:#bcefff}
+#workspace-app .notice p{margin-bottom:0;color:#a9c2d6}
+#workspace-app .core-state{border-color:#286b89;background:linear-gradient(110deg,#0b3045,#0a1c2d)}
+#workspace-app .state-indicator{background:#45e3ff;box-shadow:0 0 16px #00d9ff99}
+#workspace-app .module-state{border-color:#347a98;background:#09283a;color:#a9efff}
+#workspace-app .security-row{border-bottom-color:#1d4b68}
+#workspace-app .security-actions>a:not(.primary){text-decoration-color:#4bcff0;text-underline-offset:4px}
+#workspace-app .status{border-radius:10px}
+#workspace-app .empty{border-color:#2a5c78;background:#071a2a}
+#workspace-app .item{border-bottom-color:#1d4a65}
+#workspace-app .price{color:#6beaff}
+.footer{margin-top:12px;border-top-color:#1c4965;color:#8daec2}
+.footer a{color:#8ceaff;text-underline-offset:3px}
+@keyframes alpinoss-panel-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ #workspace-app>.tabs{border-color:#1e526f;background:linear-gradient(145deg,#071a2bf2,#04111ff5)}
+ #workspace-app>.tabs button{min-height:128px;padding:16px 13px}
+ #workspace-app>.tabs button strong{font-size:13px}
+ #workspace-app>.tabs button small{font-size:10px}
+ #workspace-app .panel{padding:20px}
+ #workspace-app .grid{gap:12px}
+}
+@media(max-width:380px){
+ #workspace-app>.tabs{gap:8px}
+ #workspace-app>.tabs button{min-height:120px;padding:14px 11px}
+ #workspace-app>.tabs button strong{font-size:12px;letter-spacing:.07em}
+ #workspace-app .panel{padding:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #workspace-app>main>section{animation:none}
+ #workspace-app>.tabs button,#workspace-app button.primary,#workspace-app a.primary{transition:none}
+}
+
+
+/* Cinematic command-room visualization based on the supplied ALPINOSS film */
+.hero{min-height:290px;gap:12px;padding:32px clamp(22px,3vw,38px)}
+.hero-copy{width:55%;max-width:620px;flex:none}
+.hero-scene{position:relative;isolation:isolate;width:45%;height:230px;min-width:300px;flex:1;perspective:900px;overflow:visible}
+.scene-floor{position:absolute;inset:10px 0 0;transform:rotateX(59deg) rotateZ(-16deg) scale(1.06);transform-origin:center 58%;border:1px solid #3ddcff35;background:linear-gradient(90deg,#2ad7ff10 1px,transparent 1px),linear-gradient(#2ad7ff10 1px,transparent 1px),radial-gradient(ellipse at center,#0d83a833,transparent 66%);background-size:24px 24px,24px 24px,100% 100%;box-shadow:inset 0 0 38px #00bfff18,0 0 34px #00bfff14;mask-image:radial-gradient(ellipse at center,#000 35%,transparent 78%)}
+.scene-core{position:absolute;z-index:4;left:50%;top:52%;width:112px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);border:1px solid #7ceeffa6;border-radius:50%;background:radial-gradient(circle,#0c5575 0,#08243a 54%,#041321 72%);box-shadow:0 0 18px #00d9ff77,0 0 52px #00bfff4a,inset 0 0 26px #6cecff55}
+.scene-core:before,.scene-core:after{content:"";position:absolute;inset:-10px;border:1px solid #51dfff7a;border-radius:50%;transform:rotateX(68deg) rotate(25deg)}
+.scene-core:after{inset:-18px;border-color:#51dfff42;transform:rotateX(68deg) rotate(-35deg)}
+.scene-core strong{z-index:2;color:#e9fbff;font-size:12px;letter-spacing:.14em;text-shadow:0 0 12px #00d9ff}
+.scene-core small{z-index:2;margin-top:3px;color:#7feaff;font-size:6px;letter-spacing:.2em}
+.scene-core>i{position:absolute;top:8px;right:13px;width:5px;height:5px;border-radius:50%;background:#c3fbff;box-shadow:0 0 12px #00eaff}
+.scene-core-ring{position:absolute;inset:-27px;border:1px dashed #52dcff4a;border-radius:50%;animation:scene-spin 24s linear infinite}
+.scene-core-ring-2{inset:-36px;border-style:solid;border-color:#3bdcff25;animation-duration:34s;animation-direction:reverse}
+.scene-link{position:absolute;z-index:1;left:50%;top:52%;height:1px;transform-origin:left center;background:linear-gradient(90deg,#52eaffaa,#38cfff22);box-shadow:0 0 7px #00cfff77}
+.scene-link:after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-radius:50%;background:#b6faff;box-shadow:0 0 9px #00dfff}
+.scene-link-1{width:132px;transform:rotate(-147deg)}
+.scene-link-2{width:142px;transform:rotate(-31deg)}
+.scene-link-3{width:139px;transform:rotate(22deg)}
+.scene-link-4{width:137px;transform:rotate(153deg)}
+.scene-link-5{width:102px;transform:rotate(-90deg)}
+.scene-link-6{width:104px;transform:rotate(90deg)}
+.scene-station{position:absolute;z-index:3;width:108px;min-height:49px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 9px;border:1px solid #54dfff80;border-radius:5px;background:linear-gradient(145deg,#103650ed,#061626f5);box-shadow:inset 0 0 15px #00cfff22,0 0 17px #00aaff20;transform:translate(-50%,-50%) skewY(-2deg)}
+.scene-station:before{content:"";position:absolute;inset:3px;border:1px solid #5ce4ff28;border-radius:3px;pointer-events:none}
+.scene-station i{color:#8ceeff;font-size:13px;font-style:normal;line-height:1;text-shadow:0 0 9px #00dfff}
+.scene-station b{color:#e2f8ff;font-size:7px;letter-spacing:.13em;white-space:nowrap}
+.scene-station span{display:block;width:60%;height:2px;margin-top:2px;background:linear-gradient(90deg,#00d9ff,#00d9ff00);box-shadow:0 0 7px #00d9ff66}
+.scene-station-1{left:20%;top:19%}
+.scene-station-2{left:79%;top:19%}
+.scene-station-3{left:91%;top:68%}
+.scene-station-4{left:9%;top:68%}
+.scene-station-5{left:50%;top:2%}
+.scene-station-6{left:50%;top:98%}
+@keyframes scene-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){
+ .hero{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:24px 18px 15px}
+ .hero-copy{width:100%;max-width:100%}
+ .hero h1,.hero .muted{max-width:100%}
+ .hero-scene{width:100%;min-width:0;height:205px;flex:none;margin-top:5px}
+ .scene-core{width:88px;height:88px}
+ .scene-station{width:94px;min-height:43px;padding:6px 7px}
+ .scene-station b{font-size:6px}
+ .scene-station-1{left:18%;top:22%}
+ .scene-station-2{left:82%;top:22%}
+ .scene-station-3{left:87%;top:72%}
+ .scene-station-4{left:13%;top:72%}
+ .scene-station-5{top:0}
+ .scene-station-6{top:100%}
+ .scene-link-1,.scene-link-2{width:106px}
+ .scene-link-3,.scene-link-4{width:108px}
+ .scene-link-5,.scene-link-6{width:85px}
+}
+@media(max-width:380px){
+ .hero-scene{height:185px;transform:scale(.94);transform-origin:top center;margin-bottom:-8px}
+ .scene-station{width:84px}
+}
+@media(prefers-reduced-motion:reduce){.scene-core-ring,.scene-core-ring-2{animation:none}}
+
 </style>
 </head>
 <body>
-<div id="alpinoss-intro" role="img" aria-label="ALPINOSS — official opening artwork"><img src="../assets/alpinoss-official.jpg" alt="Official ALPINOSS logo — NEXT LEVEL TOGETHER — EST. 2026" fetchpriority="high"></div>
+<button id="alpinoss-intro" type="button" aria-label="Otwórz menu ALPINOSS"><img src="../assets/alpinoss-official.jpg" alt="ALPINOSS — Next Level Together" fetchpriority="high" decoding="async"></button>
 <header class="wrap top"><div class="top-actions"><a href="../account/">Account</a><span aria-hidden="true">·</span><button id="signout" type="button" hidden>Sign out</button></div></header>
 <div class="wrap">
-<section class="hero"><div class="eyebrow">YOUR ALPINOSS SPACE · FOUR AREAS</div><h1>Choose what you want to do.</h1><p class="muted">Choose an area below. You can manage your project, explore digital tools, find offers or connect with people.</p><div id="global-status" class="status" role="status" aria-live="polite"></div></section>
+<section class="hero"><div class="hero-copy"><div class="eyebrow">ALPINOSS SYSTEM · CONTROL HUB</div><h1>Your workspace, in one place.</h1><p class="muted">A single demonstration environment for your project, digital tools, marketplace and community.</p><div class="hero-meta" aria-label="Workspace overview"><span><strong>06</strong><small>AVAILABLE MODULES</small></span><span><strong>01</strong><small>DEMO WORKSPACE</small></span><span class="hero-meta-note">ONE SYSTEM · MANY POSSIBILITIES</span></div></div><div id="global-status" class="status" role="status" aria-live="polite"></div><div class="hero-scene" aria-hidden="true">
+ <div class="scene-floor"></div>
+ <div class="scene-link scene-link-1"></div><div class="scene-link scene-link-2"></div><div class="scene-link scene-link-3"></div><div class="scene-link scene-link-4"></div><div class="scene-link scene-link-5"></div><div class="scene-link scene-link-6"></div>
+ <div class="scene-core"><span class="scene-core-ring"></span><span class="scene-core-ring scene-core-ring-2"></span><strong>ALPINOSS</strong><small>CONTROL CORE</small><i></i></div>
+ <div class="scene-station scene-station-1"><i>✧</i><b>MY SPACE</b><span></span></div>
+ <div class="scene-station scene-station-2"><i>⌘</i><b>DIGITAL TOOLS</b><span></span></div>
+ <div class="scene-station scene-station-3"><i>◇</i><b>MARKETPLACE</b><span></span></div>
+ <div class="scene-station scene-station-4"><i>◎</i><b>COMMUNITY</b><span></span></div>
+ <div class="scene-station scene-station-5"><i>◉</i><b>AI CORE</b><span></span></div>
+ <div class="scene-station scene-station-6"><i>⌑</i><b>SECURITY</b><span></span></div>
+</div></section>
 <section id="gate" class="panel hidden"><h2 id="gate-title">Sign in required</h2><p id="gate-copy" class="muted">Sign in to your ALPINOSS account to use the workspace.</p><a href="../account/" class="primary" style="display:inline-block;text-decoration:none">Open account</a></section>
 <div id="workspace-app" class="hidden">
-<nav class="tabs" aria-label="Workspace sections"><button class="active" type="button" data-tab="business" aria-controls="tab-business" aria-pressed="true"><span class="tab-number">01</span><span class="tab-symbol">✧</span><strong>MY SPACE</strong><small>Your project details and personal workspace</small><span class="tab-plus">+</span></button><button type="button" data-tab="technology" aria-controls="tab-technology" aria-pressed="false"><span class="tab-number">02</span><span class="tab-symbol">⌘</span><strong>DIGITAL TOOLS</strong><small>Technology, automation and practical tools</small><span class="tab-plus">+</span></button><button type="button" data-tab="marketplace" aria-controls="tab-marketplace" aria-pressed="false"><span class="tab-number">03</span><span class="tab-symbol">◇</span><strong>MARKETPLACE</strong><small>Find products, services and offers</small><span class="tab-plus">+</span></button><button type="button" data-tab="community" aria-controls="tab-community" aria-pressed="false"><span class="tab-number">04</span><span class="tab-symbol">◎</span><strong>COMMUNITY</strong><small>Meet people and share ideas</small><span class="tab-plus">+</span></button></nav>
+<nav class="tabs" role="tablist" aria-label="Workspace sections"><button id="tab-trigger-business" class="active" type="button" role="tab" tabindex="0" aria-selected="true" data-tab="business" aria-controls="tab-business"><span class="tab-number">01</span><span class="tab-symbol">✧</span><strong>MY SPACE</strong><small>Your project details and personal workspace</small><span class="tab-plus">+</span></button><button id="tab-trigger-technology" type="button" role="tab" tabindex="-1" aria-selected="false" data-tab="technology" aria-controls="tab-technology"><span class="tab-number">02</span><span class="tab-symbol">⌘</span><strong>DIGITAL TOOLS</strong><small>Technology, automation and practical tools</small><span class="tab-plus">+</span></button><button id="tab-trigger-marketplace" type="button" role="tab" tabindex="-1" aria-selected="false" data-tab="marketplace" aria-controls="tab-marketplace"><span class="tab-number">03</span><span class="tab-symbol">◇</span><strong>MARKETPLACE</strong><small>Find products, services and offers</small><span class="tab-plus">+</span></button><button id="tab-trigger-community" type="button" role="tab" tabindex="-1" aria-selected="false" data-tab="community" aria-controls="tab-community"><span class="tab-number">04</span><span class="tab-symbol">◎</span><strong>COMMUNITY</strong><small>Meet people and share ideas</small><span class="tab-plus">+</span></button><button id="tab-trigger-ai-core" type="button" role="tab" tabindex="-1" aria-selected="false" data-tab="ai-core" aria-controls="tab-ai-core"><span class="tab-number">05</span><span class="tab-symbol">◉</span><strong>AI CORE</strong><small>Central intelligence and connected capabilities</small><span class="tab-plus">+</span></button><button id="tab-trigger-security" type="button" role="tab" tabindex="-1" aria-selected="false" data-tab="security" aria-controls="tab-security"><span class="tab-number">06</span><span class="tab-symbol">⌑</span><strong>ACCOUNT & SECURITY</strong><small>Your access, session and account controls</small><span class="tab-plus">+</span></button>
+</nav>
 <main>
-<section id="tab-business">
-<div class="panel"><div class="eyebrow">YOUR PROJECT</div><h2>Your project details</h2><p class="muted">Save your business or project name, a short description and your goals.</p>
+<section id="tab-business" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-business" aria-hidden="false">
+<div class="panel"><div class="eyebrow">YOUR PROJECT</div><h2>Your project details</h2><p class="muted" id="workspace-description">Save your business or project name, a short description and your goals.</p>
 <form id="workspace-form"><div class="field"><label for="business-name">BUSINESS NAME</label><input id="business-name" maxlength="100" placeholder="Your business or project"></div><div class="field"><label for="tagline">SHORT DESCRIPTION</label><input id="tagline" maxlength="180" placeholder="What do you offer?"></div><div class="field"><label for="goals">GOALS AND NOTES</label><textarea id="goals" maxlength="4000" placeholder="Describe what you want to build…"></textarea></div><button class="primary" type="submit">Save workspace</button></form><div id="workspace-status" class="status" role="status"></div></div>
 <div class="panel"><div class="eyebrow">AI PLANNING · NOT ACTIVE YET</div><h2>Plan a business idea</h2><p class="muted">This planning tool is not available yet. We will make it available only after the service has been configured and tested.</p>
 <div class="notice" role="status"><strong>Not available yet.</strong><p>Live AI planning is switched off. It will not send your information to an AI provider or make paid requests until the feature has been configured, tested and approved.</p></div></div>
 </section>
-<section id="tab-technology" class="hidden">
+<section id="tab-technology" class="hidden" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-technology" aria-hidden="true">
 <div class="panel"><div class="eyebrow">DIGITAL TOOLS</div><h2>Technology and tools</h2><p class="muted">Explore a safe demonstration and check whether the ALPINOSS website service is responding. These demonstrations do not connect to your bank or process real payments.</p>
 <div class="grid">
 <div class="panel"><div class="eyebrow">01 / PAYMENT INTEGRITY</div><h3>Payment safety demonstration</h3><p class="muted">Try sample payment events and see how the demonstration labels them: ACCEPT, REVIEW or REJECT. The examples are simulated.</p><a class="primary" style="display:inline-block;text-decoration:none;margin-top:10px" href="../payment-integrity-demo/demo.html" target="_blank" rel="noopener">Open technology demo</a><p class="fine" style="margin-top:12px">Demo only: no bank connection, no live payments and no certified fraud detection. Never enter real customer or banking data.</p></div>
@@ -105,36 +361,62 @@ button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;b
 </div>
 <div class="panel"><div class="eyebrow">03 / AI CAPABILITY</div><h3>Business AI planning</h3><p class="muted">AI planning is not available yet. No paid AI requests are enabled.</p><a href="#tab-business" id="back-to-platform">Return to Platform</a></div>
 </section>
-<section id="tab-community" class="hidden"><div class="panel"><div class="eyebrow">COMMUNITY</div><h2>Share an idea</h2><p class="muted">Write a short update or ask other members a question. Published posts can be seen by other members.</p><form id="post-form"><div class="field"><label for="post-body">YOUR POST</label><textarea id="post-body" maxlength="1000" required placeholder="Write something useful…"></textarea></div><button class="primary" type="submit">Publish post</button></form><div id="post-status" class="status" role="status"></div></div><div class="panel"><h2>Latest posts</h2><div id="posts"><div class="empty">Loading posts…</div></div></div></section>
-<section id="tab-marketplace" class="hidden"><div class="panel"><div class="eyebrow">MARKETPLACE</div><h2>Find or share an offer</h2><p class="muted">Browse available offers or publish a product or service of your own. Published offers can be seen by other members.</p><form id="listing-form"><div class="grid"><div class="field"><label for="listing-title">TITLE</label><input id="listing-title" maxlength="100" required placeholder="What are you offering?"></div><div class="field"><label for="listing-category">CATEGORY</label><select id="listing-category"><option value="service">Service</option><option value="product">Product</option><option value="digital">Digital</option></select></div></div><div class="field"><label for="listing-description">DESCRIPTION</label><textarea id="listing-description" maxlength="1000" required placeholder="Describe the offer…"></textarea></div><div class="field"><label for="listing-price">PRICE IN EUR</label><input id="listing-price" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="e.g. 25.00"></div><button class="primary" type="submit">Publish listing</button></form><div id="listing-status" class="status" role="status"></div></div><div class="panel"><h2>Available listings</h2><div id="listings"><div class="empty">Loading listings…</div></div></div></section>
+<section id="tab-community" class="hidden" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-community" aria-hidden="true"><div class="panel"><div class="eyebrow">COMMUNITY</div><h2>Share an idea</h2><p class="muted" id="community-description">Write a short update or ask other members a question. Published posts can be seen by other members.</p><form id="post-form"><div class="field"><label for="post-body">YOUR POST</label><textarea id="post-body" maxlength="1000" required placeholder="Write something useful…"></textarea></div><button class="primary" type="submit">Publish post</button></form><div id="post-status" class="status" role="status"></div></div><div class="panel"><h2>Latest posts</h2><div id="posts"><div class="empty">Loading posts…</div></div></div></section>
+<section id="tab-marketplace" class="hidden" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-marketplace" aria-hidden="true"><div class="panel"><div class="eyebrow">MARKETPLACE</div><h2>Find or share an offer</h2><p class="muted" id="marketplace-description">Browse available offers or publish a product or service of your own. Published offers can be seen by other members.</p><form id="listing-form"><div class="grid"><div class="field"><label for="listing-title">TITLE</label><input id="listing-title" maxlength="100" required placeholder="What are you offering?"></div><div class="field"><label for="listing-category">CATEGORY</label><select id="listing-category"><option value="service">Service</option><option value="product">Product</option><option value="digital">Digital</option></select></div></div><div class="field"><label for="listing-description">DESCRIPTION</label><textarea id="listing-description" maxlength="1000" required placeholder="Describe the offer…"></textarea></div><div class="field"><label for="listing-price">PRICE IN EUR</label><input id="listing-price" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="e.g. 25.00"></div><button class="primary" type="submit">Publish listing</button></form><div id="listing-status" class="status" role="status"></div></div><div class="panel"><h2>Available listings</h2><div id="listings"><div class="empty">Loading listings…</div></div></div></section>
+
+<section id="tab-ai-core" class="hidden" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-ai-core" aria-hidden="true">
+<div class="panel"><div class="eyebrow">ALPINOSS INTELLIGENCE LAYER · AI CORE</div><h2>One intelligence layer. Connected modules.</h2><p class="muted">AI Core is designed as the shared intelligence layer for My Space, Digital Tools, Marketplace and Community. Live AI execution is not enabled yet.</p><div class="core-state"><span class="state-indicator" aria-hidden="true"></span><div><strong>Configuration required</strong><small>AI provider is not connected. No live AI requests are being sent.</small></div></div></div>
+<div class="grid">
+<div class="panel"><div class="eyebrow">01 / BUSINESS INTELLIGENCE</div><h3>Project understanding</h3><p class="muted">A future assistant will use the project context you choose to provide and help organize plans, tasks and decisions.</p><span class="module-state">PLANNED · NOT ACTIVE</span></div>
+<div class="panel"><div class="eyebrow">02 / AUTOMATION</div><h3>Workflow engine</h3><p class="muted">A future layer for connected workflows and repeatable tasks, with explicit permissions and execution history.</p><span class="module-state">PLANNED · NOT ACTIVE</span></div>
+<div class="panel"><div class="eyebrow">03 / USAGE CONTROLS</div><h3>Smart Conversion Engine</h3><p class="muted">Designed for transparent usage limits, clear free-plan allowances and user-controlled upgrades. No paid AI usage is enabled.</p><span class="module-state">DESIGN · NOT ACTIVE</span></div>
+<div class="panel"><div class="eyebrow">04 / CONNECTED PLATFORM</div><h3>Shared module context</h3><p class="muted">The architecture will allow enabled modules to exchange only the data and permissions required for each task.</p><span class="module-state">ARCHITECTURE · IN PROGRESS</span></div>
+</div>
+</section>
+<section id="tab-security" class="hidden" role="tabpanel" tabindex="0" aria-labelledby="tab-trigger-security" aria-hidden="true">
+<div class="panel"><div class="eyebrow">ACCOUNT & SECURITY</div><h2>Your access and account controls</h2><p class="muted">Manage your ALPINOSS account and review the current browser session.</p><div class="security-row"><div><strong>Signed-in account</strong><small id="security-email">Account email is not available in this browser session.</small></div><span class="module-state">PRIVATE</span></div><div class="security-row"><div><strong>Session status</strong><small id="session-state">Session validation is pending.</small></div><span class="module-state">SESSION</span></div><div class="security-actions"><a class="primary" href="../account/" style="display:inline-block;text-decoration:none">Open account settings</a><a href="../privacy/">Privacy information</a><button class="primary" id="security-signout" type="button">Sign out of this session</button></div><p class="fine">Signing out removes this browser session token. It does not delete your ALPINOSS account.</p></div>
+</section>
 </main></div>
 <footer class="footer">ALPINOSS · Member workspace · <a href="../privacy/">Privacy</a> · <a href="mailto:alpinoosalpinoos@gmail.com">Support</a></footer>
 </div>
 <script>
 (function(){
 "use strict";
+function safeSessionGet(key){try{return window.sessionStorage.getItem(key);}catch{return null;}}
+function safeSessionSet(key,value){try{window.sessionStorage.setItem(key,value);return true;}catch{return false;}}
+function safeSessionRemove(key){try{window.sessionStorage.removeItem(key);return true;}catch{return false;}}
 const intro=document.getElementById("alpinoss-intro");
 const introImage=intro.querySelector("img");
-function finishIntro(){window.setTimeout(()=>intro.classList.add("is-leaving"),3200);}
-if(introImage.complete){finishIntro();}else{introImage.addEventListener("load",finishIntro,{once:true});introImage.addEventListener("error",()=>intro.classList.add("is-leaving"),{once:true});window.setTimeout(()=>intro.classList.add("is-leaving"),8000);}
+function hideIntro(){intro.classList.add("is-leaving");intro.disabled=true;}
+intro.addEventListener("click",hideIntro);
+if(introImage.complete&&introImage.naturalWidth===0){hideIntro();}
+else{introImage.addEventListener("error",hideIntro,{once:true});}
 const API="https://nexora-payment-integrity-api.onrender.com";
-const token=sessionStorage.getItem("alpinoss_web_token");
+const token=safeSessionGet("alpinoss_web_token");
 const gate=document.getElementById("gate"),app=document.getElementById("workspace-app");
 const $=id=>document.getElementById(id);
 function status(id,message,type){const node=$(id);node.textContent=message;node.className="status "+(type||"");}
-async function request(path,options){const headers={...(options&&options.headers||{}),Authorization:"Bearer "+token};const response=await fetch(API+path,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok){const e=new Error(data.error||"ALPINOSS service is temporarily unavailable.");e.status=response.status;throw e;}return data;}
+async function request(path,options){if(!token)throw new Error("Zaloguj się, aby używać funkcji zapisujących dane.");const headers={...(options&&options.headers||{}),Authorization:"Bearer "+token};const response=await fetch(API+path,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok){const e=new Error(data.error||"ALPINOSS service is temporarily unavailable.");e.status=response.status;throw e;}return data;}
 function node(tag,className,text){const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;}
+const demoMemory={};
+function readDemo(key,fallback){if(Object.prototype.hasOwnProperty.call(demoMemory,key))return demoMemory[key];try{const value=safeSessionGet("alpinoss_demo_"+key);if(value){demoMemory[key]=JSON.parse(value);return demoMemory[key];}}catch{}demoMemory[key]=fallback;return fallback;}
+function writeDemo(key,value){demoMemory[key]=value;safeSessionSet("alpinoss_demo_"+key,JSON.stringify(value));return value;}
+const samplePosts=[{body:"Demo example: share a project milestone and invite feedback from the community.",created_at:"2026-12-04T09:00:00.000Z",demo:true}];
+const sampleListings=[{title:"Website launch checklist",description:"A sample digital resource for planning a website launch.",category:"digital",price:19,created_at:"2026-12-04T09:00:00.000Z",demo:true},{title:"Project planning session",description:"A sample service listing used only to demonstrate Marketplace cards.",category:"service",price:49,created_at:"2026-12-04T09:00:00.000Z",demo:true}];
 function showGate(title,copy){gate.classList.remove("hidden");$("gate-title").textContent=title;$("gate-copy").textContent=copy;}
-async function loadWorkspace(){const data=await request("/v1/business/workspace");const w=data.workspace||{};$("business-name").value=w.business_name||"";$("tagline").value=w.tagline||"";$("goals").value=w.goals||"";}
-async function loadPosts(){const box=$("posts");box.replaceChildren();try{const data=await request("/v1/community/posts");if(!data.posts||!data.posts.length){box.append(node("div","empty","No posts yet. Start the conversation."));return;}for(const p of data.posts){const item=node("article","item");item.append(node("h3","","Community post"));item.append(node("p","",p.body));item.append(node("div","meta",new Date(p.created_at).toLocaleString()));box.append(item);}}catch(e){box.append(node("div","empty",e.message));}}
-async function loadListings(){const box=$("listings");box.replaceChildren();try{const data=await request("/v1/marketplace/listings");if(!data.listings||!data.listings.length){box.append(node("div","empty","No listings yet. Publish the first offer."));return;}for(const p of data.listings){const item=node("article","item");item.append(node("h3","",p.title));item.append(node("p","",p.description));item.append(node("div","meta",(p.category||"").toUpperCase()+" · "+new Date(p.created_at).toLocaleDateString()));item.append(node("div","price","€"+Number(p.price).toFixed(2)));box.append(item);}}catch(e){box.append(node("div","empty",e.message));}}
-async function checkTechnology(){const button=$("api-check");button.disabled=true;status("api-status","Checking ALPINOSS API…");try{const data=await request("/health");status("api-status","API reachable. "+JSON.stringify(data),"ok");}catch(e){status("api-status","API check failed: "+e.message,"error");}finally{button.disabled=false;}}$("api-check").addEventListener("click",checkTechnology);$("back-to-platform").addEventListener("click",()=>{document.querySelector('[data-tab="business"]').click();});
-document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>{const selected=b===button;b.classList.toggle("active",selected);b.setAttribute("aria-pressed",String(selected));});["business","technology","marketplace","community"].forEach(key=>$("tab-"+key).classList.toggle("hidden",key!==button.dataset.tab));if(button.dataset.tab==="technology")checkTechnology();}));
-$("workspace-form").addEventListener("submit",async e=>{e.preventDefault();try{await request("/v1/business/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_name:$("business-name").value,tagline:$("tagline").value,goals:$("goals").value})});status("workspace-status","Workspace saved.","ok");}catch(err){status("workspace-status",err.message,"error");}});
-$("post-form").addEventListener("submit",async e=>{e.preventDefault();try{await request("/v1/community/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({body:$("post-body").value})});$("post-body").value="";status("post-status","Your post has been published.","ok");await loadPosts();}catch(err){status("post-status",err.message,"error");}});
-$("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{await request("/v1/marketplace/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("listing-title").value,description:$("listing-description").value,category:$("listing-category").value,price:$("listing-price").value})});$("listing-form").reset();status("listing-status","Your listing has been published.","ok");await loadListings();}catch(err){status("listing-status",err.message,"error");}});
-$("signout").addEventListener("click",async()=>{try{await request("/v1/auth/logout",{method:"POST"});}catch{}sessionStorage.removeItem("alpinoss_web_token");sessionStorage.removeItem("alpinoss_web_email");location.href="../account/";});
-(async()=>{if(!token){showGate("Sign in to use member features","The ALPINOSS menu is available. Sign in to save your workspace, publish posts and manage listings.");return;}try{await request("/v1/auth/me");gate.classList.add("hidden");app.classList.remove("hidden");$("signout").hidden=false;await Promise.all([loadWorkspace(),loadPosts(),loadListings()]);}catch(e){if(e.status===401){sessionStorage.removeItem("alpinoss_web_token");showGate("Session expired","Sign in again to use member features.");}else{showGate("Member features unavailable",e.message);}}})();
+async function loadWorkspace(){if(!token){const w=readDemo("workspace",{});$("business-name").value=w.business_name||"";$("tagline").value=w.tagline||"";$("goals").value=w.goals||"";return;}const data=await request("/v1/business/workspace");const w=data.workspace||{};$("business-name").value=w.business_name||"";$("tagline").value=w.tagline||"";$("goals").value=w.goals||"";}
+async function loadPosts(){const box=$("posts");box.replaceChildren();if(!token){const posts=readDemo("posts",samplePosts);if(!posts.length){box.append(node("div","empty","Demo: no sample posts yet. Add the first one above."));return;}for(const p of posts){const item=node("article","item");item.append(node("h3","","DEMO · Community post"));item.append(node("p","",p.body));item.append(node("div","meta","DEMO DATA · "+new Date(p.created_at).toLocaleString()));box.append(item);}return;}try{const data=await request("/v1/community/posts");if(!data.posts||!data.posts.length){box.append(node("div","empty","No posts yet. Start the conversation."));return;}for(const p of data.posts){const item=node("article","item");item.append(node("h3","","Community post"));item.append(node("p","",p.body));item.append(node("div","meta",new Date(p.created_at).toLocaleString()));box.append(item);}}catch(e){box.append(node("div","empty",e.message));}}
+async function loadListings(){const box=$("listings");box.replaceChildren();if(!token){const listings=readDemo("listings",sampleListings);if(!listings.length){box.append(node("div","empty","Demo: no sample offers yet. Add the first one above."));return;}for(const p of listings){const item=node("article","item");item.append(node("h3","","DEMO · "+p.title));item.append(node("p","",p.description));item.append(node("div","meta","DEMO DATA · "+(p.category||"").toUpperCase()));item.append(node("div","price","Sample price · €"+Number(p.price).toFixed(2)));box.append(item);}return;}try{const data=await request("/v1/marketplace/listings");if(!data.listings||!data.listings.length){box.append(node("div","empty","No listings yet. Publish the first offer."));return;}for(const p of data.listings){const item=node("article","item");item.append(node("h3","",p.title));item.append(node("p","",p.description));item.append(node("div","meta",(p.category||"").toUpperCase()+" · "+new Date(p.created_at).toLocaleDateString()));item.append(node("div","price","€"+Number(p.price).toFixed(2)));box.append(item);}}catch(e){box.append(node("div","empty",e.message));}}
+async function checkTechnology(){const button=$("api-check");if(!token){status("api-status","Demo only: live API status has not been checked. This screen does not claim the service is online.","");return;}button.disabled=true;status("api-status","Checking ALPINOSS API…");try{const data=await request("/health");status("api-status","API reachable. "+JSON.stringify(data),"ok");}catch(e){status("api-status","API check failed: "+e.message,"error");}finally{button.disabled=false;}}$("api-check").addEventListener("click",checkTechnology);$("back-to-platform").addEventListener("click",()=>{document.querySelector('[data-tab="business"]').click();});
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>{const selected=b===button;b.classList.toggle("active",selected);b.tabIndex=selected?0:-1;b.setAttribute("aria-selected",String(selected));});["business","technology","marketplace","community","ai-core","security"].forEach(key=>{const panel=$("tab-"+key);const selected=key===button.dataset.tab;panel.classList.toggle("hidden",!selected);panel.setAttribute("aria-hidden",String(!selected));});if(button.dataset.tab==="technology")checkTechnology();}));
+const workspaceTabs=Array.from(document.querySelectorAll('[role="tab"][data-tab]'));workspaceTabs.forEach((tab,index)=>tab.addEventListener("keydown",event=>{let next=index;if(event.key==="ArrowRight"||event.key==="ArrowDown")next=(index+1)%workspaceTabs.length;else if(event.key==="ArrowLeft"||event.key==="ArrowUp")next=(index-1+workspaceTabs.length)%workspaceTabs.length;else if(event.key==="Home")next=0;else if(event.key==="End")next=workspaceTabs.length-1;else return;event.preventDefault();workspaceTabs[next].focus();workspaceTabs[next].click();}));
+
+$("workspace-form").addEventListener("submit",async e=>{e.preventDefault();const value={business_name:$("business-name").value,tagline:$("tagline").value,goals:$("goals").value};if(!token){writeDemo("workspace",value);status("workspace-status","Demo only: saved temporarily in this browser session. Not sent to the ALPINOSS account.","ok");return;}try{await request("/v1/business/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});status("workspace-status","Workspace saved.","ok");}catch(err){status("workspace-status",err.message,"error");}});
+$("post-form").addEventListener("submit",async e=>{e.preventDefault();const body=$("post-body").value.trim();if(!token){const posts=readDemo("posts",samplePosts).slice();posts.unshift({body,created_at:new Date().toISOString(),demo:true});writeDemo("posts",posts);$("post-body").value="";status("post-status","Demo only: post added locally. It was not published to the Community.","ok");await loadPosts();return;}try{await request("/v1/community/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({body})});$("post-body").value="";status("post-status","Your post has been published.","ok");await loadPosts();}catch(err){status("post-status",err.message,"error");}});
+$("listing-form").addEventListener("submit",async e=>{e.preventDefault();const value={title:$("listing-title").value.trim(),description:$("listing-description").value.trim(),category:$("listing-category").value,price:$("listing-price").value};if(!token){const listings=readDemo("listings",sampleListings).slice();listings.unshift({...value,price:Number(value.price),created_at:new Date().toISOString(),demo:true});writeDemo("listings",listings);$("listing-form").reset();status("listing-status","Demo only: offer added locally. It was not published to the Marketplace.","ok");await loadListings();return;}try{await request("/v1/marketplace/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});$("listing-form").reset();status("listing-status","Your listing has been published.","ok");await loadListings();}catch(err){status("listing-status",err.message,"error");}});
+$("signout").addEventListener("click",async()=>{try{await request("/v1/auth/logout",{method:"POST"});}catch{}safeSessionRemove("alpinoss_web_token");safeSessionRemove("alpinoss_web_email");location.href="../account/";});
+$("security-signout").addEventListener("click",()=>$("signout").click());
+(async()=>{if(!token){app.classList.remove("hidden");gate.classList.add("hidden");status("global-status","TRYB DEMONSTRACYJNY · Menu, nawigacja i lokalne przykłady są dostępne. Zmiany pozostają w tej sesji przeglądarki; publikowanie i zapis na koncie wymagają zalogowania.","");$("security-email").textContent="Brak aktywnej sesji — tryb demonstracyjny.";$("session-state").textContent="Demo — zalogowanie wymagane do funkcji konta.";$("security-signout").hidden=true;$("workspace-description").textContent="Try the project form. Changes stay in this browser session and are not saved to your ALPINOSS account.";$("workspace-form").querySelector('button[type="submit"]').textContent="Save demo workspace";$("community-description").textContent="Add a sample post. It stays in this browser session and is not published to other members.";$("post-form").querySelector('button[type="submit"]').textContent="Add demo post";$("marketplace-description").textContent="Try adding a sample offer. It stays in this browser session and is not published to the Marketplace.";$("listing-form").querySelector('button[type="submit"]').textContent="Add demo offer";await Promise.all([loadWorkspace(),loadPosts(),loadListings()]);return;}try{await request("/v1/auth/me");gate.classList.add("hidden");app.classList.remove("hidden");$("signout").hidden=false;$("security-email").textContent=safeSessionGet("alpinoss_web_email")||"Signed-in account";$("session-state").textContent="Active — the API validated this session.";await Promise.all([loadWorkspace(),loadPosts(),loadListings()]);}catch(e){if(e.status===401){safeSessionRemove("alpinoss_web_token");app.classList.remove("hidden");status("global-status","Sesja wygasła. Menu demonstracyjne pozostaje dostępne; zaloguj się ponownie, aby zapisywać dane.","");showGate("Session expired","Sign in again to use member features.");}else{app.classList.remove("hidden");status("global-status","Usługi członkowskie są chwilowo niedostępne. Menu demonstracyjne pozostaje dostępne.","");showGate("Member features unavailable",e.message);}}})();
 })();
 </script>
 </body>
