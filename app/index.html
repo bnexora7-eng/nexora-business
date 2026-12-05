@@ -10,163 +10,32 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <title>ALPINOSS Workspace</title>
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#102238;--line:#29435d;--text:#eff6ff;--muted:#a8b8ca;--mint:#4b8dff;--blue:#78aaff;--red:#ff8998}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0,#173b52 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20364d}.brand{font-weight:900;letter-spacing:.18em;color:var(--text);text-decoration:none}.brand small{display:block;color:var(--mint);font-size:9px;letter-spacing:.22em}.top a,.top button{color:var(--muted);background:none;border:0;text-decoration:none;font:inherit;cursor:pointer}.hero{padding:38px 0 24px}.eyebrow{color:var(--mint);font-size:10px;font-weight:850;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.04em;margin:8px 0}.muted{color:var(--muted)}.tabs{display:flex;gap:8px;overflow:auto;padding:12px 0 18px;border-bottom:1px solid var(--line)}.tabs button{white-space:nowrap;background:#0b1b2c;color:var(--muted);border:1px solid var(--line);padding:10px 15px;border-radius:9px;font:inherit;font-weight:750;cursor:pointer}.tabs button.active{background:var(--mint);color:#061923;border-color:var(--mint)}main{padding-bottom:60px}.panel{background:linear-gradient(145deg,#122c43,#0b1a2b);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px);margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:12px 0}label{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em}input,textarea,select{width:100%;background:#071727;color:var(--text);border:1px solid #35516b;border-radius:8px;padding:12px;font:inherit}textarea{min-height:92px;resize:vertical}input:focus,textarea:focus,select:focus{outline:2px solid #4b8dff88;border-color:var(--mint)}button.primary{background:var(--mint);color:#061923;border:0;border-radius:9px;padding:12px 17px;font:inherit;font-weight:900;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{display:none;border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:12px 0;overflow-wrap:anywhere}.status.error{display:block;border-color:#824452;color:#ffc1c9;background:#301b25}.status.ok{display:block;border-color:#367e70;color:#a7f4df;background:#102a2a}.hidden{display:none!important}.item{padding:14px 0;border-bottom:1px solid #29435d}.item:last-child{border-bottom:0}.item h3{margin:0 0 5px;font-size:16px}.meta{font-size:11px;color:var(--muted)}.output{white-space:pre-wrap;background:#071727;border:1px solid var(--line);padding:16px;border-radius:10px;margin-top:14px;overflow-wrap:anywhere}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.price{color:var(--mint);font-weight:850}.footer{border-top:1px solid #20364d;padding:20px 0 32px;color:var(--muted);font-size:12px}@media(max-width:700px){.grid{grid-template-columns:1fr}.top{height:64px}}
-
-/* ALPINOSS reference-matched interface: deep navy, cyan neon frames, glass panels */
-:root{color-scheme:dark;--bg:#030916;--panel:#0a1a2c;--line:#23618a;--text:#eef8ff;--muted:#a9c2d6;--mint:#00d9ff;--blue:#35aaff;--red:#ff7f91}
-body{background:radial-gradient(ellipse at 50% 0,#0b3150 0,transparent 42%),radial-gradient(ellipse at 50% 65%,#061a30 0,transparent 60%),#030916}body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 15%,#123b55 0,transparent 48%);}
-.top{height:82px;border-bottom:1px solid #1b5277;box-shadow:0 8px 30px #00111f66}
-.brand{display:flex;align-items:center}.brand img{display:block;width:190px;height:58px;object-fit:contain;object-position:left center}
-.brand small{color:#7ceaff;font-size:9px;letter-spacing:.25em;margin-top:2px}
-.top-actions{display:flex;align-items:center;gap:12px;color:#82a9c3;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.top-actions a,.top-actions button{color:#c9e9f8;text-decoration:none;border:1px solid #1b628d;border-radius:7px;padding:8px 12px;background:#071b2c}
-.top-actions a:hover,.top-actions button:hover{border-color:#00d9ff;color:#fff;box-shadow:0 0 16px #00cfff33}
-.hero{position:relative;overflow:hidden;padding:42px 28px 30px;margin:22px 0 16px;border:1px solid #1a6894;border-radius:15px;background:linear-gradient(120deg,#07182aee,#0a2940d9 55%,#061222ee);box-shadow:inset 0 0 45px #007db51c,0 16px 42px #0008}
-.hero:after{content:"";position:absolute;inset:9px;border:1px solid #50d7ff33;border-radius:10px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 72%,94% 72%,94% 100%,0 100%)}
-.eyebrow{color:#ff8797;letter-spacing:.25em}
-.hero h1{font-size:clamp(32px,5vw,49px);letter-spacing:.08em;text-transform:uppercase;margin:8px 0;color:#f4fbff;text-shadow:0 0 20px #00aaff66}
-.hero .muted{max-width:720px;font-size:15px}
-.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible;padding:16px 0 24px;border-bottom:1px solid #164767}
-.tabs button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;min-height:185px;white-space:normal;text-align:left;overflow:hidden;padding:20px 20px 18px 22px;border:1px solid #2479a7;border-radius:12px;background:linear-gradient(145deg,#0b2942f2,#07172bf5 72%);color:#d8f3ff;box-shadow:inset 0 0 24px #008bc522,0 10px 24px #0007;transition:border-color .18s,box-shadow .18s,transform .18s}
-.tabs button:before{content:"";position:absolute;inset:6px;border:1px solid #55dfff38;border-radius:8px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 78%,92% 78%,92% 100%,0 100%)}
-.tabs button:after{content:"";position:absolute;right:-35px;bottom:-55px;width:125px;height:125px;border:1px solid #25cfff33;transform:rotate(45deg);box-shadow:0 0 0 10px #00d9ff09,0 0 0 22px #00d9ff06}
-.tabs button:hover,.tabs button.active{transform:translateY(-2px);border-color:#00d9ff;box-shadow:inset 0 0 30px #00bfff25,0 0 22px #00bfff33,0 14px 28px #0008;background:linear-gradient(145deg,#103b59,#071b30)}
-.tabs button.active{color:#effcff}.tabs button:focus-visible{outline:3px solid #9ff5ff;outline-offset:4px}.tabs button[aria-pressed="true"]{border-color:#00d9ff}
-.tab-number{font-size:10px;letter-spacing:.22em;color:#68cfff;border:1px solid #287fb0;border-radius:5px;padding:4px 8px}
-.tab-symbol{position:absolute;top:20px;right:24px;font-size:25px;color:#55eaff;text-shadow:0 0 15px #00d9ff88}
-.tabs button strong{margin-top:9px;font-size:clamp(16px,2.3vw,21px);letter-spacing:.12em;color:#ff8999}
-.tabs button small{max-width:260px;color:#b2c9db;font-size:12px;line-height:1.5;font-weight:500;letter-spacing:0}
-.tab-plus{position:absolute;right:19px;bottom:13px;font-size:22px;font-weight:300;color:#57dfff}
-.panel{position:relative;border:1px solid #1e648e;border-radius:13px;background:linear-gradient(145deg,#0c2941f2,#071628f5);box-shadow:inset 0 0 28px #008bc51a,0 12px 28px #0006}
-.panel h2{color:#f1faff;letter-spacing:.015em}
-input,textarea,select{background:#041323;border-color:#245879}
-input:focus,textarea:focus,select:focus{outline:2px solid #00d9ff66;border-color:#00d9ff}
-button.primary{background:linear-gradient(90deg,#00c9f5,#5ceaff);color:#031522;box-shadow:0 0 18px #00cfff33}
-.status.ok{border-color:#168c9c;color:#a6f7ff;background:#082633}
-.item{border-bottom-color:#174565}
-.footer{border-top-color:#174565}
-@media(max-width:520px){.top{height:72px}.brand{font-size:21px}.brand small{font-size:8px}.top-actions{gap:6px;font-size:10px}.top-actions a,.top-actions button{padding:7px 8px}.hero{padding:30px 18px 24px}.tabs{gap:9px}.tabs button{min-height:165px;padding:15px 13px}.tabs button strong{font-size:14px;letter-spacing:.08em}.tabs button small{font-size:11px}.tab-symbol{right:15px;top:14px;font-size:20px}.tab-plus{right:13px;bottom:8px}}
-@media(max-width:360px){.tabs{grid-template-columns:1fr}.tabs button{min-height:145px}}
-
-
-
-/* Mobile menu layout aligned to the supplied portrait reference */
-@media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 22px}.tabs button{min-height:132px;padding:18px 20px}.tabs button strong{font-size:18px;letter-spacing:.12em}.tabs button small{max-width:82%;font-size:12px}.tab-symbol{right:22px;top:18px;font-size:24px}.tab-plus{right:19px;bottom:12px}}
-
-/* Full-screen ALPINOSS intro: show the untouched official artwork before the workspace menu */
-#alpinoss-intro{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#020711;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease;padding:0}
-#alpinoss-intro:before{content:"";position:absolute;inset:-5%;background:url("../assets/alpinoss-logo.webp") center/cover no-repeat;filter:blur(22px) brightness(.72);transform:scale(1.08)}
-#alpinoss-intro img{position:relative;z-index:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;background:transparent}
-#alpinoss-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#alpinoss-intro{transition:none}}
-
-/* Clean premium ALPINOSS workspace menu — no secondary logo in the menu */
-.top{height:58px;justify-content:flex-end;border-bottom:1px solid #20435b}
-.top-actions{margin-left:auto}
-.hero{padding:34px 0 18px;margin:0}
-.hero h1{font-size:clamp(28px,5vw,42px);letter-spacing:.015em;text-transform:none}
-.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px 0 30px;border:0}
-.tabs button{min-height:170px;padding:22px 24px;border:1px solid #31566e;border-radius:15px;background:linear-gradient(145deg,rgba(20,48,67,.94),rgba(5,17,31,.98));box-shadow:inset 0 1px 0 #c7f4ff18, inset 0 -22px 35px #00101b55,0 14px 28px #0007;backdrop-filter:blur(12px);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-.tabs button:before{inset:7px;border:1px solid #8bdfff26;border-radius:10px;clip-path:none}
-.tabs button:after{right:-28px;bottom:-50px;width:130px;height:130px;border:1px solid #72dfff2a;transform:rotate(45deg);box-shadow:0 0 0 12px #72dfff08,0 0 0 25px #72dfff05}
-.tabs button:hover,.tabs button.active{transform:translateY(-3px);border-color:#65dfff;box-shadow:inset 0 1px 0 #d8f8ff28,inset 0 0 34px #00bfff18,0 16px 34px #0009,0 0 22px #00bfff20}
-.tabs button strong{margin-top:16px;font-size:clamp(17px,2.5vw,21px);letter-spacing:.13em;color:#eafaff}
-.tabs button small{max-width:78%;font-size:12px;color:#aac5d6}
-.tab-number{color:#74e2ff;border-color:#367b9b;background:#061a29aa}
-.tab-symbol{color:#79e7ff;text-shadow:0 0 16px #00cfff77}
-.tab-plus{color:#79e7ff;font-size:25px}
-@media(max-width:520px){.top{height:52px}.hero{padding:28px 0 12px}.tabs{gap:11px;padding:15px 0 24px}.tabs button{min-height:155px;padding:17px 16px}.tabs button strong{font-size:15px;letter-spacing:.09em}.tabs button small{font-size:11px;max-width:85%}.tab-symbol{right:17px;top:15px}.tab-plus{right:15px;bottom:9px}}
-@media(max-width:360px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{min-height:145px;padding:14px 12px}.tabs button strong{font-size:13px}}
-
-
-
-/* Final responsive safeguard: keep the four workspace areas in a 2×2 mobile grid */
-@media(max-width:700px){#workspace-app nav.tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
-
-/* Menu background uses the same ALPINOSS artwork atmosphere as the intro screen */
-html,body{min-height:100%;background:#020711}
-body{position:relative;background:#020711}
-body:before{content:"";position:fixed;inset:-5%;z-index:-1;pointer-events:none;background:url("../assets/alpinoss-logo.webp") center/cover no-repeat;filter:blur(22px) brightness(.42);transform:scale(1.08)}
-.top{background:rgba(2,7,17,.22);border-bottom-color:#ffffff20}
-.hero{background:rgba(2,7,17,.24);border-color:#ffffff24;box-shadow:inset 0 0 45px #ffffff08,0 16px 42px #0005}
-.tabs button{background:linear-gradient(145deg,rgba(8,20,34,.76),rgba(2,7,17,.84));border-color:#9bdfff55;box-shadow:inset 0 1px 0 #ffffff20,inset 0 -22px 35px #00101b44,0 14px 28px #0007;backdrop-filter:blur(8px)}
-.tabs button:hover,.tabs button.active{background:linear-gradient(145deg,rgba(14,39,57,.82),rgba(2,9,20,.88))}
-.panel{background:linear-gradient(145deg,rgba(8,27,43,.86),rgba(2,9,20,.9))}
-
-
-/* ALPINOSS refined heraldic menu — restrained, ordered, logo-led */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=UnifrakturMaguntia&display=swap');
-:root{--mint:#8fdcf4;--line:#315b78}
-body:before{filter:blur(30px) brightness(.24) saturate(.72)}
-.top{height:76px;border-bottom:1px solid #8ccce52b;background:linear-gradient(180deg,#020711a8,#02071130)}
-.hero{padding:38px 0 22px;margin:0;background:transparent;border:0;box-shadow:none}
-.hero:after{display:none}
-.eyebrow{font-family:'Cinzel',Georgia,serif;color:#8bcde5;font-size:10px;letter-spacing:.28em}
-.hero h1{font-family:'Cinzel',Georgia,serif;font-weight:500;letter-spacing:.045em;text-transform:none;font-size:clamp(27px,4.2vw,40px);text-shadow:0 2px 18px #000}
-.hero .muted{color:#b4c8d5;max-width:620px}
-.tabs{gap:12px;padding:12px 0 26px;border:0;max-width:900px;margin:0 auto}
-.tabs button{min-height:132px;padding:22px 26px;gap:7px;border:1px solid #7ab8d044;border-radius:4px;background:linear-gradient(135deg,#071726e8,#030b17f2);box-shadow:inset 0 0 0 1px #ffffff08,0 8px 24px #0006;backdrop-filter:blur(10px)}
-.tabs button:before{inset:5px;border:1px solid #8ccce51b;border-radius:2px;clip-path:none}
-.tabs button:after{display:none}
-.tabs button:hover,.tabs button.active{transform:translateY(-1px);border-color:#9bdcf0a8;background:linear-gradient(135deg,#102b40f2,#061321f5);box-shadow:inset 0 0 24px #70c8e512,0 10px 26px #0008}
-.tabs button .tab-number,.tabs button .tab-symbol,.tabs button .tab-plus{display:none}
-.tabs button strong{margin:0;font-family:'Cinzel',Georgia,serif;font-size:clamp(15px,2vw,19px);font-weight:600;letter-spacing:.13em;color:#e5f4fb}
-.tabs button small{max-width:100%;font-family:Georgia,serif;font-size:13px;letter-spacing:.015em;color:#a9bfce}
-.panel{border:1px solid #6ba8c52b;border-radius:5px;background:linear-gradient(145deg,#071a2beF,#030c18f5);box-shadow:0 12px 30px #0007}
-.panel h2,.panel h3{font-family:'Cinzel',Georgia,serif;font-weight:500;letter-spacing:.035em}
-.footer{border-top:1px solid #8ccce51b}
-@media(max-width:700px){.hero{padding:27px 0 14px}.tabs{gap:9px;padding:10px 0 22px}.tabs button{min-height:118px;padding:17px 14px}.tabs button strong{font-size:13px;letter-spacing:.08em}.tabs button small{font-size:11px;line-height:1.45}}
-@media(max-width:360px){.tabs{grid-template-columns:1fr}.tabs button{min-height:100px}}
-
-
-/* Supplied black-and-gold Pinterest artwork is the actual menu background */
-html,body{min-height:100%;background:#030303}
-body{position:relative;background:#030303;color:#f4ead7}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.40),rgba(0,0,0,.24) 48%,rgba(0,0,0,.56)),url("../assets/alpinoss-menu-background.webp") center center/cover no-repeat;filter:none;transform:none}
-.top{height:54px;justify-content:flex-end;background:rgba(0,0,0,.34);border-bottom:1px solid #c9a66a44}
-.brand{display:none!important}
-.top-actions{margin-left:auto}
-.top-actions a,.top-actions button{color:#ead9b8;border-color:#a987504d;background:#090807a8}
-.hero{padding:27px 0 12px;margin:0;background:transparent;border:0;box-shadow:none}
-.eyebrow{font-family:'Cinzel',Georgia,serif;color:#d4b477;letter-spacing:.28em}
-.hero h1{font-family:'Cinzel',Georgia,serif;color:#f5e7cc;font-size:clamp(25px,4vw,38px);font-weight:500;letter-spacing:.07em;text-shadow:0 2px 18px #000}
-.hero .muted{color:#d1c3aa;text-shadow:0 1px 8px #000;max-width:680px}
-.tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:15px 0 28px;border:0;max-width:920px;margin:0 auto}
-.tabs button{min-height:132px;padding:20px 22px;gap:8px;border:1px solid #c5a36b88;border-radius:3px;background:linear-gradient(145deg,rgba(10,9,8,.82),rgba(19,14,9,.70));color:#f3e7d2;box-shadow:inset 0 0 0 1px #fff1,0 10px 28px #0009;backdrop-filter:blur(5px)}
-.tabs button:before{inset:5px;border:1px solid #d5b77b42;border-radius:1px;clip-path:none}
-.tabs button:after{display:none}
-.tabs button .tab-number,.tabs button .tab-symbol,.tabs button .tab-plus{display:none!important}
-.tabs button strong{margin:0;font-family:'Cinzel',Georgia,serif;font-size:clamp(14px,2vw,19px);font-weight:600;letter-spacing:.13em;color:#e9c987}
-.tabs button small{max-width:100%;font-family:Georgia,serif;font-size:13px;line-height:1.45;color:#e2d6c1}
-.tabs button:hover,.tabs button.active{transform:translateY(-2px);border-color:#f0d39a;background:linear-gradient(145deg,rgba(42,29,14,.88),rgba(8,7,6,.83));box-shadow:inset 0 0 28px #d4ad5b20,0 12px 30px #000b,0 0 16px #d4ad5b24}
-.panel{border:1px solid #b7955a55;border-radius:3px;background:linear-gradient(145deg,rgba(14,11,8,.92),rgba(4,4,4,.94));box-shadow:0 12px 30px #0009}
-.panel h2,.panel h3{font-family:'Cinzel',Georgia,serif;color:#f0dfc1;font-weight:500}
-input,textarea,select{background:#090806;color:#f3e7d2;border-color:#947346}
-button.primary{background:linear-gradient(90deg,#9e773c,#d7b778);color:#100c06;box-shadow:0 0 16px #d1ad6430}
-.status.ok{border-color:#8f7447;color:#e8d2a7;background:#20180d}
-.footer{border-top:1px solid #c9a66a33;color:#d1c3aa}
-@media(max-width:700px){.hero{padding:23px 0 10px}.tabs{gap:9px;padding:12px 0 22px}.tabs button{min-height:116px;padding:16px 13px}.tabs button strong{font-size:13px;letter-spacing:.08em}.tabs button small{font-size:11px}}
-@media(max-width:360px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-
-/* ALPINOSS: four-card landing screen and matching section pages */
-#workspace-app main{display:none}
-#workspace-app .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:170px;padding:24px}
-#workspace-app .tabs button strong{display:block}
-#workspace-app .tabs button small{display:block;text-align:left}
-#workspace-app .tabs button .tab-number,#workspace-app .tabs button .tab-symbol,#workspace-app .tabs button .tab-plus{display:none!important}
-#workspace-app.page-open .hero,#workspace-app.page-open .tabs{display:none!important}
-#workspace-app.page-open main{display:block;max-width:920px;margin:0 auto;padding-top:22px}
-#workspace-app main>section{display:none}
-#workspace-app main>section.page-active{display:block}
-#workspace-app .page-back{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;padding:10px 16px;border:1px solid #c5a36b88;border-radius:3px;background:rgba(5,5,5,.82);color:#e9c987;font:600 12px Cinzel,Georgia,serif;letter-spacing:.12em;cursor:pointer}
-#workspace-app main .panel{background:linear-gradient(145deg,rgba(5,5,5,.91),rgba(17,13,9,.88));border:1px solid #c5a36b88;border-radius:3px;box-shadow:0 12px 32px #000b,inset 0 0 0 1px #fff1;backdrop-filter:blur(7px)}
-#workspace-app main .panel h2,#workspace-app main .panel h3{font-family:Cinzel,Georgia,serif;color:#f0d7a7;letter-spacing:.04em}
-#workspace-app main label{color:#d9bd88;font-family:Cinzel,Georgia,serif;letter-spacing:.1em}
-#workspace-app main input,#workspace-app main textarea,#workspace-app main select{width:100%;background:rgba(0,0,0,.72);border:1px solid #a987506e;color:#f4ead7;border-radius:3px;padding:13px}
-#workspace-app main .primary{background:linear-gradient(110deg,#9b7439,#e2c17e);color:#100c06;border:0;border-radius:2px;font-family:Cinzel,Georgia,serif;letter-spacing:.08em}
-@media(max-width:700px){#workspace-app .tabs button{min-height:145px;padding:16px 13px}#workspace-app.page-open main{padding-top:12px}}
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark;--gold:#d8b979;--paper:#f2e7d2;--muted:#d0c3ad;--line:rgba(216,185,121,.48)}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0;background:#030303;color:var(--paper)}body{min-height:100vh;position:relative;font:15px/1.6 Inter,system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.48),rgba(0,0,0,.18) 45%,rgba(0,0,0,.62)),url("../assets/alpinoss-menu-background.webp") center/cover no-repeat}
+.wrap{width:min(1080px,calc(100% - 36px));margin-inline:auto}.top{height:58px;display:flex;align-items:center;justify-content:flex-end;border-bottom:1px solid rgba(216,185,121,.22);background:rgba(0,0,0,.22)}.brand{display:none!important}
+.top-actions{display:flex;align-items:center;gap:12px;margin-left:auto;color:var(--muted);font:11px Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase}.top-actions a,.top-actions button{color:var(--paper);text-decoration:none;border:1px solid var(--line);border-radius:2px;padding:7px 12px;background:rgba(0,0,0,.55);font:inherit;cursor:pointer}
+.hero{max-width:920px;margin:0 auto;padding:clamp(28px,6vh,62px) 0 18px;background:transparent;border:0;box-shadow:none}.eyebrow{font:600 10px/1.4 Cinzel,Georgia,serif;color:var(--gold);letter-spacing:.28em;text-transform:uppercase}.hero h1{margin:10px 0 8px;color:#f5e9d2;font:500 clamp(26px,4vw,40px)/1.15 Cinzel,Georgia,serif;letter-spacing:.055em;text-shadow:0 2px 20px #000}.hero .muted{max-width:640px;margin:0;color:#d6c9b4;font-size:13px;text-shadow:0 2px 8px #000}.muted{color:var(--muted)}
+.tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,18px);width:min(920px,100%);margin:10px auto 36px;padding:0;border:0;overflow:visible}
+.tabs button{position:relative;display:flex;min-width:0;min-height:clamp(126px,19vh,178px);flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:clamp(16px,2.4vw,26px);overflow:hidden;text-align:left;white-space:normal;color:var(--paper);border:1px solid var(--line);border-radius:3px;background:linear-gradient(145deg,rgba(8,7,6,.82),rgba(19,14,9,.68));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.48);backdrop-filter:blur(7px);cursor:pointer;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
+.tabs button:before{content:"";position:absolute;inset:6px;border:1px solid rgba(216,185,121,.18);pointer-events:none}.tabs button:after{content:"";position:absolute;left:0;top:18%;bottom:18%;width:2px;background:linear-gradient(transparent,var(--gold),transparent);opacity:.7}.tabs button .tab-number,.tabs button .tab-symbol,.tabs button .tab-plus{display:none!important}
+.tabs button strong{position:relative;margin:0;color:#e8c98e;font:600 clamp(14px,1.8vw,19px)/1.3 Cinzel,Georgia,serif;letter-spacing:.12em}.tabs button small{position:relative;max-width:34ch;color:#e0d4c0;font:12px/1.5 Georgia,serif}
+.tabs button:hover,.tabs button.active{transform:translateY(-2px);border-color:#f0d39a;background:linear-gradient(145deg,rgba(39,27,13,.9),rgba(7,6,5,.86));box-shadow:inset 0 0 28px rgba(212,173,91,.12),0 15px 34px rgba(0,0,0,.58)}
+.tabs button:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #f0d39a;outline-offset:3px}
+main{width:min(920px,100%);margin:0 auto;padding:8px 0 60px}main>section{display:none}main>section.page-active{display:block}
+.panel{margin:0 0 16px;padding:clamp(18px,3vw,30px);border:1px solid rgba(216,185,121,.42);border-radius:3px;background:linear-gradient(145deg,rgba(8,7,6,.91),rgba(17,13,9,.88));box-shadow:0 14px 34px rgba(0,0,0,.52),inset 0 0 0 1px rgba(255,255,255,.035);backdrop-filter:blur(9px)}
+.panel h2,.panel h3{margin:7px 0 10px;color:#f0d7a7;font:500 clamp(19px,2.5vw,25px)/1.25 Cinzel,Georgia,serif;letter-spacing:.035em}.panel p{margin:8px 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:7px;margin:14px 0}
+label{color:#d9bd88;font:600 10px/1.4 Cinzel,Georgia,serif;letter-spacing:.12em}input,textarea,select{width:100%;min-width:0;padding:13px 14px;border:1px solid rgba(185,154,101,.62);border-radius:2px;background:rgba(0,0,0,.68);color:var(--paper);font:14px/1.5 Inter,system-ui,sans-serif}textarea{min-height:112px;resize:vertical}input::placeholder,textarea::placeholder{color:#9e927f}input:focus,textarea:focus,select:focus{outline:2px solid rgba(216,185,121,.38);border-color:var(--gold)}
+button.primary,.primary{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border:0;border-radius:2px;background:linear-gradient(110deg,#9b7439,#e2c17e);color:#100c06;font:600 11px/1.4 Cinzel,Georgia,serif;letter-spacing:.1em;text-decoration:none;cursor:pointer}
+.status{display:none;margin:12px 0;padding:11px 13px;border:1px solid var(--line);border-radius:2px;overflow-wrap:anywhere}.status.error{display:block;border-color:#824452;color:#ffc1c9;background:#301b25}.status.ok{display:block;border-color:#8f7447;color:#e8d2a7;background:#20180d}.hidden{display:none!important}
+.item{padding:14px 0;border-bottom:1px solid rgba(216,185,121,.2)}.item:last-child{border-bottom:0}.item h3{margin:0 0 5px;font-size:16px}.meta,.fine{font-size:11px;color:#b9aa91}.output{white-space:pre-wrap;background:rgba(0,0,0,.6);border:1px solid var(--line);padding:16px;margin-top:14px;overflow-wrap:anywhere}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line)}.price{color:var(--gold);font-weight:700}.notice{padding:14px;border-left:2px solid var(--gold);background:rgba(0,0,0,.35);color:var(--muted)}
+.page-back{display:inline-flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 15px;border:1px solid var(--line);border-radius:2px;background:rgba(0,0,0,.68);color:#e9c987;font:600 10px Cinzel,Georgia,serif;letter-spacing:.12em;cursor:pointer}
+#workspace-app.page-open .hero,#workspace-app.page-open .tabs{display:none!important}#workspace-app.page-open main{display:block!important}#workspace-app.page-open main>section.page-active{display:block}#workspace-app.page-open main>section:not(.page-active){display:none!important}
+.footer{margin-top:20px;padding:18px 0 30px;border-top:1px solid rgba(216,185,121,.22);color:#c8b99f;font-size:11px}.footer a{color:#e3c88f}
+#alpinoss-intro{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#020711;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease;padding:0}#alpinoss-intro:before{content:"";position:absolute;inset:-5%;background:url("../assets/alpinoss-logo.webp") center/cover no-repeat;filter:blur(22px) brightness(.72);transform:scale(1.08)}#alpinoss-intro img{position:relative;z-index:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}#alpinoss-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:600px){.wrap{width:calc(100% - 26px)}.top{height:50px}.hero{padding:24px 0 13px}.hero h1{font-size:25px}.hero .muted{font-size:12px}.tabs{gap:9px;margin:8px auto 28px}.tabs button{min-height:132px;padding:15px 13px}.tabs button strong{font-size:13px;letter-spacing:.075em}.tabs button small{font-size:11px;line-height:1.4}.grid{grid-template-columns:1fr}main{padding-top:4px}.panel{padding:17px}.page-back{margin-bottom:12px}}
+@media(max-width:350px){.tabs{grid-template-columns:1fr}.tabs button{min-height:108px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
 
 </style>
 </head>
