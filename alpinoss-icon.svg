@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">ALPINOSS</title>
-<defs><radialGradient id="space"><stop stop-color="#0b3150"/><stop offset="1" stop-color="#020711"/></radialGradient><clipPath id="frame"><rect width="512" height="512" rx="104"/></clipPath></defs>
-<rect width="512" height="512" rx="104" fill="url(#space)"/>
-<g clip-path="url(#frame)"><image x="0" y="0" width="512" height="512" href="assets/alpinoss-official.jpg" xlink:href="assets/alpinoss-official.jpg" preserveAspectRatio="xMidYMid meet"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t"><title id="t">ALPINOSS</title><rect width="512" height="512" rx="92" fill="#020b18"/><circle cx="256" cy="256" r="220" fill="none" stroke="#078dff" stroke-width="12"/><circle cx="256" cy="256" r="192" fill="none" stroke="#46dfff" stroke-width="3"/><path d="M256 72 102 390h66l88-184 88 184h66Z" fill="#071d32" stroke="#38bfff" stroke-width="8"/><text x="256" y="292" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="67" font-weight="900" fill="#eefaff" stroke="#06182a" stroke-width="7" paint-order="stroke">ALPINOSS</text></svg>
