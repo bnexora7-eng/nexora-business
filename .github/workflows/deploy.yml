@@ -51,8 +51,8 @@ jobs:
         with:
           enablement: true
       - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
+        uses: actions/upload-pages-artifact@v
+        with:github-pages-${{ github.run_id }}-${{ github.run_attempt }}.
           path: .
       - name: Deploy
         id: deployment
