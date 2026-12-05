@@ -49,7 +49,7 @@ This file is the current release-gate summary. A green CI check validates only t
 - Resend's `onboarding@resend.dev` is a test sender only; it is not suitable for arbitrary customer verification or password-reset messages. Real customer email requires registering an owner-controlled domain and verifying it in Resend.
 - After domain verification, enter `RESEND_API_KEY` and `RESEND_FROM` directly in Render. Keep `RESEND_ALLOW_TEST_SENDER` false/unset for production. Do not paste secrets into chat, GitHub, email, or screenshots.
 - The Resend code path and tests are present, but **end-to-end delivery to an owner-controlled inbox has not been verified**. Test registration verification, resend verification, and password reset before declaring email ready. Do not remove Brevo fallback variables until Resend delivery is confirmed.
-- Live runtime diagnostic (18 November 2026, 14:53:38 UTC): Brevo is the active provider; its API key and sender value are configured; test transport is off. This confirms environment presence only, not Brevo-side sender verification or successful transactional delivery. Resend is not active. The connected Gmail inbox contains Brevo account/API-key notifications, but no confirmed ALPINOSS registration-verification or password-reset test email.
+- Live runtime diagnostic (5 December 2026): Resend is selected and its API key is configured, but no verified sender is configured; the runtime uses Resend's restricted test sender and test transport is off. Real customer verification/reset delivery remains blocked until an owner-controlled domain is verified and `RESEND_FROM` is configured. The legacy Brevo integration remains a fallback.
 
 ### C. One-time project payments and merchant readiness
 
