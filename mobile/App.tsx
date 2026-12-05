@@ -174,7 +174,7 @@ export default function App() {
     <View pointerEvents="none" style={styles.bioStructure}><View style={styles.bioSpineLeft}/><View style={styles.bioSpineRight}/><View style={styles.bioCrossbarTop}/><View style={styles.bioCrossbarBottom}/><View style={styles.bioNodeTopLeft}/><View style={styles.bioNodeTopRight}/><View style={styles.bioNodeBottomLeft}/><View style={styles.bioNodeBottomRight}/><View style={styles.bioCableOne}/><View style={styles.bioCableTwo}/></View>
     <StatusBar barStyle="light-content" backgroundColor={C.bg}/>
     <View style={styles.header}>
-      <Image source={require("../assets/alpinoss-logo.webp")} resizeMode="contain" style={{width:190,height:58}}/>
+      <Image source={{ uri: "https://bnexora7-eng.github.io/nexora-business/assets/alpinoss-logo.webp" }} resizeMode="contain" style={{width:190,height:58}}/>
       <TouchableOpacity onPress={()=>go("Profile")} style={styles.accountButton}><Text style={styles.accountButtonText}>ACCOUNT ↗</Text></TouchableOpacity>
     </View>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -184,7 +184,7 @@ export default function App() {
         <View style={styles.brandHero}>
           <View style={styles.heroTopLine}><View style={styles.heroLine}/><Text style={styles.heroOverline}>A WORLD OF POSSIBILITIES</Text><View style={styles.heroLine}/></View>
           <View style={styles.heroWordmarkStage}>
-            <Image source={require("../assets/alpinoss-logo.webp")} resizeMode="contain" style={{width:"100%",height:190}}/>
+            <Image source={{ uri: "https://bnexora7-eng.github.io/nexora-business/assets/alpinoss-logo.webp" }} resizeMode="contain" style={{width:"100%",height:190}}/>
 
 
           </View>
