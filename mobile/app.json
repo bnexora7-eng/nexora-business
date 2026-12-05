@@ -8,27 +8,11 @@
     "android": {
       "package": "com.alpinoss.app",
       "versionCode": 7,
-      "icon": "../assets/alpinoss-logo.webp",
       "permissions": []
     },
     "extra": {
       "productStage": "prototype",
       "paymentsLive": false
     },
-    "plugins": [
-      [
-        "expo-splash-screen",
-        {
-          "image": "../assets/alpinoss-logo.webp",
-          "imageWidth": 320,
-          "resizeMode": "contain",
-          "backgroundColor": "#030711",
-          "dark": {
-            "image": "../assets/alpinoss-logo.webp",
-            "backgroundColor": "#030711"
-          }
-        }
-      ]
-    ]
   }
 }
