@@ -16,12 +16,6 @@ services:
         value: "true"
       - key: PROVIDER_SECRETS
         sync: false
-      - key: MOLLIE_API_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: OPENAI_MODEL
-        value: "gpt-4.1-mini"
       - key: AI_MONTHLY_TOKEN_LIMIT
         value: "0"
       - key: ENABLE_LIVE_PAYMENTS
