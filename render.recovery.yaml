@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: alpinoss-recovery-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: ops/alpinoss-recovery-render
+    dockerfilePath: ./payment-integrity-api/Dockerfile
+    dockerContext: ./payment-integrity-api
+    healthCheckPath: /ready
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PGSSL
+        value: "true"
+      - key: PROVIDER_SECRETS
+        sync: false
+      - key: MOLLIE_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: "gpt-4.1-mini"
+      - key: AI_MONTHLY_TOKEN_LIMIT
+        value: "0"
+      - key: ENABLE_LIVE_PAYMENTS
+        value: "false"
+      - key: ENABLE_ONE_OFF_PAYMENTS
+        value: "false"
+      - key: ENABLE_PUBLIC_DEMO
+        value: "false"
+      - key: REVIEW_THRESHOLD
+        value: "10000"
+      - key: NEXORA_PAYMENT_RETURN_URL
+        value: "https://bnexora7-eng.github.io/nexora-business/"
