@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import AlpinossModules from "./NexoraModules";
 import { API_BASE, apiRequest } from "./api";
-import { Alert, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, Image, TextInput, TouchableOpacity, View, Linking } from "react-native";
+import { AccessibilityInfo, Alert, Animated, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, Image, TextInput, TouchableOpacity, View, Linking } from "react-native";
 
 type Tab = "Home" | "Community" | "Marketplace" | "Business" | "Integrity" | "Profile";
 type Decision = "ACCEPT" | "REVIEW" | "REJECT";
@@ -31,6 +31,7 @@ export default function App() {
   const [account,setAccount] = useState<Account|null>(null);
   const [decision,setDecision] = useState<Decision|null>(null);
   const [expandedArea,setExpandedArea] = useState<string|null>(null);
+  const ambientPulse = React.useRef(new Animated.Value(0)).current;
 
 
   useEffect(() => {
@@ -154,6 +155,27 @@ export default function App() {
   );
 
   useEffect(() => {
+    let active = true;
+    let animation: Animated.CompositeAnimation | undefined;
+    const startPulse = () => {
+      animation?.stop();
+      animation = Animated.loop(Animated.sequence([
+        Animated.timing(ambientPulse, { toValue: 1, duration: 5200, useNativeDriver: true }),
+        Animated.timing(ambientPulse, { toValue: 0, duration: 5200, useNativeDriver: true })
+      ]));
+      animation.start();
+    };
+    AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
+      if (active && !reduced) startPulse();
+    }).catch(() => {});
+    const motionSubscription = AccessibilityInfo.addEventListener("reduceMotionChanged", reduced => {
+      if (reduced) { animation?.stop(); ambientPulse.setValue(0); }
+      else if (active) startPulse();
+    });
+    return () => { active = false; animation?.stop(); motionSubscription.remove(); };
+  }, [ambientPulse]);
+
+  useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (tab !== "Home") { setTab("Home"); setDecision(null); return true; }
       return false;
@@ -170,7 +192,7 @@ export default function App() {
   };
 
   return <SafeAreaView style={styles.safe}>
-    <View pointerEvents="none" style={styles.cosmicGlowTop}/><View pointerEvents="none" style={styles.cosmicGlowBottom}/><View pointerEvents="none" style={styles.starField}><View style={[styles.star,{top:38,left:"12%"}]}/><View style={[styles.star,{top:112,left:"82%"}]}/><View style={[styles.star,{top:245,left:"91%"}]}/><View style={[styles.star,{top:390,left:"7%"}]}/><View style={[styles.star,{top:560,left:"76%"}]}/><View style={[styles.star,{top:720,left:"18%"}]}/></View>
+    <Animated.View pointerEvents="none" style={[styles.cosmicGlowTop,{opacity:ambientPulse.interpolate({inputRange:[0,1],outputRange:[0.18,0.32]}),transform:[{scale:ambientPulse.interpolate({inputRange:[0,1],outputRange:[0.98,1.04]})}]}]}/><View pointerEvents="none" style={styles.cosmicGlowBottom}/><View pointerEvents="none" style={styles.starField}><View style={[styles.star,{top:38,left:"12%"}]}/><View style={[styles.star,{top:112,left:"82%"}]}/><View style={[styles.star,{top:245,left:"91%"}]}/><View style={[styles.star,{top:390,left:"7%"}]}/><View style={[styles.star,{top:560,left:"76%"}]}/><View style={[styles.star,{top:720,left:"18%"}]}/></View>
     <View pointerEvents="none" style={styles.bioStructure}><View style={styles.bioSpineLeft}/><View style={styles.bioSpineRight}/><View style={styles.bioCrossbarTop}/><View style={styles.bioCrossbarBottom}/><View style={styles.bioNodeTopLeft}/><View style={styles.bioNodeTopRight}/><View style={styles.bioNodeBottomLeft}/><View style={styles.bioNodeBottomRight}/><View style={styles.bioCableOne}/><View style={styles.bioCableTwo}/></View>
     <StatusBar barStyle="light-content" backgroundColor={C.bg}/>
     <View style={styles.header}>
