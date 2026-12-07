@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS business_workspaces (
 );
 
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS pending_email TEXT;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS mollie_customer_id TEXT UNIQUE;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS mollie_subscription_id TEXT UNIQUE;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'inactive';
@@ -143,6 +144,17 @@ CREATE TABLE IF NOT EXISTS email_action_tokens (
 );
 CREATE INDEX IF NOT EXISTS email_action_tokens_user_purpose_idx
   ON email_action_tokens (user_id, purpose, created_at DESC);
+ALTER TABLE email_action_tokens DROP CONSTRAINT IF EXISTS email_action_tokens_purpose_check;
+ALTER TABLE email_action_tokens ADD CONSTRAINT email_action_tokens_purpose_check
+  CHECK (purpose IN ('verify_email','reset_password','change_email'));
+
+-- Privacy-preserving signup throttle: retain only a keyed-independent hash of the network address.
+CREATE TABLE IF NOT EXISTS auth_registration_limits (
+  ip_hash CHAR(64) PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  attempt_count INTEGER NOT NULL CHECK (attempt_count BETWEEN 1 AND 21)
+);
+CREATE INDEX IF NOT EXISTS auth_registration_limits_window_idx ON auth_registration_limits(window_started_at);
 
 CREATE TABLE IF NOT EXISTS auth_rate_limits (
   ip_hash CHAR(64) PRIMARY KEY,
