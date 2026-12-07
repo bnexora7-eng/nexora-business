@@ -29,7 +29,7 @@
 **Evidence reviewed**
 - ALPINOSS server guardian workflow run `47750891289` completed successfully on 7 December.
 - Guardian checks are read-only and do not restart services or mutate customer data.
-- API backup runtime checks on current security branch are running separately; these are code/configuration checks, not proof that a fresh database backup ran.
+- API backup runtime checks on the current security branch completed successfully in workflow run `47778824863`; these are code/configuration checks, not proof that a fresh database backup ran.
 
 **Result:** monitoring gate passed for the recorded guardian run. Continue scheduled monitoring and investigate every failed or stale signal.
 
