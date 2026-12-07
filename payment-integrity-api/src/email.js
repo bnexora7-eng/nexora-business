@@ -113,7 +113,7 @@ export async function sendEmailChangeVerification(email, token) {
   return await sendEmail({
     to: email,
     subject: "Confirm your new ALPINOSS email address",
-    text: "Confirm your new ALPINOSS email address using this link (valid for 24 hours): " + url + "\\n\\nIf you did not request this change, ignore this message. Your current email remains active.",
+    text: "Confirm your new ALPINOSS email address using this link (valid for 24 hours): " + url + "\n\nIf you did not request this change, ignore this message. Your current email remains active.",
     html: '<div style="font-family:Arial,sans-serif;background:#07111f;color:#eff6ff;padding:32px"><div style="max-width:560px;margin:auto;background:#102238;border:1px solid #29435d;border-radius:16px;padding:28px"><h1>ALPINOSS</h1><h2>Confirm your new email</h2><p>Confirm this address to complete the account email change.</p><p><a href="' + url + '" style="display:inline-block;background:#4b8dff;color:#061923;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:bold">CONFIRM EMAIL</a></p><p style="color:#a8b8ca;font-size:13px">This link expires in 24 hours. Your current email remains active until confirmation.</p></div></div>'
   });
 }
