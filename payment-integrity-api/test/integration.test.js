@@ -255,6 +255,42 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).user.email, accountEmail);
 
+  // Email changes require the current password, verify the destination address,
+  // keep the old address until confirmation, and revoke all sessions afterwards.
+  const weakEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ new_email: "new-" + accountEmail, password: "wrong-password" })
+  });
+  assert.equal(weakEmailChange.status, 401);
+  const nextEmail = "changed-" + accountEmail;
+  const emailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ new_email: nextEmail, password: "NEXORA-new-password-2026!" })
+  });
+  assert.equal(emailChange.status, 202);
+  assert.equal((await pool.query("SELECT email,pending_email FROM app_users WHERE id=$1",[accountId])).rows[0].email, accountEmail);
+  const emailChangeToken = createActionToken();
+  await pool.query(
+    "INSERT INTO email_action_tokens (user_id,token_hash,purpose,expires_at) VALUES ($1,$2,'change_email',NOW()+INTERVAL '24 hours')",
+    [accountId,hashActionToken(emailChangeToken)]
+  );
+  const confirmEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/confirm-email-change`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token: emailChangeToken })
+  });
+  assert.equal(confirmEmailChange.status, 200);
+  assert.equal((await confirmEmailChange.json()).email, nextEmail);
+  const oldSessionAfterEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/me`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(oldSessionAfterEmailChange.status, 401);
+  const loginWithNewEmail = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: nextEmail, password: "NEXORA-new-password-2026!" })
+  });
+  assert.equal(loginWithNewEmail.status, 200);
+  loggedIn.token = (await loginWithNewEmail.json()).token;
+
   // Project quotations can only be created and approved by the operator token.
   const quotePayload = { customer_email: accountEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
   const quoteWithoutOperator = await fetch(`http://127.0.0.1:${port}/internal/quotes`, {
