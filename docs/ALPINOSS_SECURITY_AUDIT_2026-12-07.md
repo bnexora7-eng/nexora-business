@@ -7,22 +7,22 @@
 ## 1. Encrypted backups
 
 **Evidence reviewed**
-- Encrypted backup created on 6 December: `nexora-20261206T040931Z.dump.enc`, 43,794 bytes; SHA-256 `506f26373fe15723a7170946649ea16966afef8a4de15c9d7f46ac808cbdae43`.
-- Private backup repository release `nexora-backup-20261206T040931Z` contains the encrypted dump and manifest.
-- The previous 5 December encrypted backup is also retained and read-back verified.
-- No 7 December backup release was present in the private repository release list at review time.
+- Encrypted backup created on 7 December: `nexora-20261207T083911Z.dump.enc`, 43,839 bytes; SHA-256 `1fdb8e52bde62910190ec12812ff2ffc20ebdd72d50f7412dbd8068aa516decb`.
+- Private backup repository release `nexora-backup-20261207T083911Z` contains the encrypted dump and manifest; upload/read-back verification passed in workflow run `47782293384`.
+- The 7 December snapshot was then decrypted and restored into a disposable PostgreSQL 18.7 instance in private workflow run `47782788623`; schema validation passed with 14 application tables and 34 indexes.
+- The 6 December and earlier snapshots remain retained.
 
-**Result:** 6 December encrypted backup and read-back verified; 7 December daily backup is missing. Run the existing manual backup workflow before relying on the database as fully current.
+**Result:** 7 December encrypted backup, manifest/hash verification, upload/read-back and isolated restore all PASS. The daily backup freshness gap is closed; production was not modified.
 
 ## 2. Restore test
 
 **Evidence reviewed**
-- Full restore of the 6 December backup `20261206T040931Z` passed in private workflow run `47652193286`, job `146090554836`.
-- AES-256-GCM authentication/decryption, PostgreSQL 18.7 archive validation, `pg_restore --exit-on-error`, schema validation: PASS.
+- Full restore of the 7 December backup `20261207T083911Z` passed in private workflow run `47782788623`, job `146505667716`.
+- AES-256-GCM authentication/decryption, encrypted SHA-256 and manifest checks, PostgreSQL 18.7 archive validation, `pg_restore --exit-on-error`, schema validation: PASS.
 - Restored schema contained 14 application tables and 34 indexes; production was not modified.
-- The 5 December snapshot restore also passed in run `47524872731`.
+- The 6 December and 5 December snapshot restores had also passed in earlier runs.
 
-**Result:** latest available snapshot (6 December) successfully restored in an isolated PostgreSQL 18.7 instance. The missing 7 December backup remains the only freshness gap.
+**Result:** latest 7 December snapshot successfully restored in an isolated PostgreSQL 18.7 instance. Backup freshness and restore evidence are current.
 
 ## 3. Monitoring
 
@@ -52,7 +52,7 @@
 1. Earlier Android validation runs on PR #56/#57 failed the mobile audit on high-severity `cross-spawn` and `tar` findings. The newer Android validation workflow on PR #60 passed (run `47776193466`), so the current candidate branch has a successful validation signal; keep the narrow Expo/Metro exceptions under review and do not weaken the audit gate.
 2. Expo SDK 54's `tar@7.5.24` compatibility exception remains documented as a build-tool risk. Remove it when a compatible Expo CLI/SDK release or verified upstream fix is available.
 3. No independent external penetration test, threat-model review by a second security engineer, or formal vulnerability disclosure process was evidenced.
-4. Production email sender/domain verification and end-to-end account email delivery are not confirmed.
+4. Render preflight confirms a Resend API key is configured, but no production sender is configured: `sender_configured=false` and `uses_resend_test_sender=true`. The current `onboarding@resend.dev` test sender cannot be used for arbitrary customer verification/reset emails. A verified owner-controlled sending domain and end-to-end inbox test are still required.
 5. The current Render PostgreSQL Free instance is temporary and has an approaching expiry; durable production recovery must be arranged before that date.
 
 **Result:** source-level review completed; security sign-off remains open until the remaining external and operational controls are resolved.
@@ -98,19 +98,19 @@ Existing integration coverage verifies:
 
 Reasons:
 - the current candidate's Android validation passed (run `47776193466`), and the security branch API integration suite passed 33/33 (run `47778825338`);
-- 7 December backup artifact is missing; the latest available 6 December snapshot was restored successfully in isolation;
+- 7 December backup and isolated restore are now verified (workflow runs `47782293384` and `47782788623`);
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
 - owner-controlled sending domain and real transactional email delivery are not verified; Netlify site access is currently SSO-restricted to the team;
 - Android validation APK was produced in workflow run `47776193466` (artifact `alpinoss-android-validation-apk`, APK extracted and SHA-256 verified locally); physical-device acceptance and Google Play publication remain incomplete;
 - business identity, tax/VAT, provider onboarding, legal terms and payment lifecycle gates remain open;
 - live payments and paid AI are correctly disabled and must stay disabled.
 
-The security branch backup runtime checks passed in run `47778824863`; this is not a new encrypted database snapshot and does not replace the missing 7 December backup artifact.
+The 7 December encrypted backup and isolated restore are confirmed by runs `47782293384` and `47782788623`; both are distinct from source-level backup runtime checks.
 
 This decision does **not** authorize a production migration, paid infrastructure change, payment activation, key rotation, deployment or PR merge. Those actions require separate owner approval.
 
 ## Required closure sequence
-1. Run the existing manual backup workflow, verify encrypted upload/read-back, then restore that exact dated snapshot in disposable PostgreSQL 18.
+1. Completed 7 December encrypted backup, upload/read-back verification and isolated PostgreSQL 18 restore.
 2. Keep the Android dependency audit green; remove the documented Expo `tar` exception only after a compatible upstream fix or SDK upgrade is verified.
 3. Keep API and mobile CI green, including the new permission tests.
 4. Register an owner-controlled sending domain, verify it with the selected email provider, and complete real inbox tests.
