@@ -7,6 +7,7 @@ import { screenEvent, verifySignature } from "./screening.js";
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from "./auth.js";
 import { createActionToken, hashActionToken, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
 import { recommendNextAction } from "./project-engine.js";
+import { buildValidationReport } from "./project-validation.js";
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -1742,7 +1743,7 @@ async function handleProjectsCollection(req,res) {
 
 async function handleProjectRoute(req,res,pathname) {
   const user=await requireUser(req,res); if(!user) return;
-  const match=/^\/v1\/projects\/([0-9a-f-]{36})(?:\/(tasks|assumptions|evidence|export|next-action)(?:\/([0-9a-f-]{36}))?)?$/.exec(pathname);
+  const match=/^\/v1\/projects\/([0-9a-f-]{36})(?:\/(tasks|assumptions|evidence|experiments|interviews|validation-report|validation-decisions|export|next-action)(?:\/([0-9a-f-]{36}))?)?$/.exec(pathname);
   if(!match||!PROJECT_ID_PATTERN.test(match[1])||(match[3]&&!PROJECT_ID_PATTERN.test(match[3])))
     return send(res,404,{error:"Project not found"});
   const projectId=match[1], section=match[2]||"", childId=match[3]||"";
@@ -1751,12 +1752,15 @@ async function handleProjectRoute(req,res,pathname) {
 
   if(!section) {
     if(req.method==="GET") {
-      const [tasks,assumptions,evidence]=await Promise.all([
+      const [tasks,assumptions,evidence,experiments,interviews,decisions]=await Promise.all([
         pool.query("SELECT id,title,description,status,priority,due_date,position,completed_at,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
         pool.query("SELECT id,assumption,status,created_at,updated_at FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
-        pool.query("SELECT id,title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
+        pool.query("SELECT id,title,source_url,source_type,source_label,observed_at,experiment_id,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+        pool.query("SELECT id,assumption_id,title,hypothesis,method,success_criteria,target_sample,status,outcome,result_summary,started_at,completed_at,created_at,updated_at FROM project_experiments WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id]),
+        pool.query("SELECT id,experiment_id,interview_date,participant_segment,participant_code,responses,key_findings,created_at FROM project_interviews WHERE project_id=$1 AND user_id=$2 ORDER BY interview_date DESC,created_at DESC",[projectId,user.id]),
+        pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id])
       ]);
-      return send(res,200,{project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows});
+      return send(res,200,{project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows,experiments:experiments.rows,interviews:interviews.rows,validation_decisions:decisions.rows});
     }
     if(req.method==="PATCH") {
       const input=await readJsonBody(req,res); if(!input) return;
@@ -1793,12 +1797,120 @@ async function handleProjectRoute(req,res,pathname) {
     return send(res,200,recommendNextAction({project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows}));
   }
   if(section==="export"&&req.method==="GET") {
-    const [tasks,assumptions,evidence]=await Promise.all([
+    const [tasks,assumptions,evidence,experiments,interviews,decisions]=await Promise.all([
       pool.query("SELECT title,description,status,priority,due_date,created_at,updated_at FROM project_tasks WHERE project_id=$1 AND user_id=$2 ORDER BY position,created_at",[projectId,user.id]),
       pool.query("SELECT assumption,status,created_at,updated_at FROM project_assumptions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
-      pool.query("SELECT title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
+      pool.query("SELECT title,source_url,source_type,source_label,observed_at,experiment_id,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+      pool.query("SELECT id,assumption_id,title,hypothesis,method,success_criteria,target_sample,status,outcome,result_summary,started_at,completed_at,created_at,updated_at FROM project_experiments WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]),
+      pool.query("SELECT id,experiment_id,interview_date,participant_segment,participant_code,responses,key_findings,created_at FROM project_interviews WHERE project_id=$1 AND user_id=$2 ORDER BY interview_date,created_at",[projectId,user.id]),
+      pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id])
     ]);
-    return send(res,200,{exported_at:new Date().toISOString(),project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows});
+    return send(res,200,{exported_at:new Date().toISOString(),project,tasks:tasks.rows,assumptions:assumptions.rows,evidence:evidence.rows,experiments:experiments.rows,interviews:interviews.rows,validation_decisions:decisions.rows});
+  }
+
+  if(section==="experiments") {
+    if(!childId&&req.method==="GET") {
+      const result=await pool.query("SELECT id,assumption_id,title,hypothesis,method,success_criteria,target_sample,status,outcome,result_summary,started_at,completed_at,created_at,updated_at FROM project_experiments WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id]);
+      return send(res,200,{experiments:result.rows});
+    }
+    if(!childId&&req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const title=typeof input.title==="string"?input.title.trim():"";
+      const hypothesis=typeof input.hypothesis==="string"?input.hypothesis.trim():"";
+      const method=typeof input.method==="string"?input.method.trim():"";
+      const successCriteria=typeof input.success_criteria==="string"?input.success_criteria.trim():"";
+      const targetSample=input.target_sample===undefined?0:input.target_sample;
+      const assumptionId=input.assumption_id===undefined||input.assumption_id===null?null:input.assumption_id;
+      const startedAt=input.started_at===undefined||input.started_at===null?null:input.started_at;
+      if(!title||title.length>180||!hypothesis||hypothesis.length>1200||!method||method.length>3000||!successCriteria||successCriteria.length>2000||!Number.isInteger(targetSample)||targetSample<0||targetSample>10000||!(assumptionId===null||PROJECT_ID_PATTERN.test(assumptionId))||!(startedAt===null||(typeof startedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(startedAt))))
+        return send(res,422,{error:"Experiment fields are invalid or exceed allowed length"});
+      if(assumptionId) {
+        const ownerCheck=await pool.query("SELECT 1 FROM project_assumptions WHERE id=$1 AND project_id=$2 AND user_id=$3",[assumptionId,projectId,user.id]);
+        if(!ownerCheck.rowCount) return send(res,404,{error:"Assumption not found"});
+      }
+      const result=await pool.query("INSERT INTO project_experiments(project_id,user_id,assumption_id,title,hypothesis,method,success_criteria,target_sample,started_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,assumption_id,title,hypothesis,method,success_criteria,target_sample,status,outcome,result_summary,started_at,completed_at,created_at,updated_at",[projectId,user.id,assumptionId,title,hypothesis,method,successCriteria,targetSample,startedAt]);
+      return send(res,201,{experiment:result.rows[0]});
+    }
+    if(childId&&req.method==="PATCH") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const allowed={status:["planned","running","completed","cancelled"],outcome:["supported","rejected","inconclusive"]};
+      const sets=[],values=[];
+      for(const [key,choices] of Object.entries(allowed)) if(Object.prototype.hasOwnProperty.call(input,key)) {
+        if(!choices.includes(input[key])) return send(res,422,{error:"Invalid experiment "+key});
+        values.push(input[key]); sets.push(key+"=$"+values.length);
+      }
+      if(Object.prototype.hasOwnProperty.call(input,"result_summary")) {
+        if(typeof input.result_summary!=="string"||input.result_summary.trim().length>5000) return send(res,422,{error:"Invalid experiment result summary"});
+        values.push(input.result_summary.trim()); sets.push("result_summary=$"+values.length);
+      }
+      if(!sets.length) return send(res,422,{error:"No supported experiment fields supplied"});
+      if(input.status==="completed"&&!input.outcome) return send(res,422,{error:"A completed experiment requires an outcome"});
+      if(input.status==="completed") sets.push("completed_at=COALESCE(completed_at,NOW())");
+      if(input.status==="running") sets.push("started_at=COALESCE(started_at,CURRENT_DATE)");
+      values.push(childId,projectId,user.id);
+      const result=await pool.query("UPDATE project_experiments SET "+sets.join(",")+",updated_at=NOW() WHERE id=$"+(values.length-2)+" AND project_id=$"+(values.length-1)+" AND user_id=$"+values.length+" RETURNING id,assumption_id,title,hypothesis,method,success_criteria,target_sample,status,outcome,result_summary,started_at,completed_at,created_at,updated_at",values);
+      if(!result.rowCount) return send(res,404,{error:"Experiment not found"});
+      return send(res,200,{experiment:result.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+
+  if(section==="interviews") {
+    if(req.method==="GET") {
+      const result=await pool.query("SELECT id,experiment_id,interview_date,participant_segment,participant_code,responses,key_findings,created_at FROM project_interviews WHERE project_id=$1 AND user_id=$2 ORDER BY interview_date DESC,created_at DESC",[projectId,user.id]);
+      return send(res,200,{interviews:result.rows});
+    }
+    if(req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const interviewDate=input.interview_date;
+      const segment=typeof input.participant_segment==="string"?input.participant_segment.trim():"";
+      const participantCode=typeof input.participant_code==="string"?input.participant_code.trim():"";
+      const findings=typeof input.key_findings==="string"?input.key_findings.trim():"";
+      const responses=input.responses===undefined?[]:input.responses;
+      const experimentId=input.experiment_id===undefined||input.experiment_id===null?null:input.experiment_id;
+      if(typeof interviewDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(interviewDate)||!segment||segment.length>180||participantCode.length>80||!findings||findings.length>5000||!Array.isArray(responses)||responses.length>20||responses.some(x=>!x||typeof x.question!=="string"||!x.question.trim()||x.question.length>500||typeof x.answer!=="string"||x.answer.length>2000)||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId))||input.consent_recorded!==true)
+        return send(res,422,{error:"Interview fields are invalid; record consent and do not include personal identifiers"});
+      if(experimentId) {
+        const ownerCheck=await pool.query("SELECT 1 FROM project_experiments WHERE id=$1 AND project_id=$2 AND user_id=$3",[experimentId,projectId,user.id]);
+        if(!ownerCheck.rowCount) return send(res,404,{error:"Experiment not found"});
+      }
+      const result=await pool.query("INSERT INTO project_interviews(project_id,user_id,experiment_id,interview_date,participant_segment,participant_code,responses,key_findings,consent_recorded) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,true) RETURNING id,experiment_id,interview_date,participant_segment,participant_code,responses,key_findings,created_at",[projectId,user.id,experimentId,interviewDate,segment,participantCode,JSON.stringify(responses),findings]);
+      return send(res,201,{interview:result.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+
+  if(section==="validation-report"&&req.method==="GET") {
+    const [experiments,interviews,evidence,decisions]=await Promise.all([
+      pool.query("SELECT status FROM project_experiments WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT id FROM project_interviews WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT source_type,confidence FROM project_evidence WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id])
+    ]);
+    return send(res,200,buildValidationReport({projectId,experiments:experiments.rows,interviews:interviews.rows,evidence:evidence.rows,decisions:decisions.rows}));
+  }
+
+  if(section==="validation-decisions") {
+    if(req.method==="GET") {
+      const result=await pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id]);
+      return send(res,200,{decisions:result.rows});
+    }
+    if(req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const outcome=input.outcome;
+      const rationale=typeof input.rationale==="string"?input.rationale.trim():"";
+      const evidenceSummary=typeof input.evidence_summary==="string"?input.evidence_summary.trim():"";
+      const experimentId=input.experiment_id===undefined||input.experiment_id===null?null:input.experiment_id;
+      if(!["continue","revise","stop"].includes(outcome)||!rationale||rationale.length>3000||evidenceSummary.length>3000||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId)))
+        return send(res,422,{error:"Decision fields are invalid"});
+      if(experimentId) {
+        const ownerCheck=await pool.query("SELECT 1 FROM project_experiments WHERE id=$1 AND project_id=$2 AND user_id=$3",[experimentId,projectId,user.id]);
+        if(!ownerCheck.rowCount) return send(res,404,{error:"Experiment not found"});
+      }
+      const result=await pool.query("INSERT INTO project_validation_decisions(project_id,user_id,experiment_id,outcome,rationale,evidence_summary) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,experiment_id,outcome,rationale,evidence_summary,created_at",[projectId,user.id,experimentId,outcome,rationale,evidenceSummary]);
+      return send(res,201,{decision:result.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
   }
 
   if(section==="tasks") {
@@ -1873,24 +1985,39 @@ async function handleProjectRoute(req,res,pathname) {
       const result=await pool.query("INSERT INTO project_assumptions(project_id,user_id,assumption,status) VALUES($1,$2,$3,$4) RETURNING id,assumption,status,created_at,updated_at",[projectId,user.id,assumption,status]);
       return send(res,201,{assumption:result.rows[0]});
     }
+    if(childId&&req.method==="PATCH") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      if(!["untested","supported","rejected"].includes(input.status)) return send(res,422,{error:"Invalid assumption status"});
+      const result=await pool.query("UPDATE project_assumptions SET status=$1,updated_at=NOW() WHERE id=$2 AND project_id=$3 AND user_id=$4 RETURNING id,assumption,status,created_at,updated_at",[input.status,childId,projectId,user.id]);
+      if(!result.rowCount) return send(res,404,{error:"Assumption not found"});
+      return send(res,200,{assumption:result.rows[0]});
+    }
     return send(res,405,{error:"Method not allowed"});
   }
 
   if(section==="evidence") {
     if(req.method==="GET") {
-      const result=await pool.query("SELECT id,title,source_url,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]);
+      const result=await pool.query("SELECT id,title,source_url,source_type,source_label,observed_at,experiment_id,notes,confidence,created_at FROM project_evidence WHERE project_id=$1 AND user_id=$2 ORDER BY created_at",[projectId,user.id]);
       return send(res,200,{evidence:result.rows});
     }
     if(req.method==="POST") {
       const input=await readJsonBody(req,res); if(!input) return;
       const title=typeof input.title==="string"?input.title.trim():"";
       const sourceUrl=typeof input.source_url==="string"?input.source_url.trim():"";
+      const sourceType=input.source_type===undefined?"other":input.source_type;
+      const sourceLabel=typeof input.source_label==="string"?input.source_label.trim():"";
+      const observedAt=input.observed_at===undefined||input.observed_at===null?null:input.observed_at;
+      const experimentId=input.experiment_id===undefined||input.experiment_id===null?null:input.experiment_id;
       const notes=typeof input.notes==="string"?input.notes.trim():"";
       const confidence=input.confidence===undefined?"medium":input.confidence;
-      if(!title||title.length>180||sourceUrl.length>2000||notes.length>5000||!["low","medium","high"].includes(confidence))
+      if(!title||title.length>180||sourceUrl.length>2000||sourceLabel.length>180||notes.length>5000||!["low","medium","high"].includes(confidence)||!["customer_interview","survey","analytics","market_research","competitor","document","other"].includes(sourceType)||!(observedAt===null||(typeof observedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(observedAt)))||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId)))
         return send(res,422,{error:"Evidence fields are invalid or exceed allowed length"});
       if(sourceUrl&&!/^https:\/\//i.test(sourceUrl)) return send(res,422,{error:"Evidence source must use HTTPS"});
-      const result=await pool.query("INSERT INTO project_evidence(project_id,user_id,title,source_url,notes,confidence) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,title,source_url,notes,confidence,created_at",[projectId,user.id,title,sourceUrl,notes,confidence]);
+      if(experimentId) {
+        const ownerCheck=await pool.query("SELECT 1 FROM project_experiments WHERE id=$1 AND project_id=$2 AND user_id=$3",[experimentId,projectId,user.id]);
+        if(!ownerCheck.rowCount) return send(res,404,{error:"Experiment not found"});
+      }
+      const result=await pool.query("INSERT INTO project_evidence(project_id,user_id,title,source_url,source_type,source_label,observed_at,experiment_id,notes,confidence) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,title,source_url,source_type,source_label,observed_at,experiment_id,notes,confidence,created_at",[projectId,user.id,title,sourceUrl,sourceType,sourceLabel,observedAt,experimentId,notes,confidence]);
       return send(res,201,{evidence:result.rows[0]});
     }
     return send(res,405,{error:"Method not allowed"});

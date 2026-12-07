@@ -589,6 +589,71 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ title: "Customer interview notes", source_url: "https://example.test/interviews", confidence: "medium" })
   });
   assert.equal(createEvidence.status, 201);
+  const createExperiment = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/experiments`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({
+      assumption_id: (await createAssumption.clone().json()).assumption.id,
+      title: "Customer willingness-to-pay test",
+      hypothesis: "At least 3 of 5 target customers will request a paid pilot.",
+      method: "Conduct five structured customer interviews.",
+      success_criteria: "At least three interviewees request a follow-up pilot discussion.",
+      target_sample: 5
+    })
+  });
+  assert.equal(createExperiment.status, 201);
+  const createdExperiment = (await createExperiment.json()).experiment;
+  const startExperiment = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/experiments/${createdExperiment.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "running" })
+  });
+  assert.equal(startExperiment.status, 200);
+  const incompleteInterview = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/interviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ interview_date: "2026-12-07", participant_segment: "small business owners", key_findings: "Interested in pilot", consent_recorded: false })
+  });
+  assert.equal(incompleteInterview.status, 422, "interview notes require recorded consent");
+  const createInterview = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/interviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({
+      experiment_id: createdExperiment.id, interview_date: "2026-12-07",
+      participant_segment: "small business owners", participant_code: "P-001",
+      responses: [{ question: "What is the main problem?", answer: "Manual follow-up takes too much time." }],
+      key_findings: "The participant confirmed the workflow problem.", consent_recorded: true
+    })
+  });
+  assert.equal(createInterview.status, 201);
+  const linkedEvidence = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/evidence`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({
+      title: "Interview finding", source_type: "customer_interview", source_label: "Interview P-001",
+      observed_at: "2026-12-07", experiment_id: createdExperiment.id, confidence: "medium",
+      notes: "Participant confirmed the workflow problem."
+    })
+  });
+  assert.equal(linkedEvidence.status, 201);
+  const finishExperiment = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/experiments/${createdExperiment.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "completed", outcome: "supported", result_summary: "One initial interview supports the problem hypothesis; more interviews are needed." })
+  });
+  assert.equal(finishExperiment.status, 200);
+  const validationReport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/validation-report`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(validationReport.status, 200);
+  const validationSummary = await validationReport.json();
+  assert.equal(validationSummary.experiments.completed, 1);
+  assert.equal(validationSummary.interview_count, 1);
+  assert.equal(validationSummary.evidence.customer_interview.medium, 1);
+  assert.equal(validationSummary.requires_owner_decision, true);
+  const recordDecision = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/validation-decisions`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ experiment_id: createdExperiment.id, outcome: "revise", rationale: "Collect more interviews before changing the offer.", evidence_summary: "One interview supports the problem but is not a sufficient sample." })
+  });
+  assert.equal(recordDecision.status, 201);
+  const finalValidationReport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/validation-report`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal((await finalValidationReport.json()).latest_decision.outcome, "revise");
   const projectDetail = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
@@ -596,7 +661,10 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const detailBody = await projectDetail.json();
   assert.equal(detailBody.tasks.length, 1);
   assert.equal(detailBody.assumptions.length, 1);
-  assert.equal(detailBody.evidence.length, 1);
+  assert.equal(detailBody.evidence.length, 2);
+  assert.equal(detailBody.experiments.length, 1);
+  assert.equal(detailBody.interviews.length, 1);
+  assert.equal(detailBody.validation_decisions.length, 1);
   const nextActionResponse = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/next-action`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
@@ -604,11 +672,20 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const nextActionBody = await nextActionResponse.json();
   assert.equal(nextActionBody.action.code, "test_assumption");
   assert.match(nextActionBody.action.suggested_task, /low-cost test/i);
+  const updateAssumption = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/assumptions/${(await createAssumption.clone().json()).assumption.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "supported" })
+  });
+  assert.equal(updateAssumption.status, 200);
   const projectExport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/export`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
   assert.equal(projectExport.status, 200);
-  assert.equal((await projectExport.json()).project.id, createdProject.id);
+  const exportedProject = await projectExport.json();
+  assert.equal(exportedProject.project.id, createdProject.id);
+  assert.equal(exportedProject.experiments.length, 1);
+  assert.equal(exportedProject.interviews.length, 1);
+  assert.equal(exportedProject.validation_decisions.length, 1);
 
   const otherSession = createSessionToken();
   const otherAccount = await pool.query(
@@ -621,6 +698,10 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     headers: { authorization: "Bearer " + otherSession }
   });
   assert.equal(crossAccountRead.status, 404);
+  const crossAccountExperimentList = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/experiments`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(crossAccountExperimentList.status, 404);
   const crossAccountNextAction = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/next-action`, {
     headers: { authorization: "Bearer " + otherSession }
   });
@@ -661,11 +742,14 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       (SELECT COUNT(*) FROM project_tasks WHERE user_id=$2)::int AS project_tasks,
       (SELECT COUNT(*) FROM project_assumptions WHERE user_id=$2)::int AS project_assumptions,
       (SELECT COUNT(*) FROM project_evidence WHERE user_id=$2)::int AS project_evidence,
+      (SELECT COUNT(*) FROM project_experiments WHERE user_id=$2)::int AS project_experiments,
+      (SELECT COUNT(*) FROM project_interviews WHERE user_id=$2)::int AS project_interviews,
+      (SELECT COUNT(*) FROM project_validation_decisions WHERE user_id=$2)::int AS project_validation_decisions,
       (SELECT COUNT(*) FROM ai_usage_windows WHERE user_id=$2)::int AS ai_usage`,
     [accountEmail, accountId]
   );
   assert.deepEqual(deletedRows.rows[0], {
-    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, ai_usage: 0
+    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, project_experiments: 0, project_interviews: 0, project_validation_decisions: 0, ai_usage: 0
   });
   const retainedPayment = await pool.query("SELECT user_id FROM own_payments WHERE order_id=$1", [paymentOrderId]);
   assert.equal(retainedPayment.rowCount, 1);
