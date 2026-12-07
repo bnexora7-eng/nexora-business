@@ -27,38 +27,30 @@ Cross-cutting infrastructure (configuration, authentication/authorization, valid
 
 ## 3. API code organisation target
 
-Incremental destination (not a claim that these folders already exist):
+Current implementation and incremental destination:
 
-```text
+\`\`\`text
 payment-integrity-api/
   src/
-    app.js                  # compose middleware and route modules
-    server.js               # process startup and graceful shutdown
-    config/                 # validated environment configuration
+    server.js               # composition root, process startup and graceful shutdown
     platform/
-      db/                   # PostgreSQL pool and transaction helpers
-      http/                 # errors, response helpers, request IDs
-      security/             # auth primitives, rate limits, permissions
-    modules/
-      auth/
-        routes.js
-        service.js
-        repository.js
-      business/
-      community/
-      marketplace/
-      quotations/
-      payments/
-      payment-integrity/
-      notifications/
-    migrations/
+      http/                 # server transport, route matching and request utilities
+    domains/
+      auth/                 # sessions, account routes and safe account deletion
+      business/             # Business Studio AI planning and quota enforcement
+      product/              # Community, Marketplace and Business Workspace handlers
+      quotations/           # quote lifecycle handlers
+      payments/             # Mollie checkout and webhook lifecycle
+      payment-integrity/    # signed provider events and isolated demo handlers
+      operations/           # encrypted backup and restore operations
+    migrations/             # database schema/migrations
   test/
     unit/
     integration/
     contracts/
-```
+\`\`\`
 
-Move code only in small, reviewable steps. Preserve existing HTTP paths and response shapes unless a separately reviewed API version change is approved. Keep `src/server.js` as a compatibility composition point during migration; do not perform a broad rewrite in one change.
+The current code has separate domain modules for these areas. \`server.js\` composes them and retains the shared Mollie request adapter, operator authorization and cross-domain \`requireUser\` guard. Further separation of those shared adapters is incremental work, not a reason to split the deployable API into microservices.
 
 ## 4. Client boundaries
 
