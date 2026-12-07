@@ -46,7 +46,7 @@ export function createProductDomainHandlers({ pool: getPool, requireUser, readRe
       const category = typeof input?.category === "string" ? input.category.trim() : "";
       const priceText = String(input?.price ?? "").trim().replace(",", ".");
       const price = Number(priceText);
-      if (!title || title.length > 100 || description.length < 5 || description.length > 1000 || !["service", "product", "digital"].includes(category) || !/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 1000000) {
+      if (!title || title.length > 100 || description.length < 5 || description.length > 1000 || !["service", "product", "digital"].includes(category) || !/^\d{1,7}(?:\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 1000000) {
         return sendJson(res, 422, { error: "Check title, description, category and EUR price" });
       }
       const result = await pool.query(
