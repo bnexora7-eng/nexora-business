@@ -758,6 +758,12 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(otherSellerProfile.status, 200);
   assert.equal((await otherSellerProfile.json()).profile, null);
+  const ownSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/marketplace/seller-profile`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "Account seller", description: "Private seller profile", country: "NL" })
+  });
+  assert.equal(ownSellerProfile.status, 200);
+  await pool.query("INSERT INTO marketplace_payout_requests(seller_id,amount,status) VALUES($1,10.00,'blocked')", [accountId]);
 
   // Marketplace order actions are role-bound; outsiders must not learn that an order exists.
   const outsiderSession = createSessionToken();
@@ -860,6 +866,11 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       (SELECT COUNT(*) FROM email_action_tokens WHERE user_id=$2)::int AS action_tokens,
       (SELECT COUNT(*) FROM community_posts WHERE user_id=$2)::int AS posts,
       (SELECT COUNT(*) FROM marketplace_listings WHERE user_id=$2)::int AS listings,
+      (SELECT COUNT(*) FROM marketplace_orders WHERE buyer_id=$2 OR seller_id=$2)::int AS marketplace_orders,
+      (SELECT COUNT(*) FROM marketplace_reviews WHERE reviewer_id=$2 OR seller_id=$2)::int AS marketplace_reviews,
+      (SELECT COUNT(*) FROM marketplace_disputes WHERE opened_by=$2)::int AS marketplace_disputes,
+      (SELECT COUNT(*) FROM marketplace_payout_requests WHERE seller_id=$2)::int AS marketplace_payouts,
+      (SELECT COUNT(*) FROM marketplace_seller_profiles WHERE user_id=$2)::int AS seller_profiles,
       (SELECT COUNT(*) FROM business_workspaces WHERE user_id=$2)::int AS workspaces,
       (SELECT COUNT(*) FROM projects WHERE user_id=$2)::int AS projects,
       (SELECT COUNT(*) FROM project_tasks WHERE user_id=$2)::int AS project_tasks,
@@ -872,7 +883,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     [accountEmail, accountId]
   );
   assert.deepEqual(deletedRows.rows[0], {
-    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, project_experiments: 0, project_interviews: 0, project_validation_decisions: 0, ai_usage: 0
+    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, marketplace_orders: 0, marketplace_reviews: 0, marketplace_disputes: 0, marketplace_payouts: 0, seller_profiles: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, project_experiments: 0, project_interviews: 0, project_validation_decisions: 0, ai_usage: 0
   });
   const retainedPayment = await pool.query("SELECT user_id FROM own_payments WHERE order_id=$1", [paymentOrderId]);
   assert.equal(retainedPayment.rowCount, 1);
