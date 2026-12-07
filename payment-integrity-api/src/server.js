@@ -590,6 +590,26 @@ const {
   paymentReturnUrl: PAYMENT_RETURN_URL
 });
 
+const {
+  handleRegister, handleLogin, handleVerifyEmail, handleResendVerification,
+  handleRequestPasswordReset, handleResetPassword, handleMe, handleLogout
+} = createAuthHandlers({
+  pool: () => pool,
+  authRateLimited,
+  createUserSession,
+  getBearerToken,
+  hashPassword,
+  verifyPassword,
+  hashSessionToken,
+  createActionToken,
+  hashActionToken,
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  readRequestBody,
+  sendJson
+});
+
+
 function accountDeletionConflict(message) {
   const error = new Error(message);
   error.statusCode = 409;
