@@ -231,6 +231,18 @@ button.primary,.primary{border-radius:12px!important;background:linear-gradient(
 @media(prefers-reduced-motion:reduce){.section.is-open{animation:none!important}.tabs button{transition:none!important}}
 
 </style>
+
+<style id="alpinoss-cinematic-interactions">
+/* Consistent motion and touch feedback across the member workspace */
+.tabs button,.panel,.page-back,button.primary{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s,background .28s!important}
+.tabs button:active,.page-back:active,button.primary:active{transform:scale(.985)!important}
+main>section.page-active{animation:alpinossWorkspaceIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossWorkspaceIn{from{opacity:0;transform:translateY(12px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #39caff!important;outline-offset:3px!important}
+@media(hover:none){.tabs button:hover{transform:none!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
 </head>
 <body>
 <div id="alpinoss-intro" role="button" tabindex="0" aria-label="Kliknij logo ALPINOSS, aby otworzyć menu"><img src="../assets/alpinoss-logo.webp" alt="Oficjalne logo ALPINOSS" fetchpriority="high"></div>
