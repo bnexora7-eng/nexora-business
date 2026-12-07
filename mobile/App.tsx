@@ -8,7 +8,7 @@ type Tab = "Home" | "Community" | "Marketplace" | "Business" | "Integrity" | "Pr
 type Decision = "ACCEPT" | "REVIEW" | "REJECT";
 type Account = { id: string; email: string; created_at: string; subscription_status?: string };
 
-const C = { bg:"#08111F", panel:"#111E30", panel2:"#17263B", line:"#263A53", text:"#F3F7FC", muted:"#91A4BA", cyan:"#4b8dff", blue:"#6EA8FF", green:"#43D19E", amber:"#F5BD58", red:"#FF7777" };
+const C = { bg:"#030712", panel:"#0B1728", panel2:"#12243B", line:"#38516B", text:"#F4F7FF", muted:"#A9BCD0", cyan:"#F2C56E", blue:"#42BFFF", green:"#54D6B0", amber:"#F5C46B", red:"#FF7777" };
 
 function Pill({label,active,onPress}:{label:string;active?:boolean;onPress:()=>void}) {
   return <TouchableOpacity onPress={onPress} style={[styles.pill,active&&styles.pillActive]}><Text style={[styles.pillText,active&&{color:C.bg}]}>{label}</Text></TouchableOpacity>;
