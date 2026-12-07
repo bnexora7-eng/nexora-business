@@ -1,5 +1,6 @@
 import { createPlatformServer } from "./platform/http/create-server.js";
 import { resolveApiRoute, normalizeRequestPath } from "./platform/http/routes.js";
+import { sendJson, applyCors, readRequestBody, getBearerToken } from "./platform/http/request.js";
 import crypto from "node:crypto";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
@@ -24,7 +25,6 @@ try {
 const databaseSsl = PGSSL === "true" ? {} : PGSSL === "false" ? false : undefined;
 const ENABLE_PUBLIC_DEMO = process.env.ENABLE_PUBLIC_DEMO === "true";
 const REVIEW_THRESHOLD = Number(process.env.REVIEW_THRESHOLD || 10000);
-const MAX_BODY_BYTES = 65536;
 const MAX_TRACKED_CLIENTS = 10000;
 const MAX_DEMO_EVENTS = 5000;
 const DEMO_EVENT_TTL_MS = 60 * 60 * 1000;
@@ -55,7 +55,7 @@ const BACKUP_LOCK_KEY_1 = 1313162578;
 const BACKUP_LOCK_KEY_2 = 1111577682;
 
 function backupAuthorized(req) {
-  const supplied = bearerToken(req);
+  const supplied = getBearerToken(req);
   if (BACKUP_TOKEN.length < 40 || !supplied) return false;
   const expected = Buffer.from(BACKUP_TOKEN, "utf8");
   const actual = Buffer.from(supplied, "utf8");
@@ -65,7 +65,7 @@ function backupJobView(job) {
   return { id: job.id, status: job.status, started_at: job.started_at, finished_at: job.finished_at || null };
 }
 async function handleBackupStatus(req, res, id) {
-  if (!backupAuthorized(req)) return send(res, 401, { error: "Authentication required" });
+  if (!backupAuthorized(req)) return sendJson(res, 401, { error: "Authentication required" });
   if (!pool) return send(res, 503, { error: "Database is not configured" });
   const result = await pool.query(
     "SELECT id, status, started_at, finished_at FROM backup_jobs WHERE id = $1",
@@ -534,38 +534,6 @@ function pruneExpiredEntries(map, now, ttl, timestampOf) {
     if (now - timestampOf(value) >= ttl) map.delete(key);
   }
 }
-function send(res, status, body) {
-  res.writeHead(status, {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY",
-    "referrer-policy": "no-referrer",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
-    "permissions-policy": "camera=(), microphone=(), geolocation=()",
-    "strict-transport-security": "max-age=31536000; includeSubDomains"
-  });
-  res.end(JSON.stringify(body));
-}
-function cors(req, res) {
-  const origin = req.headers.origin;
-  if (origin === DEMO_ORIGIN) {
-    res.setHeader("access-control-allow-origin", DEMO_ORIGIN);
-    res.setHeader("vary", "Origin");
-    res.setHeader("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
-    res.setHeader("access-control-allow-headers", "content-type, authorization, x-nexora-timestamp, x-nexora-signature");
-    res.setHeader("access-control-max-age", "600");
-  }
-}
-async function readBody(req) {
-  const chunks = []; let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw Object.assign(new Error("Payload too large"), { statusCode: 413 });
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
 async function persistEvent(event) {
   if (!pool) return { unavailable: true };
   const result = screenEvent(event, { reviewThreshold: REVIEW_THRESHOLD });
@@ -595,7 +563,7 @@ async function persistEvent(event) {
 }
 async function handleEvent(req, res) {
   if (!pool) return send(res, 503, { error: "Provider webhook endpoint requires DATABASE_URL; public demo remains available" });
-  const rawBody = await readBody(req);
+  const rawBody = await readRequestBody(req);
   let event;
   try { event = JSON.parse(rawBody.toString("utf8")); }
   catch { return send(res, 400, { error: "Invalid JSON" }); }
@@ -690,11 +658,6 @@ async function authRateLimited(req) {
     await pool.query("DELETE FROM auth_rate_limits WHERE window_started_at < NOW() - INTERVAL '1 day'");
   }
   return Number(result.rows[0]?.attempt_count || 0) > 10;
-}
-function bearerToken(req) {
-  const header = String(req.headers.authorization || "");
-  const match = /^Bearer ([A-Za-z0-9_.-]{40,})$/.exec(header);
-  return match ? match[1] : null;
 }
 async function createUserSession(userId) {
   const token = createSessionToken();
@@ -1823,7 +1786,7 @@ async function handleBusinessAIPlan(req,res) {
 }
 const server = createPlatformServer(async (req, res) => {
   try {
-    cors(req, res);
+    applyCors(req, res, DEMO_ORIGIN);
     const pathname = normalizeRequestPath(req.url);
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     const route = resolveApiRoute(req.method, pathname);
