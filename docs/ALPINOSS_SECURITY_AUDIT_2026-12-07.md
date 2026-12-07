@@ -7,21 +7,22 @@
 ## 1. Encrypted backups
 
 **Evidence reviewed**
-- Encrypted backup created on 5 December: `nexora-20261205T041723Z.dump.enc`; SHA-256 recorded in the backup runbook.
-- Backup workflow run `47477812895` completed successfully, including encrypted upload and read-back verification.
-- Backup on 6 December completed successfully in workflow run `47606779279`; the run confirms encrypted upload and read-back verification.
-- A 7 December backup artifact was not independently identified in the available workflow history at review time.
+- Encrypted backup created on 6 December: `nexora-20261206T040931Z.dump.enc`, 43,794 bytes; SHA-256 `506f26373fe15723a7170946649ea16966afef8a4de15c9d7f46ac808cbdae43`.
+- Private backup repository release `nexora-backup-20261206T040931Z` contains the encrypted dump and manifest.
+- The previous 5 December encrypted backup is also retained and read-back verified.
+- No 7 December backup release was present in the private repository release list at review time.
 
-**Result:** prior encrypted backups verified; daily continuity for 7 December is not yet evidenced. Keep the backup schedule enabled and verify the next dated artifact.
+**Result:** 6 December encrypted backup and read-back verified; 7 December daily backup is missing. Run the existing manual backup workflow before relying on the database as fully current.
 
 ## 2. Restore test
 
 **Evidence reviewed**
-- Full restore of the 5 December encrypted backup into a disposable PostgreSQL 18 instance passed in private workflow run `47524872731`.
-- Earlier isolated restore validation passed in run `47524872731`; production data was not overwritten.
-- The 6 December backup was read-back verified, but a separate restore of that exact snapshot was not identified.
+- Full restore of the 6 December backup `20261206T040931Z` passed in private workflow run `47652193286`, job `146090554836`.
+- AES-256-GCM authentication/decryption, PostgreSQL 18.7 archive validation, `pg_restore --exit-on-error`, schema validation: PASS.
+- Restored schema contained 14 application tables and 34 indexes; production was not modified.
+- The 5 December snapshot restore also passed in run `47524872731`.
 
-**Result:** restore procedure proven on an isolated copy; repeat restore validation against the newest daily backup. Never restore into production as part of routine tests.
+**Result:** latest available snapshot (6 December) successfully restored in an isolated PostgreSQL 18.7 instance. The missing 7 December backup remains the only freshness gap.
 
 ## 3. Monitoring
 
@@ -97,7 +98,7 @@ Existing integration coverage verifies:
 
 Reasons:
 - the current candidate's Android validation passed (run `47776193466`), and the security branch API integration suite passed 33/33 (run `47777983510`);
-- 7 December backup artifact and restore of the newest snapshot are not yet evidenced;
+- 7 December backup artifact is missing; the latest available 6 December snapshot was restored successfully in isolation;
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
 - owner-controlled sending domain and real transactional email delivery are not verified;
 - physical-device acceptance and Google Play publication remain incomplete;
