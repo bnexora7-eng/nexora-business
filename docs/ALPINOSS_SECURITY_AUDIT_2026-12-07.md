@@ -68,6 +68,8 @@
 
 **Result:** domain registration and authoritative DNS remain blocked. Do not submit nameserver changes or claim ownership until EU.org contact activation is fixed and a DNS provider confirms it can host the exact child zone.
 
+**External references:** EU.org registration procedure (`https://nic.eu.org/register.html`); EU.org general policy (`https://nic.eu.org/policy.html`); deSEC subdomain/DNSSEC requirements (`https://desec.io/faq/`); public parent-zone DNSSEC observation (`https://dns.ninja/en/dns-lookup/org/eu/net`); Hurricane Electric DNS capabilities (`https://dns.he.net/`).
+
 ## 5. Permission tests
 
 Existing integration coverage checks:
