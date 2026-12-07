@@ -14,13 +14,15 @@ function getSmtpFallbackConfig() {
   const password = String(process.env.SMTP_APP_PASSWORD || "");
   if (!user || !password) return null;
   const host = String(process.env.SMTP_HOST || "smtp.gmail.com").trim();
-  const port = Number.parseInt(process.env.SMTP_PORT || "465", 10);
-  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+  const rawPort = String(process.env.SMTP_PORT || "465").trim();
+  const port = Number(rawPort);
+  const secureSetting = process.env.SMTP_SECURE;
+  if (!host || /\\s/.test(host) || !/^\\d{1,5}$/.test(rawPort) ||
+      !Number.isInteger(port) || port < 1 || port > 65535 ||
+      (secureSetting !== undefined && secureSetting !== "true" && secureSetting !== "false")) {
     throw Object.assign(new Error("Authenticated SMTP fallback configuration is invalid."), { statusCode: 503 });
   }
-  const secure = process.env.SMTP_SECURE === undefined
-    ? port === 465
-    : process.env.SMTP_SECURE === "true";
+  const secure = secureSetting === undefined ? port === 465 : secureSetting === "true";
   return {
     host,
     port,
@@ -89,18 +91,29 @@ async function sendEmail(message) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Authorization": "Bearer " + resendKey, "accept": "application/json", "content-type": "application/json" },
-        body: JSON.stringify({
-          from: sender.includes("<") ? sender : "ALPINOSS <" + sender + ">",
-          to: [message.to],
-          subject: message.subject,
-          text: message.text,
-          html: message.html
-        })
-      });
+      let response;
+      try {
+        response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Authorization": "Bearer " + resendKey, "accept": "application/json", "content-type": "application/json" },
+          body: JSON.stringify({
+            from: sender.includes("<") ? sender : "ALPINOSS <" + sender + ">",
+            to: [message.to],
+            subject: message.subject,
+            text: message.text,
+            html: message.html
+          })
+        });
+      } catch (error) {
+        console.error("Resend email request failed:", error.name || "NetworkError");
+        const fallback = await sendViaSmtp(message);
+        if (fallback) {
+          console.warn("Resend request failed; authenticated SMTP fallback accepted the message.");
+          return fallback;
+        }
+        throw Object.assign(new Error("Resend email request failed; authenticated SMTP fallback is unavailable."), { statusCode: 502 });
+      }
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         console.error("Resend email API rejected message:", response.status, result.name || result.statusCode || "unknown error");
@@ -134,18 +147,29 @@ async function sendEmail(message) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      signal: controller.signal,
-      headers: { "api-key": apiKey, "accept": "application/json", "content-type": "application/json" },
-      body: JSON.stringify({
-        sender: { name: "ALPINOSS", email: sender },
-        to: [{ email: message.to }],
-        subject: message.subject,
-        textContent: message.text,
-        htmlContent: message.html
-      })
-    });
+    let response;
+    try {
+      response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "api-key": apiKey, "accept": "application/json", "content-type": "application/json" },
+        body: JSON.stringify({
+          sender: { name: "ALPINOSS", email: sender },
+          to: [{ email: message.to }],
+          subject: message.subject,
+          textContent: message.text,
+          htmlContent: message.html
+        })
+      });
+    } catch (error) {
+      console.error("Brevo email request failed:", error.name || "NetworkError");
+      const fallback = await sendViaSmtp(message);
+      if (fallback) {
+        console.warn("Brevo request failed; authenticated SMTP fallback accepted the message.");
+        return fallback;
+      }
+      throw Object.assign(new Error("Brevo email request failed; authenticated SMTP fallback is unavailable."), { statusCode: 502 });
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("Brevo email API rejected message:", response.status, result.message || result.code || "unknown error");
