@@ -305,7 +305,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   loggedIn.token = (await loginWithNewEmail.json()).token;
 
   // Project quotations can only be created and approved by the operator token.
-  const quotePayload = { customer_email: accountEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
+  const quotePayload = { customer_email: nextEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
   const quoteWithoutOperator = await fetch(`http://127.0.0.1:${port}/internal/quotes`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(quotePayload)
   });
@@ -329,7 +329,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(operatorList.status, 200);
   const operatorQuotes = await operatorList.json();
-  assert.ok(operatorQuotes.quotes.some(item => item.id === createdQuote.id && item.email === accountEmail));
+  assert.ok(operatorQuotes.quotes.some(item => item.id === createdQuote.id && item.email === nextEmail));
 
   const approveWithoutOperator = await fetch(`http://127.0.0.1:${port}/internal/quotes/${createdQuote.id}/approve`, { method: "POST" });
   assert.equal(approveWithoutOperator.status, 401, "quote approval must require the operator secret");
