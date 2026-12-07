@@ -1677,6 +1677,26 @@ async function deleteUserAccount(userId) {
       }
     }
 
+    // Marketplace currently has no live checkout, funded escrow or payouts.
+    // Remove this account's marketplace content and dependent order records before
+    // deleting the user, because those tables intentionally use restrictive FKs.
+    const relatedOrders = await client.query(
+      "SELECT id FROM marketplace_orders WHERE buyer_id=$1 OR seller_id=$1",
+      [userId]
+    );
+    const relatedOrderIds = relatedOrders.rows.map(row => row.id);
+    if (relatedOrderIds.length) {
+      await client.query("DELETE FROM marketplace_reviews WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+      await client.query("DELETE FROM marketplace_disputes WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+      await client.query("DELETE FROM marketplace_escrow_records WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+    }
+    await client.query("DELETE FROM marketplace_reviews WHERE reviewer_id=$1 OR seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_disputes WHERE opened_by=$1", [userId]);
+    await client.query("DELETE FROM marketplace_payout_requests WHERE seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_orders WHERE buyer_id=$1 OR seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_listings WHERE user_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_seller_profiles WHERE user_id=$1", [userId]);
+
     // Keep only legally required payment ledger fields; permanently detach them from the deleted account.
     await client.query("UPDATE own_payments SET user_id=NULL WHERE user_id=$1", [userId]);
     await client.query("DELETE FROM app_users WHERE id=$1", [userId]);
