@@ -1677,6 +1677,18 @@ async function deleteUserAccount(userId) {
       }
     }
 
+    // Project billing tables intentionally restrict quote deletion. Current ALPINOSS
+    // checkout is disabled, so remove draft quote/milestone documents with the account,
+    // while detaching any settlement ledger reference that may be retained for audit.
+    const userQuotes = await client.query("SELECT id FROM project_quotes WHERE user_id=$1", [userId]);
+    const quoteIds = userQuotes.rows.map(row => row.id);
+    if (quoteIds.length) {
+      await client.query("UPDATE payment_settlement_ledger SET quote_id=NULL WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_billing_documents WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_payment_milestones WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_quotes WHERE id = ANY($1::uuid[])", [quoteIds]);
+    }
+
     // Marketplace currently has no live checkout, funded escrow or payouts.
     // Remove this account's marketplace content and dependent order records before
     // deleting the user, because those tables intentionally use restrictive FKs.
