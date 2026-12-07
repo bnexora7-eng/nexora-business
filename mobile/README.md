@@ -2,6 +2,14 @@
 
 Android-first mobile application built with React Native, Expo SDK 54 and TypeScript.
 
+## Current Android build identity
+- Application ID: `com.alpinoss.app`
+- App version: `0.5.2`
+- Android versionCode: `7`
+- Android validation: GitHub Actions workflow `.github/workflows/android-mobile-check.yml`
+- Installable release APK workflow: `.github/workflows/android-apk.yml`
+- Google Play App Bundle workflow: `.github/workflows/android-play-aab.yml`
+
 ## Included
 - ALPINOSS home dashboard and tab navigation
 - Community, Marketplace and Business workspace entry points
@@ -9,28 +17,35 @@ Android-first mobile application built with React Native, Expo SDK 54 and TypeSc
 - Local Payment Integrity demonstration (ACCEPT / REVIEW / REJECT)
 - EUR checkout interface scaffold and payment-order status lookup
 
-## Run locally
+## Local development
 ```bash
 cd mobile
-npm install
+npm ci
+npm run typecheck
+npx expo config --type public
 npx expo start
 ```
 
-## Android build
-- Application ID: `com.alpinoss.app`
-- Version: `0.5.1` (versionCode `6`)
-- GitHub Actions workflow: `.github/workflows/android-apk.yml`
-- The workflow performs a production dependency audit, TypeScript check, Android release build, APK signature verification and package-metadata verification.
-- The resulting APK is an installable test build. It is not a Google Play Store release.
+## Mobile acceptance tests
+The CI APK build verifies dependency installation, production dependency audit, TypeScript, Expo configuration and Android compilation. It does **not** replace testing on a physical Android phone.
 
-## Backend configuration
-Set `EXPO_PUBLIC_ALPINOSS_API_URL` as a GitHub Actions repository variable when a non-default API URL is required. The application retains the legacy `EXPO_PUBLIC_NEXORA_API_URL` variable as a compatibility fallback. The default endpoint is the ALPINOSS API hosted on Render.
+Before marking mobile acceptance complete, install the validation APK on a physical Android device and verify:
+1. App installs, opens and remains usable after force-close/reopen.
+2. Registration, email verification, login, session restoration and logout.
+3. Community, Marketplace and Business screens load; verify save/read flows where enabled.
+4. Account deletion confirmation and server response (use a dedicated test account only).
+5. Network loss, slow API response, empty/error states and Android back navigation.
+6. Payment Integrity remains explicitly demonstrational; no live payment or payout is initiated.
 
-## Operational boundaries
-- This is a pre-production prototype, not a production banking or payment application.
+Record device model, Android version, build SHA and pass/fail for each case. Do not use real customer, card, bank or payout data during acceptance testing.
+
+## Google Play build
+The signed Play AAB workflow requires the existing Android upload signing secrets in GitHub Actions. It builds and verifies an AAB artifact; it does not upload or publish the app to Google Play. Play Console registration, owner review, store listing, declarations, testing track and final release approval remain separate steps.
+
+## Backend configuration and security boundaries
+Set `EXPO_PUBLIC_ALPINOSS_API_URL` as a GitHub Actions repository variable when a non-default API URL is required. The legacy `EXPO_PUBLIC_NEXORA_API_URL` variable remains a compatibility fallback. The default endpoint is the ALPINOSS API hosted on Render.
+
 - Payment Integrity uses illustrative rules and does not move money.
-- Live payments and payouts are disabled. Mollie checkout requires approved merchant onboarding and a server-side API key in Render.
+- Live payments and payouts remain disabled.
 - Never put bank credentials, card data, API secrets or payout details in the mobile client.
-- Production monetization requires appropriate legal/business setup, provider onboarding/KYC, server-side price validation, webhook verification, idempotency, refunds/disputes handling and payout configuration.
-- Digital subscriptions distributed through Google Play must follow applicable Google Play Billing requirements. Marketplace transactions require a separately assessed marketplace payment flow and provider approval.
-- Secrets belong in server-side environment variables, never in this repository or the app bundle.
+- Secrets belong in server-side environment variables, never in this repository or app bundle.

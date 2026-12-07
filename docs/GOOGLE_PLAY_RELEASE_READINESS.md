@@ -1,8 +1,9 @@
 # ALPINOSS — Google Play release readiness
 
 **Updated:** 14 November 2026  
-**Android package:** `com.nexora.business`  
-**Current app version:** 0.4.0 (versionCode 4)
+**Android package in the current app build:** `com.alpinoss.app`  
+**Current app version:** 0.5.2 (versionCode 7)  
+**Release gate:** confirm that `com.alpinoss.app` exactly matches the package ID of the intended Play Console app record before uploading; do not upload if the existing record uses another package ID.
 
 This checklist distinguishes work completed in the repository from actions that still require the Play Console owner, production credentials or external verification. A successful APK build is not a Google Play release approval.
 
@@ -33,6 +34,7 @@ This checklist distinguishes work completed in the repository from actions that 
 Store listing copy is drafted in [GOOGLE_PLAY_STORE_LISTING_DRAFT.md](GOOGLE_PLAY_STORE_LISTING_DRAFT.md); a cautious [Data safety form draft](GOOGLE_PLAY_DATA_SAFETY_DRAFT.md) is also prepared. Both must be checked against the exact submitted build before use.
 
 - [ ] Complete the Play Console app record and developer registration, including the one-time developer registration payment. The signed AAB is ready as a build artifact, but it has not been uploaded to Play Console.
+- [ ] Confirm the Play Console app record package ID matches `com.alpinoss.app`; a mismatch requires a separate app record and must not be silently treated as an update.  
 - [ ] Upload the signed AAB and verify Play App Signing configuration.
 - [ ] Provide the store listing: app name, short/full descriptions, support contact, app icon (512×512), feature graphic (1024×500) and phone screenshots. ALPINOSS-specific Play listing graphics are not yet present in the repository.
 - [ ] Publish the privacy policy URL above and account-deletion URL above; confirm both are publicly reachable after GitHub Pages deployment.

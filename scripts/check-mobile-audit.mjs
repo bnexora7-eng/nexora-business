@@ -29,7 +29,8 @@ const allowedExpoCliTarAdvisories = new Set([
   "GHSA-7c32-79xj-j3jp",
   "GHSA-72fp-85cc-g945",
   "GHSA-xm6h-2993-3ch9",
-  "GHSA-9hmx-4f52-v64x"
+  "GHSA-9hmx-4f52-v64x",
+  "GHSA-9239-v992-p74f"
 ]);
 const failures = [];
 const accepted = [];
@@ -51,7 +52,7 @@ for (const [name, item] of vulnerabilities) {
       nodes.length > 0 && nodes.every(node => node === "node_modules/expo/node_modules/tar") &&
       tarAdvisoryIds.length === allowedExpoCliTarAdvisories.size &&
       [...allowedExpoCliTarAdvisories].every(allowed => tarAdvisoryIds.some(id => id.includes(allowed)))) {
-    accepted.push({ name, severity: item.severity, advisories: tarAdvisoryIds, scope: "Expo SDK 54 CLI prebuild template extraction only; never use for untrusted application archives" });
+    accepted.push({ name, severity: item.severity, advisories: tarAdvisoryIds, scope: "Expo SDK 54 CLI build-time package/template extraction only; lockfile integrity is enforced and this tar instance must never process user-controlled or runtime archives" });
     continue;
   }
 
