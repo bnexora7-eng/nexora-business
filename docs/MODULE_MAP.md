@@ -7,9 +7,9 @@
 | Module | Responsibility | Authoritative owner | Current boundary / limitation |
 |---|---|---|---|
 | Identity & Access | Registration, verification, login, sessions, password reset, account deletion, authorization | API `auth` | Implemented routes exist; delivery and end-to-end operational checks remain |
-| Business Workspace | User workspace data, business profile and project planning | API `business` | Basic authenticated save/load exists; live AI planning is disabled |
-| Community | Member posts and community interactions | API `community` | Basic authenticated publishing exists; advanced social features are partial |
-| Marketplace | Service listings and discovery | API `marketplace` | Basic listing operations exist; checkout, escrow, payouts and disputes are not implemented |
+| Business Workspace | User workspace data, business profile and project planning | API `business` | Authenticated handler extracted to `src/domains/product/handlers.js`; live AI planning remains in the composition layer and is disabled |
+| Community | Member posts and community interactions | API `community` | Basic read/publish handler extracted to `src/domains/product/handlers.js`; advanced social features are partial |
+| Marketplace | Service listings and discovery | API `marketplace` | Basic listing handler extracted to `src/domains/product/handlers.js`; checkout, escrow, payouts and disputes are not implemented |
 | Quotations | Scope, quote creation, approval and expiry | API `quotations` | Quote workflow exists; final business/legal readiness is separate |
 | Payments | Provider checkout and webhook lifecycle for approved quotations | API `payments` | Fail-closed; live checkout remains disabled |
 | Payment Integrity | Signed provider events, deterministic screening, duplicate/idempotency handling | API `payment-integrity` | Prototype/scaffold; not certified fraud detection or payment processing |
@@ -28,10 +28,14 @@
 6. Keep the web and mobile clients thin. They may format data and manage view state but cannot decide authoritative prices, permissions, payment status or entitlements.
 7. Mark unavailable functionality explicitly in the UI and API. A concept screen or demo interaction is not proof of a backend capability.
 
+## Current code boundaries
+
+The API composition root is `payment-integrity-api/src/server.js`. Cross-cutting HTTP concerns now live under `src/platform/http/` (`create-server.js`, `routes.js`, `request.js`). Community, Marketplace and Business Workspace handlers are grouped under `src/domains/product/handlers.js` and receive database, authentication and transport dependencies through injection. Identity (`auth.js`), email (`email.js`) and Payment Integrity (`screening.js`) remain separate modules. Quotations, payment lifecycle, backup operations and AI planning are still composed in `server.js`; they are not yet fully extracted.
+
 ## Incremental consolidation sequence
 
 - **Stage A — vocabulary and contracts:** this module map, architecture baseline and shared API contract are the source of truth.
-- **Stage B — API seams:** extract route handlers and domain services from the current API composition file one domain at a time, retaining current endpoint behaviour.
+- **Stage B — API seams:** in progress. HTTP transport, route resolution and request utilities are extracted; Community, Marketplace and Business Workspace handlers are extracted. Quotations, payments, backup, authentication orchestration and AI planning still need domain-level extraction, retaining current endpoint behaviour.
 - **Stage C — client alignment:** remove duplicated client-side business rules and make web/mobile consume the same OpenAPI contract.
 - **Stage D — enforcement:** add contract tests and dependency-boundary checks to CI.
 - **Stage E — retire legacy names:** remove legacy Nexora identifiers only after confirming they are not required by deployed Render resources, environment variables, database names, URLs, app identifiers or historical recovery workflows.
