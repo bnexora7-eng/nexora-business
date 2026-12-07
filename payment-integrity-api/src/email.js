@@ -9,6 +9,58 @@ function getTestTransport() {
   return nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "unix" });
 }
 
+function getSmtpFallbackConfig() {
+  const user = String(process.env.SMTP_USER || "").trim();
+  const password = String(process.env.SMTP_APP_PASSWORD || "");
+  if (!user || !password) return null;
+  const host = String(process.env.SMTP_HOST || "smtp.gmail.com").trim();
+  const port = Number.parseInt(process.env.SMTP_PORT || "465", 10);
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw Object.assign(new Error("Authenticated SMTP fallback configuration is invalid."), { statusCode: 503 });
+  }
+  const secure = process.env.SMTP_SECURE === undefined
+    ? port === 465
+    : process.env.SMTP_SECURE === "true";
+  return {
+    host,
+    port,
+    secure,
+    user,
+    password,
+    from: String(process.env.SMTP_FROM || user).trim()
+  };
+}
+
+async function sendViaSmtp(message) {
+  const config = getSmtpFallbackConfig();
+  if (!config) return null;
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.password },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000
+  });
+  try {
+    const result = await transporter.sendMail({
+      from: config.from.includes("<") ? config.from : "ALPINOSS <" + config.from + ">",
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html
+    });
+    console.log("ALPINOSS email accepted by authenticated SMTP:", result.messageId || "message ID unavailable");
+    return { messageId: result.messageId };
+  } catch (error) {
+    console.error("ALPINOSS authenticated SMTP delivery failed:", error.code || error.name || "Error");
+    throw Object.assign(new Error("Authenticated SMTP email delivery failed."), { statusCode: 502 });
+  } finally {
+    transporter.close();
+  }
+}
+
 async function sendEmail(message) {
   // Local tests may render messages without contacting an external provider.
   if (process.env.NODE_ENV === "test" && process.env.SMTP_TEST_MODE === "true") {
@@ -21,12 +73,18 @@ async function sendEmail(message) {
     });
   }
 
-  // Resend is the preferred transactional-email provider. It uses HTTPS, not SMTP.
+  // Resend is preferred when a verified production sender is configured.
   const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {
-    const sender = process.env.RESEND_FROM || "onboarding@resend.dev";
-    if (sender === "onboarding@resend.dev" && process.env.RESEND_ALLOW_TEST_SENDER !== "true") {
-      throw Object.assign(new Error("Resend is configured with its test sender. Set RESEND_FROM to an address on a verified domain before enabling account emails."), { statusCode: 503 });
+    const sender = String(process.env.RESEND_FROM || "").trim() || "onboarding@resend.dev";
+    const usesTestSender = sender === "onboarding@resend.dev";
+    if (usesTestSender && process.env.RESEND_ALLOW_TEST_SENDER !== "true") {
+      const fallback = await sendViaSmtp(message);
+      if (fallback) {
+        console.warn("Resend test sender is not production-ready; using authenticated SMTP fallback.");
+        return fallback;
+      }
+      throw Object.assign(new Error("Resend is configured with its test sender. Set RESEND_FROM to an address on a verified domain or configure authenticated SMTP before enabling account emails."), { statusCode: 503 });
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -46,6 +104,11 @@ async function sendEmail(message) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         console.error("Resend email API rejected message:", response.status, result.name || result.statusCode || "unknown error");
+        const fallback = await sendViaSmtp(message);
+        if (fallback) {
+          console.warn("Resend rejected the message; authenticated SMTP fallback accepted it.");
+          return fallback;
+        }
         throw Object.assign(new Error("Resend email API rejected the message (HTTP " + response.status + ")."), { statusCode: 502 });
       }
       console.log("ALPINOSS email accepted by Resend:", result.id || "message ID unavailable");
@@ -57,11 +120,10 @@ async function sendEmail(message) {
 
   const apiKey = process.env.BREVO_API_KEY;
   const sender = process.env.BREVO_FROM;
-  if (!apiKey) {
-    throw Object.assign(new Error("Transactional email is not configured: BREVO_API_KEY is required."), { statusCode: 503 });
-  }
-  if (!sender) {
-    throw Object.assign(new Error("Transactional email is not configured: BREVO_FROM must be a verified sender."), { statusCode: 503 });
+  if (!apiKey || !sender) {
+    const fallback = await sendViaSmtp(message);
+    if (fallback) return fallback;
+    throw Object.assign(new Error("Transactional email is not configured: set a verified Resend/Brevo sender or authenticated SMTP credentials."), { statusCode: 503 });
   }
 
   const controller = new AbortController();
@@ -82,6 +144,11 @@ async function sendEmail(message) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("Brevo email API rejected message:", response.status, result.message || result.code || "unknown error");
+      const fallback = await sendViaSmtp(message);
+      if (fallback) {
+        console.warn("Brevo rejected the message; authenticated SMTP fallback accepted it.");
+        return fallback;
+      }
       throw Object.assign(new Error("Brevo email API rejected the message (HTTP " + response.status + ")."), { statusCode: 502 });
     }
     console.log("ALPINOSS email accepted by Brevo:", result.messageId || "message ID unavailable");
@@ -90,7 +157,6 @@ async function sendEmail(message) {
     clearTimeout(timeout);
   }
 }
-
 export function createActionToken() {
   return crypto.randomBytes(32).toString("base64url");
 }
