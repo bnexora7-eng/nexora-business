@@ -29,7 +29,7 @@ Cross-cutting infrastructure (configuration, authentication/authorization, valid
 
 Current implementation and incremental destination:
 
-\`\`\`text
+```text
 payment-integrity-api/
   src/
     server.js               # composition root, process startup and graceful shutdown
@@ -48,9 +48,9 @@ payment-integrity-api/
     unit/
     integration/
     contracts/
-\`\`\`
+```
 
-The current code has separate domain modules for these areas. \`server.js\` composes them and retains the shared Mollie request adapter, operator authorization and cross-domain \`requireUser\` guard. Further separation of those shared adapters is incremental work, not a reason to split the deployable API into microservices.
+The current code has separate domain modules for these areas. `server.js` composes them and retains the shared Mollie request adapter, operator authorization and cross-domain `requireUser` guard. Further separation of those shared adapters is incremental work, not a reason to split the deployable API into microservices.
 
 ## 4. Client boundaries
 
