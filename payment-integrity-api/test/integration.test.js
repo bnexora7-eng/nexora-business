@@ -254,6 +254,19 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).user.email, accountEmail);
+  const profileUpdate = await fetch(`http://127.0.0.1:${port}/v1/profile`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "ALPINOSS Member", bio: "Building useful things." })
+  });
+  assert.equal(profileUpdate.status, 200);
+  assert.deepEqual((await profileUpdate.json()).profile.display_name, "ALPINOSS Member");
+  const invalidProfileUpdate = await fetch(`http://127.0.0.1:${port}/v1/profile`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "<script>", bio: "x".repeat(161) })
+  });
+  assert.equal(invalidProfileUpdate.status, 422);
 
   // Email changes require the current password, verify the destination address,
   // keep the old address until confirmation, and revoke all sessions afterwards.

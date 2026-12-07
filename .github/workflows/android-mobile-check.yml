@@ -45,6 +45,19 @@ jobs:
         working-directory: mobile
         run: npm install --no-audit --no-fund
 
+      - name: Verify patched dependency versions
+        working-directory: mobile
+        run: |
+          node -e 'const p=require("./package-lock.json").packages; const cp=p["node_modules/cross-spawn"]; const tar=p["node_modules/expo/node_modules/tar"]; if(cp?.version!=="7.1.1" || tar?.version!=="7.5.24") { console.error({crossSpawn:cp?.version,expoCliTar:tar?.version}); process.exit(1); } console.log({crossSpawn:cp.version,expoCliTar:tar.version,tarScope:"Expo SDK 54 CLI build-time only"});'
+
+      - name: Upload resolved mobile lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpinoss-mobile-lockfile
+          path: mobile/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Audit production dependency tree
         working-directory: mobile
         run: |

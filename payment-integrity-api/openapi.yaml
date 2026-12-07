@@ -273,6 +273,24 @@ paths:
       responses:
         "200": { description: Current account profile }
         "401": { description: Missing, invalid or expired session }
+  /v1/profile:
+    patch:
+      summary: Update the authenticated community profile
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name]
+              properties:
+                display_name: { type: string, minLength: 2, maxLength: 40 }
+                bio: { type: string, maxLength: 160 }
+      responses:
+        "200": { description: Community profile updated }
+        "401": { description: Authentication required }
+        "422": { description: Invalid profile fields }
   /v1/auth/logout:
     post:
       summary: Revoke current session
