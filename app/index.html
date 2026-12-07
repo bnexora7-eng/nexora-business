@@ -190,6 +190,66 @@ body:before{
   .tabs button strong{font-size:11px;letter-spacing:.035em}
 }
 
+
+/* Owner-approved ALPINOSS reference: deep-blue cinematic glass interface */
+:root{color-scheme:dark;--gold:#53dfff;--paper:#eef8ff;--muted:#a9c5d9;--line:rgba(83,211,255,.48)}
+html,body{background:#030916;color:#eef8ff}
+body:before{
+ background-image:
+  radial-gradient(ellipse at 50% 12%,rgba(0,156,221,.25),transparent 42%),
+  radial-gradient(ellipse at 12% 72%,rgba(0,87,155,.18),transparent 38%),
+  radial-gradient(ellipse at 88% 78%,rgba(20,176,220,.13),transparent 36%),
+  linear-gradient(rgba(73,196,255,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(73,196,255,.045) 1px,transparent 1px);
+ background-size:auto,auto,auto,42px 42px,42px 42px;
+ background-position:center,center,center,center,center;
+ background-color:#030916;
+}
+body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 34%,rgba(0,4,13,.58) 100%),linear-gradient(115deg,transparent 46%,rgba(60,213,255,.06) 50%,transparent 54%);opacity:.9}
+body>*{position:relative;z-index:1}
+:root .top-actions{color:#a9c5d9;font-family:Inter,system-ui,sans-serif;letter-spacing:.08em}
+.top-actions a,.top-actions button,.page-back{border:1px solid rgba(83,211,255,.58);border-radius:9px;background:rgba(5,24,42,.78);color:#eafaff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(0,175,235,.10)}
+#workspace-app{width:100%;min-height:100vh;padding:0 0 24px}
+.menu-account-wrap{width:100%;display:flex;justify-content:center;align-items:center;padding:16px 0 4px}
+.menu-account{min-width:190px;min-height:46px;padding:11px 24px;border:1px solid #67e5ff;border-radius:10px;background:linear-gradient(110deg,#087eae,#32d4f4 52%,#1687ba);color:#031421;font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.16em;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 22px rgba(0,190,255,.24),0 9px 22px rgba(0,0,0,.4)}
+.tabs{width:min(920px,calc(100% - 32px));max-width:920px;min-height:calc(100vh - 82px);margin:0 auto;padding:clamp(20px,5vh,48px) 0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(132px,auto));gap:clamp(12px,2.4vw,22px)!important;align-content:center;align-items:stretch;justify-items:stretch;overflow:visible}
+.tabs button{position:relative;width:100%;max-width:none;min-width:0;min-height:clamp(132px,19vh,178px);aspect-ratio:auto;padding:22px 18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;text-align:left;white-space:normal;overflow:hidden;border:1px solid rgba(99,220,255,.72);border-radius:14px;color:#effaff;background:linear-gradient(145deg,rgba(13,49,74,.82),rgba(4,17,32,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 30px rgba(0,170,235,.10),0 15px 34px rgba(0,0,0,.48),0 0 20px rgba(0,178,235,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.tabs button:before{content:"";position:absolute;inset:7px;border:1px solid rgba(145,233,255,.28);border-radius:9px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 82%,94% 82%,94% 100%,0 100%)}
+.tabs button:after{content:"";position:absolute;right:-42px;bottom:-62px;width:150px;height:150px;border:1px solid rgba(79,217,255,.34);border-radius:50%;box-shadow:0 0 0 14px rgba(0,195,255,.045),0 0 0 30px rgba(0,195,255,.025),0 0 35px rgba(0,195,255,.14);pointer-events:none}
+.tabs button .tab-number{display:inline-flex;color:#80e8ff;border:1px solid rgba(91,216,255,.45);border-radius:6px;padding:4px 8px;background:rgba(0,29,49,.55);font:800 9px Inter,system-ui,sans-serif;letter-spacing:.18em}
+.tabs button .tab-symbol{position:absolute;right:22px;top:18px;color:#72e8ff;font-size:25px;text-shadow:0 0 18px rgba(0,202,255,.7)}
+.tabs button strong{position:relative;margin:0;color:#f2fbff;font:800 clamp(14px,2vw,19px)/1.3 Inter,system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 0 16px rgba(50,205,255,.28)}
+.tabs button small{position:relative;display:block!important;max-width:80%;color:#b6d2e3;font:12px/1.5 Inter,system-ui,sans-serif;letter-spacing:0}
+.tabs button .tab-plus{position:absolute;right:18px;bottom:12px;color:#72e8ff;font-size:22px}
+.tabs button:hover,.tabs button.active{transform:translateY(-3px);border-color:#a1f2ff;background:linear-gradient(145deg,rgba(17,68,96,.9),rgba(5,22,39,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 36px rgba(0,194,255,.16),0 18px 38px rgba(0,0,0,.56),0 0 26px rgba(0,190,255,.28)}
+.tabs button:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #9af0ff;outline-offset:4px}
+main{width:min(920px,calc(100% - 32px));max-width:920px;padding:20px 0 60px}
+.panel{border:1px solid rgba(83,211,255,.42);border-radius:14px;background:linear-gradient(145deg,rgba(9,37,59,.92),rgba(4,17,31,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.42);backdrop-filter:blur(12px)}
+.panel h2,.panel h3{color:#eaf9ff;font-family:Inter,system-ui,sans-serif;letter-spacing:.015em}
+.eyebrow,label{color:#75dfff;font-family:Inter,system-ui,sans-serif}
+input,textarea,select{border:1px solid rgba(83,211,255,.42);border-radius:8px;background:rgba(1,13,25,.86);color:#eef8ff}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(83,211,255,.45);border-color:#53dfff}
+button.primary,.primary{border-radius:8px;background:linear-gradient(110deg,#087eae,#32d4f4);color:#031421;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 0 18px rgba(0,190,255,.18)}
+.status.ok{border-color:#168caa;color:#b5f5ff;background:#082b3a}
+.item{border-bottom-color:rgba(83,211,255,.2)}
+.price{color:#7ceaff}
+.footer{border-top-color:rgba(83,211,255,.24);color:#a9c5d9}
+#workspace-app.page-open .menu-account-wrap,#workspace-app.page-open .tabs{display:none!important}
+@media(max-width:600px){
+ #workspace-app{min-height:100dvh;padding:0}
+ .menu-account-wrap{height:60px;min-height:60px;padding:10px 0 4px}
+ .menu-account{min-width:176px;min-height:42px;font-size:11px}
+ .tabs{width:calc(100% - 26px);min-height:calc(100dvh - 60px);padding:16px 0 24px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(120px,1fr));gap:12px!important;align-content:center}
+ .tabs button{min-height:clamp(120px,18vh,154px);padding:16px 12px;border-radius:12px}
+ .tabs button strong{font-size:clamp(12px,3.2vw,16px);letter-spacing:.075em}
+ .tabs button small{max-width:92%;font-size:11px}
+ .tabs button .tab-symbol{right:15px;top:14px;font-size:20px}
+ .tabs button .tab-plus{right:12px;bottom:8px}
+ main{width:calc(100% - 26px)}
+}
+@media(max-width:350px){.tabs{gap:9px!important}.tabs button{min-height:112px;padding:12px 9px}.tabs button strong{font-size:11px;letter-spacing:.04em}.tabs button small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.tabs button,.menu-account{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -200,7 +260,7 @@ body:before{
 <section id="gate" class="panel hidden"><h2 id="gate-title">Sign in required</h2><p id="gate-copy" class="muted">Sign in to your ALPINOSS account to use the workspace.</p></section>
 <div id="workspace-app" class="hidden">
 <div class="menu-account-wrap"><a class="menu-account" href="../account/">OPEN ACCOUNT</a></div>
-<nav class="tabs" aria-label="Workspace sections"><button class="active" type="button" data-tab="business" aria-controls="tab-business" aria-pressed="true"><span class="tab-number">01</span><span class="tab-symbol">✧</span><strong>MY SPACE</strong><span class="tab-plus">+</span></button><button type="button" data-tab="technology" aria-controls="tab-technology" aria-pressed="false"><span class="tab-number">02</span><span class="tab-symbol">⌘</span><strong>DIGITAL TOOLS</strong><span class="tab-plus">+</span></button><button type="button" data-tab="marketplace" aria-controls="tab-marketplace" aria-pressed="false"><span class="tab-number">03</span><span class="tab-symbol">◇</span><strong>MARKETPLACE</strong><span class="tab-plus">+</span></button><button type="button" data-tab="community" aria-controls="tab-community" aria-pressed="false"><span class="tab-number">04</span><span class="tab-symbol">◎</span><strong>COMMUNITY</strong><span class="tab-plus">+</span></button></nav>
+<nav class="tabs" aria-label="Workspace sections"><button class="active" type="button" data-tab="business" aria-controls="tab-business" aria-pressed="true"><span class="tab-number">01</span><span class="tab-symbol">✧</span><strong>PLATFORM</strong><small>Tools, plans and your personal workspace</small><span class="tab-plus">+</span></button><button type="button" data-tab="technology" aria-controls="tab-technology" aria-pressed="false"><span class="tab-number">02</span><span class="tab-symbol">⌘</span><strong>TECHNOLOGY</strong><small>AI, systems and digital infrastructure</small><span class="tab-plus">+</span></button><button type="button" data-tab="marketplace" aria-controls="tab-marketplace" aria-pressed="false"><span class="tab-number">03</span><span class="tab-symbol">◇</span><strong>MARKETPLACE</strong><small>Discover offers, products and services</small><span class="tab-plus">+</span></button><button type="button" data-tab="community" aria-controls="tab-community" aria-pressed="false"><span class="tab-number">04</span><span class="tab-symbol">◎</span><strong>COMMUNITY</strong><small>People, ideas and shared opportunities</small><span class="tab-plus">+</span></button></nav>
 <main>
 <section id="tab-business">
 <div class="panel"><div class="eyebrow">YOUR PROJECT</div><h2>Your project details</h2><p class="muted">Save your business or project name, a short description and your goals.</p>
