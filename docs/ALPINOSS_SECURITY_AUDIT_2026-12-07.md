@@ -40,20 +40,21 @@
 - Email verification, one-use action tokens, expiry checks and session revocation after password/email changes are implemented.
 - Operator-only quotation endpoints and backup operations require bearer secrets with constant-time comparison.
 - User project queries are scoped by authenticated user ID; cross-account project access returns 404.
-- Marketplace actions distinguish buyer/seller roles; an additional hardening change now makes non-participant order-action attempts return 404 rather than disclosing that an order exists.
+- Marketplace actions distinguish buyer/seller roles; non-participant order-action attempts now return 404 rather than disclosing that an order exists.
+- Account deletion now removes marketplace orders, reviews, disputes, payout requests, listings and seller profiles associated with the account before deleting the user. This prevents restrictive Marketplace foreign keys from blocking deletion and removes the current Marketplace personal-data records. Live Marketplace payments and payouts remain disabled.
 - Webhook events require a timestamped signature; duplicate provider/event IDs are rejected.
 - Request bodies are capped at 64 KiB. API responses set no-store, nosniff, frame denial, restrictive CSP, referrer and permissions policies, and HSTS.
 - CORS only grants the configured ALPINOSS web origin.
 - Account deletion removes user-linked workspace/community/project data and sessions; legally required payment records are detached from the deleted account.
 
 ### Findings that block a clean security sign-off
-1. The current Android dependency audit is failing on high-severity `cross-spawn` and `tar` findings. The current narrow Expo/Metro exceptions do not cover the findings reported by the latest CI run. Do not weaken the audit gate or expand exceptions just to obtain a green build.
-2. Expo SDK 54's `tar@7.5.24` compatibility exception remains a known high-severity build-tool risk. Resolve it through a compatible Expo CLI/SDK upgrade or a verified upstream fix, then remove the exception.
+1. Earlier Android validation runs on PR #56/#57 failed the mobile audit on high-severity `cross-spawn` and `tar` findings. The newer Android validation workflow on PR #60 passed (run `47776193466`), so the current candidate branch has a successful validation signal; keep the narrow Expo/Metro exceptions under review and do not weaken the audit gate.
+2. Expo SDK 54's `tar@7.5.24` compatibility exception remains documented as a build-tool risk. Remove it when a compatible Expo CLI/SDK release or verified upstream fix is available.
 3. No independent external penetration test, threat-model review by a second security engineer, or formal vulnerability disclosure process was evidenced.
 4. Production email sender/domain verification and end-to-end account email delivery are not confirmed.
 5. The current Render PostgreSQL Free instance is temporary and has an approaching expiry; durable production recovery must be arranged before that date.
 
-**Result:** source-level review completed; security sign-off remains open until the blocking items are resolved.
+**Result:** source-level review completed; security sign-off remains open until the remaining external and operational controls are resolved.
 
 ## 5. Permission tests
 
@@ -70,7 +71,8 @@ This branch adds integration coverage for:
 - Marketplace order visibility restricted to buyer and seller;
 - only sellers may accept/fulfil orders and only buyers may confirm completion;
 - non-participant order actions and reviews do not disclose order existence;
-- buyer review is permitted only after completion.
+- buyer review is permitted only after completion;
+- Marketplace records are removed when an account is deleted, while legally required one-time payment ledger rows are detached from the deleted user.
 
 **Result:** implementation and tests added; CI result must be green before this point can be marked passed.
 
@@ -94,8 +96,7 @@ Existing integration coverage verifies:
 **Decision: NOT APPROVED for public paid production launch.**
 
 Reasons:
-- high-severity Android dependency findings currently fail CI;
-- the security permission tests added in this branch still require successful CI execution;
+- the current candidate's Android validation passed, but API integration and the new security tests in this branch still require a successful CI run;
 - 7 December backup artifact and restore of the newest snapshot are not yet evidenced;
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
 - owner-controlled sending domain and real transactional email delivery are not verified;
