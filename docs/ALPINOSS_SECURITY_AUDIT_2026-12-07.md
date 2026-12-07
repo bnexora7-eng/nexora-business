@@ -63,12 +63,13 @@
 - Hostry support ticket 28674 states that its FreeDNS service does not support domains with more than two dots. It cannot host the planned `nexora.net.eu.org` zone.
 - Gmail correspondence shows that the EU.org contact activation link for the attempted contact record redirected to a password-reset flow. No successful activation or domain-registration request is evidenced; the user explicitly stated that no domain request had yet been submitted.
 - EU.org's registration instructions require a working nameserver setup before submitting a domain request and note that validation is performed manually. Its general policy accepts small commercial sites but strongly asks them to use EU.org only as a last resort.
-- Public DNS observations report that the parent zone `net.eu.org` is unsigned. deSEC requires a DNSSEC chain of trust for delegated subdomains, so it is not a suitable choice unless the parent zone can publish a matching DS record.
-- Hurricane Electric Free DNS documents support for MX, TXT and NS records and does not advertise DNSSEC signing; it is a candidate for an unsigned child-zone delegation, but acceptance of this exact nested zone must be confirmed before changing any delegation. No nameserver changes were made.
+- deSEC explicitly requires a complete DNSSEC chain for every hosted domain and for separately hosted subdomains. It is therefore unsuitable unless the `net.eu.org` parent can publish a matching DS record and the chain validates. Do not treat absence of a DNSSEC lookup result as proof that the parent is unsigned; verify authoritative DS/DNSKEY state before deciding.
+- Hurricane Electric Free DNS documents support for MX, TXT and NS records and says DNSSEC is still being explored (not a currently documented feature). It is therefore only a possible unsigned-zone candidate. Its public documentation does not confirm acceptance of this exact nested EU.org name; this must be checked with HE before any nameserver delegation. No nameserver changes were made.
+- A low-cost/free alternative worth checking is Hetzner DNS: current public provider comparisons say it offers free zones but does not currently support DNSSEC. This is viable only if EU.org accepts the nameservers and an unsigned zone is acceptable for the project.
 
 **Result:** domain registration and authoritative DNS remain blocked. Do not submit nameserver changes or claim ownership until EU.org contact activation is fixed and a DNS provider confirms it can host the exact child zone.
 
-**External references:** EU.org registration procedure (`https://nic.eu.org/register.html`); EU.org general policy (`https://nic.eu.org/policy.html`); deSEC subdomain/DNSSEC requirements (`https://desec.io/faq/`); public parent-zone DNSSEC observation (`https://dns.ninja/en/dns-lookup/org/eu/net`); Hurricane Electric DNS capabilities (`https://dns.he.net/`).
+**External references:** EU.org registration procedure (`https://nic.eu.org/register.html`); EU.org general policy (`https://nic.eu.org/policy.html`); deSEC DNSSEC and subdomain requirements (`https://desec.io/faq/`, `https://desec.io/terms`); Hurricane Electric record support and DNSSEC feature status (`https://dns.he.net/`); Hetzner DNS feature comparison (`https://enum.co/guides/best-european-dns-providers-comparison`).
 
 ## 5. Permission tests
 
