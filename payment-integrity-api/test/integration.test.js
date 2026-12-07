@@ -258,13 +258,13 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   // Email changes require the current password, verify the destination address,
   // keep the old address until confirmation, and revoke all sessions afterwards.
   const weakEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
-    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token, "cf-connecting-ip": "198.51.100.10" },
     body: JSON.stringify({ new_email: "new-" + accountEmail, password: "wrong-password" })
   });
   assert.equal(weakEmailChange.status, 401);
   const nextEmail = "changed-" + accountEmail;
   const emailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
-    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token, "cf-connecting-ip": "198.51.100.10" },
     body: JSON.stringify({ new_email: nextEmail, password: "NEXORA-new-password-2026!" })
   });
   assert.equal(emailChange.status, 202);
@@ -275,7 +275,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     [accountId,hashActionToken(emailChangeToken)]
   );
   const confirmEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/confirm-email-change`, {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.11" },
     body: JSON.stringify({ token: emailChangeToken })
   });
   assert.equal(confirmEmailChange.status, 200);
