@@ -719,6 +719,9 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(nextActionResponse.status, 200);
   const nextActionBody = await nextActionResponse.json();
+  assert.equal(nextActionBody.engine.name, "ALPINOSS Smart Conversion Engine");
+  assert.equal(nextActionBody.engine.mode, "deterministic");
+  assert.equal(nextActionBody.engine.decision, "recommend_next_step");
   assert.equal(nextActionBody.action.code, "test_assumption");
   assert.match(nextActionBody.action.suggested_task, /low-cost test/i);
   const updateAssumption = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/assumptions/${(await createAssumption.clone().json()).assumption.id}`, {
