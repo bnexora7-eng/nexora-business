@@ -17,7 +17,7 @@ function getSmtpFallbackConfig() {
   const rawPort = String(process.env.SMTP_PORT || "465").trim();
   const port = Number(rawPort);
   const secureSetting = process.env.SMTP_SECURE;
-  if (!host || /\\s/.test(host) || !/^\\d{1,5}$/.test(rawPort) ||
+  if (!host || /\s/.test(host) || !/^\d{1,5}$/.test(rawPort) ||
       !Number.isInteger(port) || port < 1 || port > 65535 ||
       (secureSetting !== undefined && secureSetting !== "true" && secureSetting !== "false")) {
     throw Object.assign(new Error("Authenticated SMTP fallback configuration is invalid."), { statusCode: 503 });
