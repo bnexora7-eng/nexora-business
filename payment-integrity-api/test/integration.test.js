@@ -746,6 +746,77 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   );
   const otherUserId = otherAccount.rows[0].id;
   await pool.query("INSERT INTO app_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')", [otherUserId,hashSessionToken(otherSession)]);
+
+  // Security boundary: private workspace and seller-profile data are isolated per account.
+  const otherWorkspace = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(otherWorkspace.status, 200);
+  assert.equal((await otherWorkspace.json()).workspace.goals, "");
+  const otherSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/marketplace/seller-profile`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(otherSellerProfile.status, 200);
+  assert.equal((await otherSellerProfile.json()).profile, null);
+
+  // Marketplace order actions are role-bound; outsiders must not learn that an order exists.
+  const outsiderSession = createSessionToken();
+  const outsiderAccount = await pool.query(
+    "INSERT INTO app_users(email,password_hash,email_verified_at) VALUES($1,'unused-test-hash',NOW()) RETURNING id",
+    [`outsider-${randomUUID()}@example.invalid`]
+  );
+  const outsiderUserId = outsiderAccount.rows[0].id;
+  await pool.query("INSERT INTO app_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')", [outsiderUserId,hashSessionToken(outsiderSession)]);
+  const sellerListing = await pool.query(
+    "INSERT INTO marketplace_listings(user_id,title,description,category,price) VALUES($1,'Role test listing','Private role-bound order test','service',10.00) RETURNING id",
+    [accountId]
+  );
+  const buyerOrderResponse = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + otherSession },
+    body: JSON.stringify({ listing_id: sellerListing.rows[0].id, quantity: 1 })
+  });
+  assert.equal(buyerOrderResponse.status, 201);
+  const buyerOrder = (await buyerOrderResponse.json()).order;
+  const outsiderOrderList = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders`, {
+    headers: { authorization: "Bearer " + outsiderSession }
+  });
+  assert.equal(outsiderOrderList.status, 200);
+  assert.equal((await outsiderOrderList.json()).orders.length, 0);
+  const outsiderAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + outsiderSession }
+  });
+  assert.equal(outsiderAccept.status, 404, "non-participants must not learn order existence");
+  const buyerCannotAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerCannotAccept.status, 409, "only the seller can accept an order");
+  const sellerAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(sellerAccept.status, 200);
+  const buyerCannotFulfill = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/fulfill`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerCannotFulfill.status, 409, "only the seller can mark an order fulfilled");
+  const sellerFulfill = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/fulfill`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(sellerFulfill.status, 200);
+  const buyerConfirm = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/confirm`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerConfirm.status, 200);
+  const outsiderReview = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/reviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + outsiderSession },
+    body: JSON.stringify({ rating: 5, body: "Unauthorized review attempt" })
+  });
+  assert.equal(outsiderReview.status, 404);
+  const buyerReview = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/reviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + otherSession },
+    body: JSON.stringify({ rating: 5, body: "Order completed successfully" })
+  });
+  assert.equal(buyerReview.status, 201);
+  await pool.query("DELETE FROM app_users WHERE id=$1",[outsiderUserId]);
   const crossAccountRead = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}`, {
     headers: { authorization: "Bearer " + otherSession }
   });
