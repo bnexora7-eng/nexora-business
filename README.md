@@ -4,6 +4,8 @@
 
 **Engineering continuity and release gates:** [Production Readiness Master Record](docs/PRODUCTION_READINESS_MASTER.md).
 
+**Infrastructure continuity:** [Render database durability, deployment contract and verification runbook](docs/INFRASTRUCTURE_READINESS.md).
+
 ## Live links
 
 - **Payment Integrity demo:** https://bnexora7-eng.github.io/nexora-business/payment-integrity-demo/demo.html
