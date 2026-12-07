@@ -120,10 +120,15 @@ async function sendEmail(message) {
 
   const apiKey = process.env.BREVO_API_KEY;
   const sender = process.env.BREVO_FROM;
-  if (!apiKey || !sender) {
+  if (!apiKey) {
     const fallback = await sendViaSmtp(message);
     if (fallback) return fallback;
-    throw Object.assign(new Error("Transactional email is not configured: set a verified Resend/Brevo sender or authenticated SMTP credentials."), { statusCode: 503 });
+    throw Object.assign(new Error("Transactional email is not configured: BREVO_API_KEY or authenticated SMTP credentials are required."), { statusCode: 503 });
+  }
+  if (!sender) {
+    const fallback = await sendViaSmtp(message);
+    if (fallback) return fallback;
+    throw Object.assign(new Error("Transactional email is not configured: BREVO_FROM must be a verified sender or authenticated SMTP credentials must be configured."), { statusCode: 503 });
   }
 
   const controller = new AbortController();
