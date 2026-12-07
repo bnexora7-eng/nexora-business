@@ -1,7 +1,12 @@
 const PRIORITY = { high: 0, medium: 1, low: 2 };
 const VALID_STAGES = ["idea", "understanding", "validation", "planning", "creation", "action", "learning", "completed"];
 function result(code, title, reason, effort, outcome, task, stage, basis) {
-  return { status: "action_required", action: { code, title, reason, estimated_effort: effort, expected_outcome: outcome, suggested_task: task, current_stage: stage, basis, engine_version: "1.1.0", source: "deterministic_project_rules" }, engine_version: "1.0.0" };
+  return {
+    status: "action_required",
+    engine: { name: "ALPINOSS Smart Conversion Engine", version: "1.1.0", mode: "deterministic", decision: "recommend_next_step", project_stage: stage, decision_basis: basis },
+    action: { code, title, reason, estimated_effort: effort, expected_outcome: outcome, suggested_task: task, current_stage: stage, basis, engine_version: "1.1.0", source: "deterministic_project_rules" },
+    engine_version: "1.1.0"
+  };
 }
 /** Pure deterministic next-action selection. No network, AI calls, I/O or mutation. */
 export function recommendNextAction(input = {}) {
