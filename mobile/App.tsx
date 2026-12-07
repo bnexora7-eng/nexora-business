@@ -32,6 +32,7 @@ export default function App() {
   const [decision,setDecision] = useState<Decision|null>(null);
   const [expandedArea,setExpandedArea] = useState<string|null>(null);
   const ambientPulse = React.useRef(new Animated.Value(0)).current;
+  const screenFade = React.useRef(new Animated.Value(1)).current;
 
 
   useEffect(() => {
@@ -176,6 +177,17 @@ export default function App() {
   }, [ambientPulse]);
 
   useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
+      if (!active) return;
+      if (reduced) { screenFade.setValue(1); return; }
+      screenFade.setValue(0);
+      Animated.timing(screenFade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    }).catch(() => { screenFade.setValue(1); });
+    return () => { active = false; screenFade.stopAnimation(); };
+  }, [tab, screenFade]);
+
+  useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (tab !== "Home") { setTab("Home"); setDecision(null); return true; }
       return false;
@@ -200,6 +212,7 @@ export default function App() {
       <TouchableOpacity onPress={()=>go("Profile")} style={styles.accountButton}><Text style={styles.accountButtonText}>ACCOUNT ↗</Text></TouchableOpacity>
     </View>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Animated.View style={{opacity:screenFade,transform:[{translateY:screenFade.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}}>
       {tab!=="Home"&&<TouchableOpacity onPress={()=>go("Home")} style={styles.backLink}><Text style={styles.backLinkText}>‹  GLOBAL PLATFORM</Text></TouchableOpacity>}
       {tab==="Home"?<>
         <Text style={styles.globalLabel}>GLOBAL PLATFORM</Text>
@@ -276,6 +289,7 @@ export default function App() {
           </>}
         </Card>
       </>}
+      </Animated.View>
     </ScrollView>
   </SafeAreaView>;
 }
