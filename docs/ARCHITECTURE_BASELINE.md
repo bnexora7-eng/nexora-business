@@ -1,6 +1,6 @@
 # ALPINOSS — architecture baseline
 
-**Status:** Approved engineering baseline for the current pre-production platform. This document describes the existing system and the target architecture; it does not claim that the target refactor or a production launch is complete.
+**Status:** Proposed engineering baseline for the current pre-production platform. This document describes the existing system and the target architecture; it does not claim that the target refactor or a production launch is complete.
 
 ## 1. System boundary
 
