@@ -6,7 +6,7 @@
 
 | Module | Responsibility | Authoritative owner | Current boundary / limitation |
 |---|---|---|---|
-| Identity & Access | Registration, verification, login, sessions, password reset, account deletion, authorization | API `auth` | Implemented routes exist; delivery and end-to-end operational checks remain |
+| Identity & Access | Registration, verification, login, sessions, password reset, account deletion, authorization | API `auth` | Session creation/lookup and IP rate limiting are in `src/domains/auth/sessions.js`; registration, verification and account lifecycle route handlers remain in the composition layer |
 | Business Workspace | User workspace data, business profile and project planning | API `business` | Authenticated workspace handler is in `src/domains/product/handlers.js`; AI planning and quota enforcement are in `src/domains/business/ai-plan.js`; provider access remains disabled without server key and budget |
 | Community | Member posts and community interactions | API `community` | Basic read/publish handler extracted to `src/domains/product/handlers.js`; advanced social features are partial |
 | Marketplace | Service listings and discovery | API `marketplace` | Basic listing handler extracted to `src/domains/product/handlers.js`; checkout, escrow, payouts and disputes are not implemented |
@@ -30,7 +30,7 @@
 
 ## Current code boundaries
 
-The API composition root is `payment-integrity-api/src/server.js`. Cross-cutting HTTP concerns now live under `src/platform/http/` (`create-server.js`, `routes.js`, `request.js`). Community, Marketplace and Business Workspace handlers are grouped under `src/domains/product/handlers.js`; Business Studio AI planning is in `src/domains/business/ai-plan.js`; quotation lifecycle handlers are in `src/domains/quotations/handlers.js`; signed provider-event screening and demo handlers are in `src/domains/payment-integrity/handlers.js`. These modules receive database, authentication and transport dependencies through injection. Identity (`auth.js`), email (`email.js`) and Payment Integrity (`screening.js`) remain separate modules. Quotations, payment lifecycle, backup operations and AI planning are still composed in `server.js`; they are not yet fully extracted.
+The API composition root is `payment-integrity-api/src/server.js`. Cross-cutting HTTP concerns now live under `src/platform/http/` (`create-server.js`, `routes.js`, `request.js`). Community, Marketplace and Business Workspace handlers are grouped under `src/domains/product/handlers.js`; Business Studio AI planning is in `src/domains/business/ai-plan.js`; quotation lifecycle handlers are in `src/domains/quotations/handlers.js`; signed provider-event screening and demo handlers are in `src/domains/payment-integrity/handlers.js`; session and rate-limit services are in `src/domains/auth/sessions.js`. These modules receive database, authentication and transport dependencies through injection. Identity (`auth.js`), email (`email.js`) and Payment Integrity (`screening.js`) remain separate modules. Quotations, payment lifecycle, backup operations and AI planning are still composed in `server.js`; they are not yet fully extracted.
 
 ## Incremental consolidation sequence
 
