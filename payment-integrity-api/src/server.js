@@ -665,6 +665,31 @@ async function handleDemoEvent(req, res) {
     reference: { provider_id: event.provider_id, event_id: event.event_id }, storage: "temporary-demo-memory" });
 }
 
+async function registrationRateLimited(req) {
+  // A separate hourly ceiling slows bulk account creation while the existing
+  // short-window auth limiter continues to protect login and recovery routes.
+  const ip = String(req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "unknown").trim().slice(0, 128);
+  const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
+  const result = await pool.query(
+    `INSERT INTO auth_registration_limits (ip_hash, window_started_at, attempt_count)
+     VALUES ($1, NOW(), 1)
+     ON CONFLICT (ip_hash) DO UPDATE SET
+       window_started_at = CASE
+         WHEN auth_registration_limits.window_started_at <= NOW() - INTERVAL '1 hour' THEN NOW()
+         ELSE auth_registration_limits.window_started_at
+       END,
+       attempt_count = CASE
+         WHEN auth_registration_limits.window_started_at <= NOW() - INTERVAL '1 hour' THEN 1
+         ELSE LEAST(auth_registration_limits.attempt_count + 1, 21)
+       END
+     RETURNING attempt_count`,
+    [ipHash]
+  );
+  if (Number(result.rows[0]?.attempt_count || 0) > 20) return true;
+  await pool.query("DELETE FROM auth_registration_limits WHERE window_started_at < NOW() - INTERVAL '2 days'").catch(() => {});
+  return false;
+}
+
 async function authRateLimited(req) {
   // Render public traffic passes through Cloudflare, which overwrites
   // CF-Connecting-IP with the connecting client IP. Do not trust X-Forwarded-For,
@@ -1323,6 +1348,7 @@ async function consumeEmailActionToken(token,purpose) {
 async function handleRegister(req,res) {
   if(!pool) return send(res,503,{error:"Account service is not configured; database is required"});
   if(await authRateLimited(req)) return send(res,429,{error:"Too many account attempts; try again in 15 minutes"});
+  if(await registrationRateLimited(req)) return send(res,429,{error:"Account creation limit reached for this network. Try again later."});
   const raw=await readBody(req); let input;
   try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
   const email=typeof input?.email==="string"?input.email.trim().toLowerCase():"";
@@ -1344,6 +1370,67 @@ async function handleRegister(req,res) {
     if(error.code==="23505") return send(res,409,{error:"An account with this email already exists. Try signing in or requesting a verification email."});
     throw error;
   }
+}
+
+
+async function handleRequestEmailChange(req,res) {
+  if(!pool) return send(res,503,{error:"Account service is not configured"});
+  const user=await getAuthenticatedUser(req);
+  if(!user) return send(res,401,{error:"Authentication required"});
+  if(await authRateLimited(req)) return send(res,429,{error:"Too many account attempts; try again in 15 minutes"});
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const email=typeof input?.new_email==="string"?input.new_email.trim().toLowerCase():"";
+  const password=typeof input?.password==="string"?input.password:"";
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254) return send(res,422,{error:"Enter a valid new email address"});
+  if(password.length>128||!password) return send(res,401,{error:"Current password is incorrect"});
+  if(email===user.email) return send(res,409,{error:"The new email address is already assigned to this account"});
+  const account=await pool.query("SELECT password_hash FROM app_users WHERE id=$1",[user.id]);
+  if(!account.rowCount||!(await verifyPassword(password,account.rows[0].password_hash))) return send(res,401,{error:"Current password is incorrect"});
+  const duplicate=await pool.query("SELECT 1 FROM app_users WHERE email=$1 AND id<>$2",[email,user.id]);
+  if(duplicate.rowCount) return send(res,409,{error:"This email address is already in use"});
+  await pool.query("UPDATE app_users SET pending_email=$1,updated_at=NOW() WHERE id=$2",[email,user.id]);
+  const token=await issueEmailActionToken(user.id,"change_email",86400);
+  try {
+    await sendEmailChangeVerification(email,token);
+  } catch(error) {
+    await pool.query("UPDATE app_users SET pending_email=NULL,updated_at=NOW() WHERE id=$1 AND pending_email=$2",[user.id,email]);
+    await pool.query("UPDATE email_action_tokens SET consumed_at=NOW() WHERE user_id=$1 AND purpose='change_email' AND consumed_at IS NULL",[user.id]);
+    console.error("Email change verification delivery failed:",error.message);
+    return send(res,503,{error:"Could not send verification to the new email address. No account email was changed."});
+  }
+  return send(res,202,{status:"email_change_pending",message:"A verification link was sent to the new email address. The current address remains active until confirmation."});
+}
+
+async function handleConfirmEmailChange(req,res) {
+  if(!pool) return send(res,503,{error:"Account service is not configured"});
+  const raw=await readBody(req); let input;
+  try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
+  const token=input?.token;
+  if(typeof token!=="string"||token.length<30||token.length>200) return send(res,400,{error:"This email change link is invalid, expired or already used."});
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const consumed=await client.query(
+      "UPDATE email_action_tokens SET consumed_at=NOW() WHERE token_hash=$1 AND purpose='change_email' AND consumed_at IS NULL AND expires_at>NOW() RETURNING user_id",
+      [hashActionToken(token)]
+    );
+    if(!consumed.rowCount) { await client.query("ROLLBACK"); return send(res,400,{error:"This email change link is invalid, expired or already used."}); }
+    const userId=consumed.rows[0].user_id;
+    const updated=await client.query(
+      "UPDATE app_users SET email=pending_email,pending_email=NULL,email_verified_at=NOW(),updated_at=NOW() WHERE id=$1 AND pending_email IS NOT NULL RETURNING email",
+      [userId]
+    );
+    if(!updated.rowCount) { await client.query("ROLLBACK"); return send(res,400,{error:"There is no pending email change for this account."}); }
+    await client.query("UPDATE email_action_tokens SET consumed_at=NOW() WHERE user_id=$1 AND purpose='change_email' AND consumed_at IS NULL",[userId]);
+    await client.query("UPDATE app_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[userId]);
+    await client.query("COMMIT");
+    return send(res,200,{status:"email_changed",email:updated.rows[0].email,reauthentication_required:true});
+  } catch(error) {
+    await client.query("ROLLBACK");
+    if(error.code==="23505") return send(res,409,{error:"This email address is already in use. Your current email remains unchanged."});
+    throw error;
+  } finally { client.release(); }
 }
 
 async function handleLogin(req,res) {
@@ -2176,6 +2263,8 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { status: "ready", database: "connected" });
     }
     if (req.method === "POST" && pathname === "/v1/auth/register") return await handleRegister(req, res);
+    if (req.method === "POST" && pathname === "/v1/auth/change-email") return await handleRequestEmailChange(req, res);
+    if (req.method === "POST" && pathname === "/v1/auth/confirm-email-change") return await handleConfirmEmailChange(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/login") return await handleLogin(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/verify-email") return await handleVerifyEmail(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/resend-verification") return await handleResendVerification(req,res);
