@@ -74,7 +74,7 @@ This branch adds integration coverage for:
 - buyer review is permitted only after completion;
 - Marketplace records are removed when an account is deleted, while legally required one-time payment ledger rows are detached from the deleted user.
 
-**Result:** implementation and tests added; CI result must be green before this point can be marked passed.
+**Result:** PASS in the current security branch integration suite — run `47777553683`, 33 tests passed, 0 failed.
 
 ## 6. Data-protection tests
 
@@ -89,20 +89,22 @@ Existing integration coverage verifies:
 
 **Limitations:** no evidence of an independent GDPR/privacy impact assessment, legal review of retention periods, or end-to-end verification of all connected third-party processors was found. These require owner/legal review and provider-side evidence.
 
-**Result:** automated data-lifecycle tests exist; legal/privacy compliance is not certified by these tests.
+**Result:** PASS for the tested API data lifecycle in run `47777553683` (33/33 tests). Legal/privacy compliance is not certified by automated tests.
 
 ## 7. Final production-readiness decision
 
 **Decision: NOT APPROVED for public paid production launch.**
 
 Reasons:
-- the current candidate's Android validation passed, but API integration and the new security tests in this branch still require a successful CI run;
+- the current candidate's Android validation passed (run `47776193466`), and the security branch API integration suite passed 33/33 (run `47777553683`);
 - 7 December backup artifact and restore of the newest snapshot are not yet evidenced;
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
 - owner-controlled sending domain and real transactional email delivery are not verified;
 - physical-device acceptance and Google Play publication remain incomplete;
 - business identity, tax/VAT, provider onboarding, legal terms and payment lifecycle gates remain open;
 - live payments and paid AI are correctly disabled and must stay disabled.
+
+The security branch backup runtime checks passed in run `47777553757`; this is not a new encrypted database snapshot and does not replace the missing 7 December backup artifact.
 
 This decision does **not** authorize a production migration, paid infrastructure change, payment activation, key rotation, deployment or PR merge. Those actions require separate owner approval.
 
