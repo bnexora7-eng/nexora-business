@@ -68,7 +68,12 @@ Older example amounts in archived project notes are service/project estimates, n
 - `GET/PATCH/DELETE /v1/projects/:projectId` — read, update or delete an owned project; project deletion cascades to its tasks, assumptions and evidence.
 - `GET/POST /v1/projects/:projectId/tasks` and `PATCH/DELETE /v1/projects/:projectId/tasks/:taskId` — persist and manage project tasks.
 - `GET/POST /v1/projects/:projectId/assumptions` — persist validation assumptions and their status.
-- `GET/POST /v1/projects/:projectId/evidence` — persist evidence notes and optional HTTPS source links.
+- `GET/POST /v1/projects/:projectId/evidence` — persist source-linked evidence, source type, observation date and confidence; optional links to validation experiments.
+- `GET/POST /v1/projects/:projectId/experiments` and `PATCH /v1/projects/:projectId/experiments/:experimentId` — define a hypothesis, method, success criteria and target sample; record status and outcome.
+- `GET/POST /v1/projects/:projectId/interviews` — store consent-confirmed, anonymized interview notes and question/answer records. Do not store names, email addresses, phone numbers or direct identifiers.
+- `GET /v1/projects/:projectId/validation-report` — summarize experiment status, evidence source/confidence and interview count without inventing a market conclusion.
+- `GET/POST /v1/projects/:projectId/validation-decisions` — record the owner decision (continue, revise or stop) and its rationale; the system never makes this decision automatically.
+- `PATCH /v1/projects/:projectId/assumptions/:assumptionId` — update an assumption to untested, supported or rejected after reviewing evidence.
 - `GET /v1/projects/:projectId/export` — export the project brief and its related records as JSON.
 - Existing `GET/PUT /v1/business/workspace` remains available for compatibility. On the first schema initialization after this release, non-empty legacy workspace data is copied once into a project; subsequent restarts do not recreate projects that a user deleted.
 - `POST /v1/business/ai-plan` — requires a verified, signed-in account, a server-side AI provider key and a non-zero explicit token budget; no paid membership is required.
