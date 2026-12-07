@@ -106,8 +106,50 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 180 }
         source_url: { type: string, format: uri, maxLength: 2000, description: HTTPS only }
+        source_type: { type: string, enum: [customer_interview, survey, analytics, market_research, competitor, document, other] }
+        source_label: { type: string, maxLength: 180 }
+        observed_at: { type: [string, "null"], format: date }
+        experiment_id: { type: [string, "null"], format: uuid }
         notes: { type: string, maxLength: 5000 }
         confidence: { type: string, enum: [low, medium, high] }
+    ExperimentInput:
+      type: object
+      required: [title, hypothesis, method, success_criteria]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        hypothesis: { type: string, minLength: 1, maxLength: 1200 }
+        method: { type: string, minLength: 1, maxLength: 3000 }
+        success_criteria: { type: string, minLength: 1, maxLength: 2000 }
+        assumption_id: { type: [string, "null"], format: uuid }
+        target_sample: { type: integer, minimum: 0, maximum: 10000 }
+        started_at: { type: [string, "null"], format: date }
+    InterviewInput:
+      type: object
+      required: [interview_date, participant_segment, key_findings, consent_recorded]
+      properties:
+        interview_date: { type: string, format: date }
+        participant_segment: { type: string, minLength: 1, maxLength: 180 }
+        participant_code: { type: string, maxLength: 80, description: An anonymized code only; do not store names, emails or contact details }
+        experiment_id: { type: [string, "null"], format: uuid }
+        responses:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [question, answer]
+            properties:
+              question: { type: string, maxLength: 500 }
+              answer: { type: string, maxLength: 2000 }
+        key_findings: { type: string, minLength: 1, maxLength: 5000 }
+        consent_recorded: { type: boolean, const: true }
+    ValidationDecisionInput:
+      type: object
+      required: [outcome, rationale]
+      properties:
+        outcome: { type: string, enum: [continue, revise, stop] }
+        rationale: { type: string, minLength: 1, maxLength: 3000 }
+        evidence_summary: { type: string, maxLength: 3000 }
+        experiment_id: { type: [string, "null"], format: uuid }
     Subscription:
       type: object
       properties:
@@ -511,6 +553,121 @@ paths:
       responses:
         "201": { description: Evidence created }
         "422": { description: Invalid evidence fields or non-HTTPS source }
+  /v1/projects/{project_id}/experiments:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List validation experiments for an owned project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Experiment list }
+    post:
+      summary: Create a measurable validation experiment
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExperimentInput" }
+      responses:
+        "201": { description: Experiment created }
+        "404": { description: Linked assumption not found in this project }
+        "422": { description: Invalid experiment fields }
+  /v1/projects/{project_id}/experiments/{experiment_id}:
+    patch:
+      summary: Update experiment status and recorded outcome
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: experiment_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Experiment updated }
+        "404": { description: Experiment not found in this project }
+        "422": { description: Invalid update or missing outcome on completion }
+  /v1/projects/{project_id}/interviews:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List anonymized customer interview records
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Interview list }
+    post:
+      summary: Record an interview after consent
+      description: Do not include names, email addresses, phone numbers or other direct identifiers.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InterviewInput" }
+      responses:
+        "201": { description: Interview recorded }
+        "422": { description: Invalid interview or consent not recorded }
+  /v1/projects/{project_id}/validation-report:
+    get:
+      summary: Summarize experiments, evidence quality and interviews
+      description: Read-only summary. It never automatically decides whether a project should continue, change or stop.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Validation summary and latest owner decision }
+        "404": { description: Project not found or not owned by this account }
+  /v1/projects/{project_id}/validation-decisions:
+    parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List owner-recorded validation decisions
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Decision history }
+    post:
+      summary: Record the owner continue, revise or stop decision
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ValidationDecisionInput" }
+      responses:
+        "201": { description: Decision recorded }
+        "404": { description: Linked experiment not found in this project }
+        "422": { description: Invalid decision }
+  /v1/projects/{project_id}/assumptions/{assumption_id}:
+    patch:
+      summary: Update the validation status of an owned assumption
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: assumption_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Assumption updated }
+        "404": { description: Assumption not found in this project }
   /v1/projects/{project_id}/export:
     get:
       summary: Export an owned project and its records as JSON
