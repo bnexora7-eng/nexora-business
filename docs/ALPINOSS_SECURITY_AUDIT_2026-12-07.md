@@ -41,7 +41,7 @@
 - Operator-only quotation endpoints and backup operations require bearer secrets with constant-time comparison.
 - User project queries are scoped by authenticated user ID; cross-account project access returns 404.
 - Marketplace actions distinguish buyer/seller roles; non-participant order-action attempts now return 404 rather than disclosing that an order exists.
-- Account deletion now removes marketplace orders, reviews, disputes, payout requests, listings and seller profiles associated with the account before deleting the user. This prevents restrictive Marketplace foreign keys from blocking deletion and removes the current Marketplace personal-data records. Live Marketplace payments and payouts remain disabled.
+- Account deletion now removes marketplace orders, reviews, disputes, payout requests, listings and seller profiles associated with the account before deleting the user. It also removes account-linked project quotes, milestones and billing drafts, while detaching retained settlement-ledger references. This prevents restrictive foreign keys from blocking deletion and removes the current user-linked personal-data records. Live Marketplace checkout, escrow and payouts remain disabled.
 - Webhook events require a timestamped signature; duplicate provider/event IDs are rejected.
 - Request bodies are capped at 64 KiB. API responses set no-store, nosniff, frame denial, restrictive CSP, referrer and permissions policies, and HSTS.
 - CORS only grants the configured ALPINOSS web origin.
@@ -79,7 +79,7 @@ This branch adds integration coverage for:
 ## 6. Data-protection tests
 
 Existing integration coverage verifies:
-- account deletion removes the user, sessions, action tokens, posts, listings, workspace, project records and AI usage windows;
+- account deletion removes the user, sessions, action tokens, posts, listings, seller profile, marketplace orders/reviews/disputes/payout requests, workspace, project records, project quotes/milestones/billing drafts and AI usage windows;
 - payment records retained for legal/accounting reasons are detached from the deleted user;
 - password reset revokes active sessions;
 - email changes keep the current address until destination verification and revoke active sessions after confirmation;
