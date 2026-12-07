@@ -110,11 +110,10 @@ The security branch backup runtime checks passed in run `47777983450`; this is n
 This decision does **not** authorize a production migration, paid infrastructure change, payment activation, key rotation, deployment or PR merge. Those actions require separate owner approval.
 
 ## Required closure sequence
-1. Produce and read-back verify the next dated encrypted backup; run an isolated restore against that exact snapshot.
-2. Resolve high-severity mobile dependency findings without bypassing the audit.
-3. Obtain green API and mobile CI, including the new permission tests.
-4. Verify the email sender/domain and complete real inbox tests.
-5. Resolve durable database hosting before the current Free instance expires, with explicit cost approval.
+1. Run the existing manual backup workflow, verify encrypted upload/read-back, then restore that exact dated snapshot in disposable PostgreSQL 18.
+2. Keep the Android dependency audit green; remove the documented Expo `tar` exception only after a compatible upstream fix or SDK upgrade is verified.
+3. Keep API and mobile CI green, including the new permission tests.
+4. Register an owner-controlled sending domain, verify it with the selected email provider, and complete real inbox tests.
+5. Resolve durable database hosting before the current Free instance expires, with explicit approval of the final monthly total.
 6. Install the generated Android validation APK on a physical Android device, complete acceptance checks, then complete Google Play release preparation and submission after owner approval.
-7. Complete all business/legal/provider gates.
-7. Re-run this checklist and issue a new release decision based on current evidence.
+7. Complete independent penetration testing and business/legal/provider gates, then re-run this checklist and issue a new release decision.
