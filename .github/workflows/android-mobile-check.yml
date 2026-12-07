@@ -45,6 +45,19 @@ jobs:
         working-directory: mobile
         run: npm install --no-audit --no-fund
 
+      - name: Verify patched dependency versions
+        working-directory: mobile
+        run: |
+          node -e 'const cp=require("cross-spawn/package.json").version; const tar=require("tar/package.json").version; if(cp!=="7.1.1" || tar!=="8.0.2") { console.error({crossSpawn:cp,tar}); process.exit(1); } console.log({crossSpawn:cp,tar});'
+
+      - name: Upload resolved mobile lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpinoss-mobile-lockfile
+          path: mobile/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Audit production dependency tree
         working-directory: mobile
         run: |
