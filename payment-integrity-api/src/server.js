@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { screenEvent, verifySignature } from "./screening.js";
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from "./auth.js";
-import { createActionToken, hashActionToken, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
+import { createActionToken, hashActionToken, sendEmailChangeVerification, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
 import { recommendNextAction } from "./project-engine.js";
 import { buildValidationReport } from "./project-validation.js";
 const { Pool } = pg;
