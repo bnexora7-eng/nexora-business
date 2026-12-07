@@ -322,3 +322,41 @@ test("SMTP fallback rejects malformed port and secure-mode configuration", async
     }
   }
 });
+
+
+test("SMTP fallback requires encrypted transport when STARTTLS is used", async () => {
+  const keys = ["NODE_ENV", "BREVO_API_KEY", "BREVO_FROM", "RESEND_API_KEY", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  let transportOptions;
+  nodemailer.createTransport = options => {
+    transportOptions = options;
+    return { sendMail: async () => ({ messageId: "smtp-starttls-required" }), close: () => {} };
+  };
+  process.env.NODE_ENV = "production";
+  delete process.env.RESEND_API_KEY;
+  process.env.BREVO_API_KEY = "unit-test-brevo-key";
+  process.env.BREVO_FROM = "verified@example.test";
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "587";
+  process.env.SMTP_SECURE = "false";
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "unauthorized" }), { status: 401 });
+  try {
+    const { sendVerificationEmail } = await import("../src/email.js");
+    const result = await sendVerificationEmail("member@example.test", "smtp-starttls-token-12345678901234567890");
+    assert.equal(result.messageId, "smtp-starttls-required");
+    assert.equal(transportOptions.secure, false);
+    assert.equal(transportOptions.requireTLS, true);
+    assert.equal(transportOptions.tls.minVersion, "TLSv1.2");
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
