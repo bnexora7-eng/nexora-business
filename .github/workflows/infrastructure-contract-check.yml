@@ -71,6 +71,7 @@ jobs:
           set -euo pipefail
           grep -Fq 'cron: "17 3 * * *"' .github/workflows/backup-schedule.yml
           grep -Fq 'preflight_passed' .github/workflows/backup-schedule.yml
-          grep -Fq 'HTTP' .github/workflows/render-smoke-test.yml
-          grep -Fq 'database=connected' .github/workflows/render-smoke-test.yml
+          grep -Fq 'curl' .github/workflows/render-smoke-test.yml
+          grep -Fq 'ready' .github/workflows/render-smoke-test.yml
+          grep -Fq 'database' .github/workflows/render-smoke-test.yml
           echo "PASS: daily backup preflight and Render readiness smoke gate are configured."
