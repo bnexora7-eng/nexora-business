@@ -6,7 +6,7 @@ import { Alert, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Te
 
 type Tab = "Home" | "Community" | "Marketplace" | "Business" | "Integrity" | "Profile";
 type Decision = "ACCEPT" | "REVIEW" | "REJECT";
-type Account = { id: string; email: string; created_at: string; subscription_status?: string };
+type Account = { id: string; email: string; display_name?: string | null; bio?: string | null; created_at: string; subscription_status?: string };
 
 const C = { bg:"#08111F", panel:"#111E30", panel2:"#17263B", line:"#263A53", text:"#F3F7FC", muted:"#91A4BA", cyan:"#4b8dff", blue:"#6EA8FF", green:"#43D19E", amber:"#F5BD58", red:"#FF7777" };
 
@@ -29,6 +29,10 @@ export default function App() {
   const [authMessage,setAuthMessage] = useState("");
   const [pendingVerificationEmail,setPendingVerificationEmail] = useState("");
   const [account,setAccount] = useState<Account|null>(null);
+  const [profileName,setProfileName] = useState("");
+  const [profileBio,setProfileBio] = useState("");
+  const [profileBusy,setProfileBusy] = useState(false);
+  const [profileMessage,setProfileMessage] = useState("");
   const [decision,setDecision] = useState<Decision|null>(null);
   const [expandedArea,setExpandedArea] = useState<string|null>(null);
 
@@ -49,7 +53,7 @@ export default function App() {
           }
           return;
         }
-        if (active) setAccount(data.user);
+        if (active) { setAccount(data.user); setProfileName(data.user.display_name || ""); setProfileBio(data.user.bio || ""); }
       } catch {
         if (active) setAuthMessage("Nie można połączyć się z serwerem konta.");
       }
@@ -80,6 +84,8 @@ export default function App() {
       }
       await SecureStore.setItemAsync("nexora_session", data.token);
       setAccount(data.user);
+      setProfileName(data.user.display_name || "");
+      setProfileBio(data.user.bio || "");
       setPassword("");
       setPendingVerificationEmail("");
       setAuthMessage("Zalogowano pomyślnie.");
@@ -89,6 +95,19 @@ export default function App() {
     } finally {
       setAuthBusy(false);
     }
+  };
+
+  const saveCommunityProfile = async () => {
+    setProfileBusy(true); setProfileMessage("");
+    try {
+      const token = await SecureStore.getItemAsync("nexora_session");
+      if (!token) throw new Error("Sesja wygasła. Zaloguj się ponownie.");
+      const { ok, data } = await apiRequest("/v1/profile", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ display_name: profileName, bio: profileBio }) });
+      if (!ok) throw new Error(data.error || "Nie udało się zapisać profilu.");
+      setAccount(current => current ? { ...current, display_name: data.profile.display_name, bio: data.profile.bio } : current);
+      setProfileMessage("Profil zapisany.");
+    } catch (error) { setProfileMessage(error instanceof Error ? error.message : "Błąd zapisu profilu."); }
+    finally { setProfileBusy(false); }
   };
 
   const signOut = async () => {
@@ -230,6 +249,12 @@ export default function App() {
           {account ? <>
             <Text style={styles.hero}>You are signed in.</Text>
             <Text style={styles.muted}>{account.email}</Text>
+            <Text style={styles.label}>NAZWA WYŚWIETLANA</Text>
+            <TextInput value={profileName} onChangeText={setProfileName} maxLength={40} placeholder="Twoja nazwa w społeczności" placeholderTextColor={C.muted} style={styles.input}/>
+            <Text style={styles.label}>OPIS PROFILU (MAKS. 160 ZNAKÓW)</Text>
+            <TextInput value={profileBio} onChangeText={setProfileBio} maxLength={160} multiline placeholder="Krótko opisz siebie" placeholderTextColor={C.muted} style={[styles.input,{minHeight:84,textAlignVertical:"top"}]}/>
+            <TouchableOpacity style={styles.primary} disabled={profileBusy} onPress={saveCommunityProfile}><Text style={styles.primaryText}>{profileBusy ? "SAVING..." : "SAVE COMMUNITY PROFILE"}</Text></TouchableOpacity>
+            {!!profileMessage&&<Text style={styles.note}>{profileMessage}</Text>}
             <TouchableOpacity style={styles.primary} onPress={signOut}><Text style={styles.primaryText}>SIGN OUT</Text></TouchableOpacity>
             <TouchableOpacity style={[styles.action,{marginTop:12,borderColor:C.red}]} onPress={deleteAccount}><Text style={{color:C.red,fontWeight:"800"}}>DELETE ACCOUNT AND DATA</Text></TouchableOpacity>
             <TouchableOpacity onPress={()=>Linking.openURL("https://bnexora7-eng.github.io/nexora-business/privacy/")}><Text style={styles.note}>Privacy policy</Text></TouchableOpacity>
