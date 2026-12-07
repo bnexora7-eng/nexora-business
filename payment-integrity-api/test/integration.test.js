@@ -380,7 +380,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(revokedProfile.status, 401);
   const newLogin = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: "NEXORA-new-password-2026!" })
+    body: JSON.stringify({ email: nextEmail, password: "NEXORA-new-password-2026!" })
   });
   assert.equal(newLogin.status, 200);
   const newSessionToken = (await newLogin.json()).token;
