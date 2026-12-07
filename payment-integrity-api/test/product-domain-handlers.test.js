@@ -16,7 +16,7 @@ function makeHandlers({ pool = null, user = null, body = "{}" } = {}) {
   const queries = [];
   const handlers = createProductDomainHandlers({
     pool: () => pool,
-    requireUser: async () => user,
+    requireUser: async (_req, res) => { if (!user) sendJson(res, 401, { error: "Sign in to use this feature" }); return user; },
     readRequestBody: async () => Buffer.from(body),
     sendJson: (res, status, value) => { res.writeHead(status, {}); res.end(JSON.stringify(value)); }
   });
@@ -44,5 +44,5 @@ test("Business workspace requires authentication before reading data", async () 
   const { handleBusinessWorkspace } = makeHandlers({ pool, user: null });
   const res = responseCapture();
   await handleBusinessWorkspace({ method: "GET" }, res);
-  assert.equal(res.status, 0);
+  assert.equal(res.status, 401);
 });
