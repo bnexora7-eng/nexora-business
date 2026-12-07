@@ -1,23 +1,24 @@
-name: NEXORA Android validation
+name: ALPINOSS Android mobile acceptance
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "mobile/**"
-      - ".github/workflows/android-mobile-check.yml"
-      - "scripts/**"
   pull_request:
     paths:
       - "mobile/**"
+      - "scripts/check-mobile-release-config.mjs"
       - ".github/workflows/android-mobile-check.yml"
-      - "scripts/**"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "scripts/check-mobile-release-config.mjs"
+      - ".github/workflows/android-mobile-check.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: nexora-android-validation-${{ github.ref }}
+  group: alpinoss-android-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      EXPO_PUBLIC_NEXORA_API_URL: ${{ vars.EXPO_PUBLIC_NEXORA_API_URL || 'https://nexora-payment-integrity-api.onrender.com' }}
+      EXPO_PUBLIC_ALPINOSS_API_URL: ${{ vars.EXPO_PUBLIC_ALPINOSS_API_URL || vars.EXPO_PUBLIC_NEXORA_API_URL || 'https://nexora-payment-integrity-api.onrender.com' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +35,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -41,15 +44,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install mobile dependencies
+      - name: Install locked mobile dependencies
         working-directory: mobile
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
-      - name: Audit production dependency tree
+      - name: Audit production dependencies
         working-directory: mobile
         run: |
-          npm audit --omit=dev --json > /tmp/nexora-mobile-audit.json || audit_status=$?
-          node ../scripts/check-mobile-audit.mjs /tmp/nexora-mobile-audit.json
+          npm audit --omit=dev --json > /tmp/alpinoss-mobile-audit.json || true
+          node ../scripts/check-mobile-audit.mjs /tmp/alpinoss-mobile-audit.json
 
       - name: TypeScript validation
         working-directory: mobile
@@ -59,23 +62,27 @@ jobs:
         working-directory: mobile
         run: npx expo config --type public
 
+      - name: Validate ALPINOSS release identity and safe defaults
+        working-directory: mobile
+        run: node ../scripts/check-mobile-release-config.mjs
+
       - name: Generate Android project
         working-directory: mobile
-        run: npx expo prebuild --platform android --non-interactive
+        run: CI=1 npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK
+      - name: Build Android validation APK
         working-directory: mobile/android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --console=plain assembleDebug
 
-      - name: Verify APK
+      - name: Verify validation APK
         run: test -s mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload validation APK
         uses: actions/upload-artifact@v4
         with:
-          name: nexora-android-validation-apk
+          name: alpinoss-android-validation-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
