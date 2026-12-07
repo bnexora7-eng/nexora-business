@@ -1,6 +1,9 @@
 name: NEXORA scheduled encrypted database backup
 
 on:
+  push:
+    branches:
+      - ops/backup-once-20261207
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
