@@ -252,3 +252,87 @@ SELECT w.user_id,
 FROM business_workspaces w
 CROSS JOIN first_application
 WHERE (trim(w.business_name)<>'' OR trim(w.tagline)<>'' OR trim(w.goals)<>'');
+
+
+-- ALPINOSS validation engine: experiments, source-linked evidence, interviews and decisions.
+CREATE UNIQUE INDEX IF NOT EXISTS project_assumptions_identity_idx
+  ON project_assumptions(id,project_id,user_id);
+
+CREATE TABLE IF NOT EXISTS project_experiments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  assumption_id UUID,
+  title VARCHAR(180) NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 180),
+  hypothesis VARCHAR(1200) NOT NULL CHECK (length(trim(hypothesis)) BETWEEN 1 AND 1200),
+  method TEXT NOT NULL CHECK (length(trim(method)) BETWEEN 1 AND 3000),
+  success_criteria TEXT NOT NULL CHECK (length(trim(success_criteria)) BETWEEN 1 AND 2000),
+  target_sample INTEGER NOT NULL DEFAULT 0 CHECK (target_sample BETWEEN 0 AND 10000),
+  status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','running','completed','cancelled')),
+  outcome TEXT CHECK (outcome IN ('supported','rejected','inconclusive')),
+  result_summary TEXT NOT NULL DEFAULT '',
+  started_at DATE,
+  completed_at DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (id,project_id,user_id),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
+  FOREIGN KEY (assumption_id,project_id,user_id) REFERENCES project_assumptions(id,project_id,user_id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS project_experiments_owner_idx
+  ON project_experiments(user_id,project_id,created_at DESC);
+
+ALTER TABLE project_evidence ADD COLUMN IF NOT EXISTS source_type TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE project_evidence ADD COLUMN IF NOT EXISTS source_label VARCHAR(180) NOT NULL DEFAULT '';
+ALTER TABLE project_evidence ADD COLUMN IF NOT EXISTS observed_at DATE;
+ALTER TABLE project_evidence ADD COLUMN IF NOT EXISTS experiment_id UUID;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='project_evidence_source_type_check') THEN
+    ALTER TABLE project_evidence ADD CONSTRAINT project_evidence_source_type_check
+      CHECK (source_type IN ('customer_interview','survey','analytics','market_research','competitor','document','other'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='project_evidence_experiment_owner_fkey') THEN
+    ALTER TABLE project_evidence ADD CONSTRAINT project_evidence_experiment_owner_fkey
+      FOREIGN KEY (experiment_id,project_id,user_id)
+      REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS project_interviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  experiment_id UUID,
+  interview_date DATE NOT NULL,
+  participant_segment VARCHAR(180) NOT NULL CHECK (length(trim(participant_segment)) BETWEEN 1 AND 180),
+  participant_code VARCHAR(80) NOT NULL DEFAULT '',
+  responses JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(responses)='array'),
+  key_findings TEXT NOT NULL CHECK (length(trim(key_findings)) BETWEEN 1 AND 5000),
+  consent_recorded BOOLEAN NOT NULL DEFAULT FALSE CHECK (consent_recorded=TRUE),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
+  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS project_interviews_owner_idx
+  ON project_interviews(user_id,project_id,interview_date DESC);
+
+CREATE TABLE IF NOT EXISTS project_validation_decisions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL,
+  user_id BIGINT NOT NULL,
+  experiment_id UUID,
+  outcome TEXT NOT NULL CHECK (outcome IN ('continue','revise','stop')),
+  rationale TEXT NOT NULL CHECK (length(trim(rationale)) BETWEEN 1 AND 3000),
+  evidence_summary TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
+  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS project_validation_decisions_owner_idx
+  ON project_validation_decisions(user_id,project_id,created_at DESC);
+
+INSERT INTO alpinoss_schema_migrations(version)
+VALUES ('project-validation-engine-v1')
+ON CONFLICT (version) DO NOTHING;
