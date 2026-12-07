@@ -5,6 +5,8 @@ import { spawn } from "node:child_process";
 export function createBackupHandlers({ pool: getPool, sendJson, getBearerToken }) {
   const pool = getPool();
   const DATABASE_URL = process.env.DATABASE_URL;
+  const AI_API_KEY = process.env.OPENAI_API_KEY || "";
+  const AI_MONTHLY_TOKEN_LIMIT = Number.parseInt(process.env.AI_MONTHLY_TOKEN_LIMIT || "0", 10);
   const BACKUP_SCRIPT = "/backup/run.sh";
   const BACKUP_TOKEN = process.env.BACKUP_TRIGGER_TOKEN || "";
   const BACKUP_LOCK_KEY_1 = 1313162578;
