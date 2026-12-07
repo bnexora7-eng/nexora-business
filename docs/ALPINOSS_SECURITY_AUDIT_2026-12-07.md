@@ -57,6 +57,17 @@
 
 **Result:** source-level review completed; security sign-off remains open until the remaining external and operational controls are resolved.
 
+## 4A. Domain and authoritative DNS readiness
+
+**Evidence reviewed**
+- Hostry support ticket 28674 states that its FreeDNS service does not support domains with more than two dots. It cannot host the planned `nexora.net.eu.org` zone.
+- Gmail correspondence shows that the EU.org contact activation link for the attempted contact record redirected to a password-reset flow. No successful activation or domain-registration request is evidenced; the user explicitly stated that no domain request had yet been submitted.
+- EU.org's registration instructions require a working nameserver setup before submitting a domain request and note that validation is performed manually. Its general policy accepts small commercial sites but strongly asks them to use EU.org only as a last resort.
+- Public DNS observations report that the parent zone `net.eu.org` is unsigned. deSEC requires a DNSSEC chain of trust for delegated subdomains, so it is not a suitable choice unless the parent zone can publish a matching DS record.
+- Hurricane Electric Free DNS documents support for MX, TXT and NS records and does not advertise DNSSEC signing; it is a candidate for an unsigned child-zone delegation, but acceptance of this exact nested zone must be confirmed before changing any delegation. No nameserver changes were made.
+
+**Result:** domain registration and authoritative DNS remain blocked. Do not submit nameserver changes or claim ownership until EU.org contact activation is fixed and a DNS provider confirms it can host the exact child zone.
+
 ## 5. Permission tests
 
 Existing integration coverage checks:
