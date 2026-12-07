@@ -7,6 +7,7 @@ import { screenEvent, verifySignature } from "./screening.js";
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from "./auth.js";
 import { createActionToken, hashActionToken, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
 import { recommendNextAction } from "./project-engine.js";
+import { buildValidationReport } from "./project-validation.js";
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -1881,12 +1882,12 @@ async function handleProjectRoute(req,res,pathname) {
 
   if(section==="validation-report"&&req.method==="GET") {
     const [experiments,interviews,evidence,decisions]=await Promise.all([
-      pool.query("SELECT status,COUNT(*)::int AS count FROM project_experiments WHERE project_id=$1 AND user_id=$2 GROUP BY status",[projectId,user.id]),
-      pool.query("SELECT COUNT(*)::int AS count FROM project_interviews WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
-      pool.query("SELECT source_type,confidence,COUNT(*)::int AS count FROM project_evidence WHERE project_id=$1 AND user_id=$2 GROUP BY source_type,confidence",[projectId,user.id]),
-      pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC LIMIT 1",[projectId,user.id])
+      pool.query("SELECT status FROM project_experiments WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT id FROM project_interviews WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT source_type,confidence FROM project_evidence WHERE project_id=$1 AND user_id=$2",[projectId,user.id]),
+      pool.query("SELECT id,experiment_id,outcome,rationale,evidence_summary,created_at FROM project_validation_decisions WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC",[projectId,user.id])
     ]);
-    return send(res,200,{project_id:projectId,experiments:experiments.rows,interview_count:interviews.rows[0].count,evidence: evidence.rows,latest_decision:decisions.rows[0]||null,decision_options:["continue","revise","stop"],requires_owner_decision:true,notice:"The report summarizes recorded evidence. ALPINOSS does not infer market demand or choose the business decision automatically."});
+    return send(res,200,buildValidationReport({projectId,experiments:experiments.rows,interviews:interviews.rows,evidence:evidence.rows,decisions:decisions.rows}));
   }
 
   if(section==="validation-decisions") {
