@@ -497,24 +497,6 @@ async function handleGetPayment(req, res, orderId) {
   });
 }
 
-const {
-  handleRegister, handleLogin, handleVerifyEmail, handleResendVerification,
-  handleRequestPasswordReset, handleResetPassword, handleMe, handleLogout
-} = createAuthHandlers({
-  pool: () => pool,
-  authRateLimited,
-  createUserSession,
-  getBearerToken,
-  hashPassword,
-  verifyPassword,
-  hashSessionToken,
-  createActionToken,
-  hashActionToken,
-  sendVerificationEmail,
-  sendPasswordResetEmail,
-  readRequestBody,
-  sendJson
-});
 
 
   return { handleCreatePayment, handleCreateSubscriptionCheckout, handleGetSubscription, handleCancelSubscription, handleMollieWebhook, handleGetPayment };
