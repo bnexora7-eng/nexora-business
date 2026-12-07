@@ -14,11 +14,12 @@ function responseCapture() {
 
 function makeHandlers({ pool = null, user = null, body = "{}" } = {}) {
   const queries = [];
+  const sendJson = (res, status, value) => { res.writeHead(status, {}); res.end(JSON.stringify(value)); };
   const handlers = createProductDomainHandlers({
     pool: () => pool,
     requireUser: async (_req, res) => { if (!user) sendJson(res, 401, { error: "Sign in to use this feature" }); return user; },
     readRequestBody: async () => Buffer.from(body),
-    sendJson: (res, status, value) => { res.writeHead(status, {}); res.end(JSON.stringify(value)); }
+    sendJson
   });
   return { ...handlers, queries };
 }
