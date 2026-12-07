@@ -245,6 +245,21 @@ header{background:rgba(3,10,22,.78)!important;border-bottom:1px solid rgba(242,1
 a:focus-visible,button:focus-visible{outline:2px solid #39caff!important;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.area,.menu-tile{transition:none!important}.area:hover,.menu-tile:hover{transform:none!important}}
 </style>
+
+<style id="alpinoss-cinematic-interactions">
+/* Shared interaction layer: short, responsive and safe on touch devices */
+html{scroll-behavior:smooth}
+.menu-panel{transform-origin:top right;animation:alpinossMenuIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossMenuIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.menu-tile,.area,.btn,.menu summary{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s,background .28s!important}
+.menu-tile:active,.area:active,.btn:active,.menu summary:active{transform:scale(.985)!important}
+main>section.page-active{animation:alpinossPageIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossPageIn{from{opacity:0;transform:translateY(12px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #39caff!important;outline-offset:3px!important}
+@media(hover:none){.menu-tile:hover,.area:hover{transform:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+
 </head>
 <body>
 <div class="topline"></div>
