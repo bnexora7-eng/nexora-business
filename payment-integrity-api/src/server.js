@@ -1,4 +1,5 @@
 import { createPlatformServer } from "./platform/http/create-server.js";
+import { resolveApiRoute, normalizeRequestPath } from "./platform/http/routes.js";
 import crypto from "node:crypto";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
@@ -1823,59 +1824,51 @@ async function handleBusinessAIPlan(req,res) {
 const server = createPlatformServer(async (req, res) => {
   try {
     cors(req, res);
-    const pathname = (req.url || "/").split("?")[0].replace(/\/+$/, "") || "/";
+    const pathname = normalizeRequestPath(req.url);
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-    if (req.method === "GET" && pathname === "/") {
-      return send(res, 200, { service: "ALPINOSS Platform API", status: "online", endpoints: { health: "/health", readiness: "/ready" }, message: "ALPINOSS API is running. Use the documented /v1 endpoints for account, Business Studio, Community, Marketplace, project quotations, one-time payments and payment-event screening." });
+    const route = resolveApiRoute(req.method, pathname);
+    switch (route.name) {
+      case "root":
+        return send(res, 200, { service: "ALPINOSS Platform API", status: "online", endpoints: { health: "/health", readiness: "/ready" }, message: "ALPINOSS API is running. Use the documented /v1 endpoints for account, Business Studio, Community, Marketplace, project quotations, one-time payments and payment-event screening." });
+      case "health":
+        if (pool) await pool.query("SELECT 1");
+        return send(res, 200, { status: "ok", service: "ALPINOSS Platform API", mode: pool ? "database" : "demo-only", ai: { enabled: Boolean(AI_API_KEY) && AI_MONTHLY_TOKEN_LIMIT > 0, model: AI_MODEL } });
+      case "restoreEncryptionKey": return await handleRestoreEncryptionKey(req, res);
+      case "backupPreflight": return await handleBackupPreflight(req, res);
+      case "backupSecretPermissionTest": return await handleGitHubActionsSecretPermissionTest(req, res);
+      case "backupStart": return await startBackup(req, res);
+      case "backupStatus": return await handleBackupStatus(req, res, route.params.id);
+      case "ready":
+        if (!pool) return send(res, 503, { status: "not_ready", reason: "DATABASE_URL is not configured" });
+        await pool.query("SELECT 1");
+        return send(res, 200, { status: "ready", database: "connected" });
+      case "register": return await handleRegister(req, res);
+      case "login": return await handleLogin(req, res);
+      case "verifyEmail": return await handleVerifyEmail(req, res);
+      case "resendVerification": return await handleResendVerification(req, res);
+      case "requestPasswordReset": return await handleRequestPasswordReset(req, res);
+      case "resetPassword": return await handleResetPassword(req, res);
+      case "me": return await handleMe(req, res);
+      case "logout": return await handleLogout(req, res);
+      case "deleteAccount": return await handleDeleteAccount(req, res);
+      case "deleteRequest": return await handleWebAccountDeletion(req, res);
+      case "community": return await handleCommunity(req, res);
+      case "marketplace": return await handleMarketplace(req, res);
+      case "workspace": return await handleBusinessWorkspace(req, res);
+      case "aiPlan": return await handleBusinessAIPlan(req, res);
+      case "getQuotes": return await handleGetQuotes(req, res);
+      case "listOperatorQuotes": return await handleListOperatorQuotes(req, res);
+      case "createQuote": return await handleCreateQuote(req, res);
+      case "approveQuote": return await handleApproveQuote(req, res, route.params.id);
+      case "createPayment": return await handleCreatePayment(req, res);
+      case "subscriptionsDisabled":
+        return send(res, 410, { error: "Subscriptions are not part of ALPINOSS. Payments are one-time project fees.", code: "subscription_disabled" });
+      case "mollieWebhook": return await handleMollieWebhook(req, res);
+      case "paymentStatus": return await handleGetPayment(req, res, route.params.id);
+      case "event": return await handleEvent(req, res);
+      case "demoEvent": return await handleDemoEvent(req, res);
+      default: return send(res, 404, { error: "Not found" });
     }
-    if (req.method === "GET" && pathname === "/health") {
-      if (pool) await pool.query("SELECT 1");
-      return send(res, 200, { status: "ok", service: "ALPINOSS Platform API", mode: pool ? "database" : "demo-only", ai: { enabled: Boolean(AI_API_KEY) && AI_MONTHLY_TOKEN_LIMIT > 0, model: AI_MODEL } });
-    }
-    const backupStatusMatch = /^\/internal\/backup\/([0-9a-f-]{36})$/.exec(pathname);
-    if (req.method === "GET" && pathname === "/internal/restore/encryption-key") return await handleRestoreEncryptionKey(req, res);
-    if (req.method === "GET" && pathname === "/internal/backup/preflight") return await handleBackupPreflight(req, res);
-    if (req.method === "POST" && pathname === "/internal/backup/github-actions-secrets-permission-test") {
-      return await handleGitHubActionsSecretPermissionTest(req, res);
-    }
-    if (req.method === "POST" && pathname === "/internal/backup") return await startBackup(req, res);
-    if (req.method === "GET" && backupStatusMatch) return await handleBackupStatus(req, res, backupStatusMatch[1]);
-    if (req.method === "GET" && pathname === "/ready") {
-      if (!pool) return send(res, 503, { status: "not_ready", reason: "DATABASE_URL is not configured" });
-      await pool.query("SELECT 1");
-      return send(res, 200, { status: "ready", database: "connected" });
-    }
-    if (req.method === "POST" && pathname === "/v1/auth/register") return await handleRegister(req, res);
-    if (req.method === "POST" && pathname === "/v1/auth/login") return await handleLogin(req, res);
-    if (req.method === "POST" && pathname === "/v1/auth/verify-email") return await handleVerifyEmail(req,res);
-    if (req.method === "POST" && pathname === "/v1/auth/resend-verification") return await handleResendVerification(req,res);
-    if (req.method === "POST" && pathname === "/v1/auth/request-password-reset") return await handleRequestPasswordReset(req,res);
-    if (req.method === "POST" && pathname === "/v1/auth/reset-password") return await handleResetPassword(req,res);
-    if (req.method === "GET" && pathname === "/v1/auth/me") return await handleMe(req, res);
-    if (req.method === "POST" && pathname === "/v1/auth/logout") return await handleLogout(req, res);
-    if (req.method === "DELETE" && pathname === "/v1/auth/account") return await handleDeleteAccount(req, res);
-    if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
-    if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
-    if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
-    if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
-    if (pathname === "/v1/business/ai-plan") return await handleBusinessAIPlan(req,res);
-    if (req.method === "GET" && pathname === "/v1/quotes") return await handleGetQuotes(req,res);
-    if (req.method === "GET" && pathname === "/internal/quotes") return await handleListOperatorQuotes(req,res);
-    if (req.method === "POST" && pathname === "/internal/quotes") return await handleCreateQuote(req,res);
-    const approveQuoteMatch = new RegExp("^/internal/quotes/([0-9a-f-]{36})/approve$").exec(pathname);
-    if (req.method === "POST" && approveQuoteMatch) return await handleApproveQuote(req,res,approveQuoteMatch[1]);
-    if (req.method === "POST" && pathname === "/v1/payments") return await handleCreatePayment(req, res);
-    // ALPINOSS uses one-time project fees only. Retire every legacy subscription
-    // endpoint so old clients cannot read or mutate recurring-membership state.
-    if (pathname === "/v1/subscriptions/checkout" || pathname === "/v1/subscriptions/me" || pathname === "/v1/subscriptions/cancel") {
-      return send(res, 410, { error: "Subscriptions are not part of ALPINOSS. Payments are one-time project fees.", code: "subscription_disabled" });
-    }
-    if (req.method === "POST" && pathname === "/v1/payments/mollie-webhook") return await handleMollieWebhook(req, res);
-    const paymentStatusMatch = /^\/v1\/payments\/([0-9a-f-]{36})$/.exec(pathname);
-    if (req.method === "GET" && paymentStatusMatch) return await handleGetPayment(req, res, paymentStatusMatch[1]);
-    if (req.method === "POST" && pathname === "/v1/events") return await handleEvent(req, res);
-    if (req.method === "POST" && pathname === "/v1/demo/events") return await handleDemoEvent(req, res);
-    return send(res, 404, { error: "Not found" });
   } catch (error) {
     console.error("request failed", error);
     const publicMessage = error.statusCode === 413
