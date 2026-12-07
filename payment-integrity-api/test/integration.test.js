@@ -385,14 +385,14 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const duplicateAccount = await fetch(`http://127.0.0.1:${port}/v1/auth/register`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: accountPassword })
+    body: JSON.stringify({ email: nextEmail, password: accountPassword })
   });
   assert.equal(duplicateAccount.status, 409);
 
   const badLogin = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: "incorrect-password" })
+    body: JSON.stringify({ email: nextEmail, password: "incorrect-password" })
   });
   assert.equal(badLogin.status, 401);
 
