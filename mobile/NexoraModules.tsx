@@ -4,9 +4,9 @@ import * as SecureStore from "expo-secure-store";
 import BusinessStudio from "./BusinessStudio";
 import { apiRequest } from "./api";
 
-const C = { bg:"#08111F", panel:"#111E30", line:"#263A53", text:"#F3F7FC", muted:"#91A4BA", cyan:"#4b8dff" };
+const C = { bg:"#030916", panel:"#0A1A2C", line:"#23618A", text:"#EEF8FF", muted:"#A9C2D6", cyan:"#00D9FF" };
 const styles = {
-  card:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:16,padding:16,marginBottom:14},
+  card:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:14,padding:16,marginBottom:14,shadowColor:"#00BFFF",shadowOpacity:0.18,shadowRadius:14,elevation:5},
   title:{fontSize:21,fontWeight:"800" as const,color:C.text,marginBottom:8},
   text:{fontSize:13,lineHeight:20,color:C.muted},
   label:{fontSize:10,fontWeight:"800" as const,color:C.muted,marginTop:12,marginBottom:6},
