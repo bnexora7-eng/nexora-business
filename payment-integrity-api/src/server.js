@@ -1822,7 +1822,7 @@ async function handleProjectRoute(req,res,pathname) {
       const targetSample=input.target_sample===undefined?0:input.target_sample;
       const assumptionId=input.assumption_id===undefined||input.assumption_id===null?null:input.assumption_id;
       const startedAt=input.started_at===undefined||input.started_at===null?null:input.started_at;
-      if(!title||title.length>180||!hypothesis||hypothesis.length>1200||!method||method.length>3000||!successCriteria||successCriteria.length>2000||!Number.isInteger(targetSample)||targetSample<0||targetSample>10000||!(assumptionId===null||PROJECT_ID_PATTERN.test(assumptionId))||!(startedAt===null||(typeof startedAt==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(startedAt))))
+      if(!title||title.length>180||!hypothesis||hypothesis.length>1200||!method||method.length>3000||!successCriteria||successCriteria.length>2000||!Number.isInteger(targetSample)||targetSample<0||targetSample>10000||!(assumptionId===null||PROJECT_ID_PATTERN.test(assumptionId))||!(startedAt===null||(typeof startedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(startedAt))))
         return send(res,422,{error:"Experiment fields are invalid or exceed allowed length"});
       if(assumptionId) {
         const ownerCheck=await pool.query("SELECT 1 FROM project_assumptions WHERE id=$1 AND project_id=$2 AND user_id=$3",[assumptionId,projectId,user.id]);
@@ -1868,7 +1868,7 @@ async function handleProjectRoute(req,res,pathname) {
       const findings=typeof input.key_findings==="string"?input.key_findings.trim():"";
       const responses=input.responses===undefined?[]:input.responses;
       const experimentId=input.experiment_id===undefined||input.experiment_id===null?null:input.experiment_id;
-      if(typeof interviewDate!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(interviewDate)||!segment||segment.length>180||participantCode.length>80||!findings||findings.length>5000||!Array.isArray(responses)||responses.length>20||responses.some(x=>!x||typeof x.question!=="string"||!x.question.trim()||x.question.length>500||typeof x.answer!=="string"||x.answer.length>2000)||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId))||input.consent_recorded!==true)
+      if(typeof interviewDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(interviewDate)||!segment||segment.length>180||participantCode.length>80||!findings||findings.length>5000||!Array.isArray(responses)||responses.length>20||responses.some(x=>!x||typeof x.question!=="string"||!x.question.trim()||x.question.length>500||typeof x.answer!=="string"||x.answer.length>2000)||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId))||input.consent_recorded!==true)
         return send(res,422,{error:"Interview fields are invalid; record consent and do not include personal identifiers"});
       if(experimentId) {
         const ownerCheck=await pool.query("SELECT 1 FROM project_experiments WHERE id=$1 AND project_id=$2 AND user_id=$3",[experimentId,projectId,user.id]);
@@ -2010,7 +2010,7 @@ async function handleProjectRoute(req,res,pathname) {
       const experimentId=input.experiment_id===undefined||input.experiment_id===null?null:input.experiment_id;
       const notes=typeof input.notes==="string"?input.notes.trim():"";
       const confidence=input.confidence===undefined?"medium":input.confidence;
-      if(!title||title.length>180||sourceUrl.length>2000||sourceLabel.length>180||notes.length>5000||!["low","medium","high"].includes(confidence)||!["customer_interview","survey","analytics","market_research","competitor","document","other"].includes(sourceType)||!(observedAt===null||(typeof observedAt==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(observedAt)))||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId)))
+      if(!title||title.length>180||sourceUrl.length>2000||sourceLabel.length>180||notes.length>5000||!["low","medium","high"].includes(confidence)||!["customer_interview","survey","analytics","market_research","competitor","document","other"].includes(sourceType)||!(observedAt===null||(typeof observedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(observedAt)))||!(experimentId===null||PROJECT_ID_PATTERN.test(experimentId)))
         return send(res,422,{error:"Evidence fields are invalid or exceed allowed length"});
       if(sourceUrl&&!/^https:\/\//i.test(sourceUrl)) return send(res,422,{error:"Evidence source must use HTTPS"});
       if(experimentId) {
