@@ -5,6 +5,7 @@ import { createProductDomainHandlers } from "./domains/product/handlers.js";
 import { createQuotationHandlers } from "./domains/quotations/handlers.js";
 import { createBusinessAIHandlers } from "./domains/business/ai-plan.js";
 import { createPaymentIntegrityHandlers } from "./domains/payment-integrity/handlers.js";
+import { createAuthSessionHandlers } from "./domains/auth/sessions.js";
 import crypto from "node:crypto";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
@@ -537,53 +538,13 @@ const { handleEvent, handleDemoEvent } = createPaymentIntegrityHandlers({
   config: { providerSecrets: PROVIDER_SECRETS, enabledPublicDemo: ENABLE_PUBLIC_DEMO, demoOrigin: DEMO_ORIGIN, reviewThreshold: REVIEW_THRESHOLD, maxTrackedClients: 10000, maxDemoEvents: 5000, demoEventTtlMs: 60 * 60 * 1000 }
 });
 
-async function authRateLimited(req) {
-  // Render public traffic passes through Cloudflare, which overwrites
-  // CF-Connecting-IP with the connecting client IP. Do not trust X-Forwarded-For,
-  // which can include caller-supplied values and be rotated to evade rate limits.
-  const ip = String(req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "unknown").trim().slice(0, 128);
-  const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
-  const result = await pool.query(
-    `INSERT INTO auth_rate_limits (ip_hash, window_started_at, attempt_count)
-     VALUES ($1, NOW(), 1)
-     ON CONFLICT (ip_hash) DO UPDATE SET
-       window_started_at = CASE
-         WHEN auth_rate_limits.window_started_at <= NOW() - INTERVAL '15 minutes' THEN NOW()
-         ELSE auth_rate_limits.window_started_at
-       END,
-       attempt_count = CASE
-         WHEN auth_rate_limits.window_started_at <= NOW() - INTERVAL '15 minutes' THEN 1
-         ELSE LEAST(auth_rate_limits.attempt_count + 1, 11)
-       END
-     RETURNING attempt_count`,
-    [ipHash]
-  );
-  authRateLimitCleanupCounter++;
-  if (authRateLimitCleanupCounter % 256 === 0) {
-    await pool.query("DELETE FROM auth_rate_limits WHERE window_started_at < NOW() - INTERVAL '1 day'");
-  }
-  return Number(result.rows[0]?.attempt_count || 0) > 10;
-}
-async function createUserSession(userId) {
-  const token = createSessionToken();
-  await pool.query(
-    "INSERT INTO app_sessions (user_id, token_hash, expires_at) VALUES ($1,$2,NOW() + INTERVAL '30 days')",
-    [userId, hashSessionToken(token)]
-  );
-  return token;
-}
-async function getAuthenticatedUser(req) {
-  if (!pool) return null;
-  const token = getBearerToken(req);
-  if (!token) return null;
-  const result = await pool.query(
-    `SELECT u.id, u.email, u.subscription_status, u.subscription_access_until FROM app_sessions s JOIN app_users u ON u.id=s.user_id
-     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
-       AND u.email_verified_at IS NOT NULL`,
-    [hashSessionToken(token)]
-  );
-  return result.rows[0] || null;
-}
+const { authRateLimited, createUserSession, getAuthenticatedUser } = createAuthSessionHandlers({
+  pool: () => pool,
+  getBearerToken,
+  createSessionToken,
+  hashSessionToken
+});
+
 async function mollieRequest(path, options = {}) {
   const apiKey = process.env.MOLLIE_API_KEY;
   if (!apiKey) throw Object.assign(new Error("Mollie is not configured"), { statusCode: 503 });
