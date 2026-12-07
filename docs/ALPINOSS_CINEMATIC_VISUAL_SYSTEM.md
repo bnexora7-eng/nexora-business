@@ -28,3 +28,11 @@ Zatwierdzony kierunek: zachować istniejące logo ALPINOSS i przenieść zatwier
 
 ## Granice tej pierwszej zmiany
 Ta gałąź wprowadza pierwszą warstwę stylistyczną strony i aktualizuje bazową paletę aplikacji mobilnej. Nie zmienia backendu, płatności, bazy Render, DNS, sekretów ani istniejących przepływów kont. Nie jest to jeszcze kompletne wdrożenie wszystkich animacji ani publikacja produkcyjna.
+
+## Postęp integracji — 7 grudnia 2026
+- Strona główna i workspace: kosmiczne tło, warstwowe panele, akcenty złoto/błękit, reakcje dotykowe i przejścia sekcji.
+- Android: ujednolicona paleta i karty modułów; dodane krótkie przejście ekranów z poszanowaniem ustawienia ograniczenia ruchu.
+- AI: dodana wyłącznie dekoracyjna animowana reprezentacja trybu standby. Funkcja AI pozostaje wyłączona do czasu konfiguracji providera, budżetu i testów.
+- Konto: spójny motyw zastosowany na ekranach rejestracji/logowania, odzyskiwania hasła i usuwania konta.
+- Aktualny podgląd Netlify dla PR #62 jest gotowy. Typecheck i kontrola strony głównej dla ostatniego commita zakończone sukcesem; budowanie APK i walidacja Androida pozostają w toku.
+- Nadal wymagane: fizyczny test APK na urządzeniu, pełny przegląd wszystkich ścieżek i ekranów, kontrola kontrastu/dostępności oraz akceptacja właściciela przed scaleniem i wdrożeniem produkcyjnym.
