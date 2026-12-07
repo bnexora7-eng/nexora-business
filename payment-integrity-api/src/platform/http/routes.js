@@ -39,23 +39,24 @@ const DISABLED_SUBSCRIPTION_PATHS = new Set([
 ]);
 
 export function normalizeRequestPath(url) {
-  const pathname = String(url || "/").split("?")[0].replace(/\\/+$/, "");
+  const pathname = String(url || "/").split("?")[0].replace(/\/+$/, "");
   return pathname || "/";
 }
 
 export function resolveApiRoute(method, pathname) {
-  const key = String(method || "GET").toUpperCase() + " " + pathname;
+  const normalizedMethod = String(method || "GET").toUpperCase();
+  const key = normalizedMethod + " " + pathname;
   const exact = STATIC_ROUTES.get(key);
   if (exact) return { name: exact, params: {} };
 
-  const backupStatus = /^\\/internal\\/backup\\/([0-9a-f-]{36})$/.exec(pathname);
-  if (method === "GET" && backupStatus) return { name: "backupStatus", params: { id: backupStatus[1] } };
+  const backupStatus = /^\/internal\/backup\/([0-9a-f-]{36})$/.exec(pathname);
+  if (normalizedMethod === "GET" && backupStatus) return { name: "backupStatus", params: { id: backupStatus[1] } };
 
-  const approveQuote = /^\\/internal\\/quotes\\/([0-9a-f-]{36})\\/approve$/.exec(pathname);
-  if (method === "POST" && approveQuote) return { name: "approveQuote", params: { id: approveQuote[1] } };
+  const approveQuote = /^\/internal\/quotes\/([0-9a-f-]{36})\/approve$/.exec(pathname);
+  if (normalizedMethod === "POST" && approveQuote) return { name: "approveQuote", params: { id: approveQuote[1] } };
 
-  const paymentStatus = /^\\/v1\\/payments\\/([0-9a-f-]{36})$/.exec(pathname);
-  if (method === "GET" && paymentStatus) return { name: "paymentStatus", params: { id: paymentStatus[1] } };
+  const paymentStatus = /^\/v1\/payments\/([0-9a-f-]{36})$/.exec(pathname);
+  if (normalizedMethod === "GET" && paymentStatus) return { name: "paymentStatus", params: { id: paymentStatus[1] } };
 
   if (DISABLED_SUBSCRIPTION_PATHS.has(pathname)) return { name: "subscriptionsDisabled", params: {} };
   const methodAgnostic = METHOD_AGNOSTIC_ROUTES.get(pathname);
