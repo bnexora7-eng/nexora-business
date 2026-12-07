@@ -185,6 +185,42 @@ paths:
         "422": { description: Invalid email or password length }
         "429": { description: Rate limit reached }
         "503": { description: Account database or email delivery is unavailable }
+  /v1/auth/change-email:
+    post:
+      summary: Request an authenticated email change using the current password
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, password]
+              properties:
+                new_email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        "202": { description: Verification sent; existing email remains active }
+        "401": { description: Authentication or current password is invalid }
+        "409": { description: Email is already in use }
+        "422": { description: Invalid email address }
+        "429": { description: Rate limit reached }
+  /v1/auth/confirm-email-change:
+    post:
+      summary: Confirm a pending email change with its one-time verification token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 30, maxLength: 200 }
+      responses:
+        "200": { description: Email changed; all existing sessions revoked }
+        "400": { description: Invalid, expired or consumed token }
+        "409": { description: Email address is already in use }
   /v1/auth/verify-email:
     post:
       summary: Consume a one-time email verification token

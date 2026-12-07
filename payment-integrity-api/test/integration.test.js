@@ -255,8 +255,44 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).user.email, accountEmail);
 
+  // Email changes require the current password, verify the destination address,
+  // keep the old address until confirmation, and revoke all sessions afterwards.
+  const weakEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token, "cf-connecting-ip": "198.51.100.10" },
+    body: JSON.stringify({ new_email: "new-" + accountEmail, password: "wrong-password" })
+  });
+  assert.equal(weakEmailChange.status, 401);
+  const nextEmail = "changed-" + accountEmail;
+  const emailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token, "cf-connecting-ip": "198.51.100.10" },
+    body: JSON.stringify({ new_email: nextEmail, password: accountPassword })
+  });
+  assert.equal(emailChange.status, 202);
+  assert.equal((await pool.query("SELECT email,pending_email FROM app_users WHERE id=$1",[accountId])).rows[0].email, accountEmail);
+  const emailChangeToken = createActionToken();
+  await pool.query(
+    "INSERT INTO email_action_tokens (user_id,token_hash,purpose,expires_at) VALUES ($1,$2,'change_email',NOW()+INTERVAL '24 hours')",
+    [accountId,hashActionToken(emailChangeToken)]
+  );
+  const confirmEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/confirm-email-change`, {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.11" },
+    body: JSON.stringify({ token: emailChangeToken })
+  });
+  assert.equal(confirmEmailChange.status, 200);
+  assert.equal((await confirmEmailChange.json()).email, nextEmail);
+  const oldSessionAfterEmailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/me`, {
+    headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(oldSessionAfterEmailChange.status, 401);
+  const loginWithNewEmail = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: nextEmail, password: accountPassword })
+  });
+  assert.equal(loginWithNewEmail.status, 200);
+  loggedIn.token = (await loginWithNewEmail.json()).token;
+
   // Project quotations can only be created and approved by the operator token.
-  const quotePayload = { customer_email: accountEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
+  const quotePayload = { customer_email: nextEmail, amount: "375.00", description: "ALPINOSS small-company project", company_size_tier: "small_company", expiry_days: 14 };
   const quoteWithoutOperator = await fetch(`http://127.0.0.1:${port}/internal/quotes`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(quotePayload)
   });
@@ -280,7 +316,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   });
   assert.equal(operatorList.status, 200);
   const operatorQuotes = await operatorList.json();
-  assert.ok(operatorQuotes.quotes.some(item => item.id === createdQuote.id && item.email === accountEmail));
+  assert.ok(operatorQuotes.quotes.some(item => item.id === createdQuote.id && item.email === nextEmail));
 
   const approveWithoutOperator = await fetch(`http://127.0.0.1:${port}/internal/quotes/${createdQuote.id}/approve`, { method: "POST" });
   assert.equal(approveWithoutOperator.status, 401, "quote approval must require the operator secret");
@@ -331,7 +367,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(revokedProfile.status, 401);
   const newLogin = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: "NEXORA-new-password-2026!" })
+    body: JSON.stringify({ email: nextEmail, password: "NEXORA-new-password-2026!" })
   });
   assert.equal(newLogin.status, 200);
   const newSessionToken = (await newLogin.json()).token;
@@ -349,14 +385,14 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const duplicateAccount = await fetch(`http://127.0.0.1:${port}/v1/auth/register`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: accountPassword })
+    body: JSON.stringify({ email: nextEmail, password: accountPassword })
   });
   assert.equal(duplicateAccount.status, 409);
 
   const badLogin = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: accountEmail, password: "incorrect-password" })
+    body: JSON.stringify({ email: nextEmail, password: "incorrect-password" })
   });
   assert.equal(badLogin.status, 401);
 
