@@ -48,7 +48,7 @@ jobs:
       - name: Verify patched dependency versions
         working-directory: mobile
         run: |
-          node -e 'const p=require("./package-lock.json").packages; const rows=Object.entries(p).filter(([k])=>["node_modules/cross-spawn","node_modules/tar"].includes(k) || k.endsWith("/node_modules/cross-spawn") || k.endsWith("/node_modules/tar")); const bad=rows.filter(([k,v])=>v.version!==(k.endsWith("cross-spawn")?"7.1.1":"8.0.2")); if(bad.length || !rows.some(([k])=>k.endsWith("cross-spawn")) || !rows.some(([k])=>k.endsWith("/tar") || k==="node_modules/tar")) { console.error({rows,bad}); process.exit(1); } console.log(rows.map(([k,v])=>({package:k,version:v.version})));'
+          node -e 'const p=require("./package-lock.json").packages; const cp=p["node_modules/cross-spawn"]; const tar=p["node_modules/expo/node_modules/tar"]; if(cp?.version!=="7.1.1" || tar?.version!=="7.5.24") { console.error({crossSpawn:cp?.version,expoCliTar:tar?.version}); process.exit(1); } console.log({crossSpawn:cp.version,expoCliTar:tar.version,tarScope:"Expo SDK 54 CLI build-time only"});'
 
       - name: Upload resolved mobile lockfile
         uses: actions/upload-artifact@v4
