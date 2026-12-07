@@ -424,3 +424,80 @@ CREATE TABLE IF NOT EXISTS marketplace_reviews (
   UNIQUE(order_id,reviewer_id)
 );
 CREATE INDEX IF NOT EXISTS marketplace_reviews_seller_idx ON marketplace_reviews(seller_id,created_at DESC);
+
+
+-- ALPINOSS one-time project billing and settlement foundations.
+-- These records do not move funds and do not constitute issued tax invoices.
+CREATE TABLE IF NOT EXISTS project_payment_milestones (
+  id UUID PRIMARY KEY,
+  quote_id UUID NOT NULL REFERENCES project_quotes(id) ON DELETE RESTRICT,
+  sequence_no INTEGER NOT NULL CHECK (sequence_no BETWEEN 1 AND 20),
+  milestone_type TEXT NOT NULL CHECK (milestone_type IN ('advance','interim','final_balance')),
+  description VARCHAR(200) NOT NULL CHECK (length(trim(description)) >= 3),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount >= 0.01 AND amount <= 5000),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'),
+  due_at TIMESTAMPTZ,
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned','payment_pending','paid','overdue','cancelled')),
+  paid_payment_order_id UUID REFERENCES own_payments(order_id) ON DELETE RESTRICT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (quote_id, sequence_no)
+);
+CREATE INDEX IF NOT EXISTS project_payment_milestones_quote_idx
+  ON project_payment_milestones (quote_id, sequence_no);
+
+CREATE TABLE IF NOT EXISTS project_billing_documents (
+  id UUID PRIMARY KEY,
+  quote_id UUID NOT NULL REFERENCES project_quotes(id) ON DELETE RESTRICT,
+  milestone_id UUID REFERENCES project_payment_milestones(id) ON DELETE RESTRICT,
+  document_type TEXT NOT NULL CHECK (document_type IN ('advance_request','invoice','final_invoice','credit_note')),
+  document_number TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','issued','void')),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount >= 0.01 AND amount <= 5000),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'),
+  vat_rate NUMERIC(5,2),
+  vat_amount NUMERIC(12,2),
+  due_at TIMESTAMPTZ,
+  issued_at TIMESTAMPTZ,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (vat_rate IS NULL OR (vat_rate >= 0 AND vat_rate <= 100)),
+  CHECK (vat_amount IS NULL OR (vat_amount >= 0 AND vat_amount <= amount))
+);
+CREATE INDEX IF NOT EXISTS project_billing_documents_quote_idx
+  ON project_billing_documents (quote_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS payment_refund_requests (
+  id UUID PRIMARY KEY,
+  order_id UUID NOT NULL REFERENCES own_payments(order_id) ON DELETE RESTRICT,
+  requested_by BIGINT REFERENCES app_users(id) ON DELETE SET NULL,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount >= 0.01 AND amount <= 5000),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'),
+  reason VARCHAR(500) NOT NULL CHECK (length(trim(reason)) >= 3),
+  status TEXT NOT NULL DEFAULT 'requested'
+    CHECK (status IN ('requested','approved','submitted','refunded','rejected','failed')),
+  provider_refund_id TEXT UNIQUE,
+  reviewed_by TEXT,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS payment_refund_requests_order_idx
+  ON payment_refund_requests (order_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS payment_settlement_ledger (
+  id BIGSERIAL PRIMARY KEY,
+  order_id UUID REFERENCES own_payments(order_id) ON DELETE RESTRICT,
+  quote_id UUID REFERENCES project_quotes(id) ON DELETE RESTRICT,
+  entry_type TEXT NOT NULL CHECK (entry_type IN ('payment_received','refund_issued','fee_recorded','adjustment')),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0 AND amount <= 5000),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'),
+  source_reference TEXT NOT NULL UNIQUE,
+  description VARCHAR(200) NOT NULL,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS payment_settlement_ledger_quote_idx
+  ON payment_settlement_ledger (quote_id, occurred_at DESC);
