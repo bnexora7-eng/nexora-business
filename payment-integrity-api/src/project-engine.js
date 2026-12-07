@@ -1,7 +1,7 @@
 const PRIORITY = { high: 0, medium: 1, low: 2 };
 const VALID_STAGES = ["idea", "understanding", "validation", "planning", "creation", "action", "learning", "completed"];
 function result(code, title, reason, effort, outcome, task, stage, basis) {
-  return { status: "action_required", action: { code, title, reason, estimated_effort: effort, expected_outcome: outcome, suggested_task: task, current_stage: stage, basis, engine_version: "1.0.0", source: "deterministic_project_rules" }, engine_version: "1.0.0" };
+  return { status: "action_required", action: { code, title, reason, estimated_effort: effort, expected_outcome: outcome, suggested_task: task, current_stage: stage, basis, engine_version: "1.1.0", source: "deterministic_project_rules" }, engine_version: "1.0.0" };
 }
 /** Pure deterministic next-action selection. No network, AI calls, I/O or mutation. */
 export function recommendNextAction(input = {}) {
@@ -11,7 +11,13 @@ export function recommendNextAction(input = {}) {
   const tasks = Array.isArray(input.tasks) ? input.tasks : [];
   const assumptions = Array.isArray(input.assumptions) ? input.assumptions : [];
   const evidence = Array.isArray(input.evidence) ? input.evidence : [];
-  if (stage === "completed") return { status: "complete", action: null, explanation: "This project is marked completed.", engine_version: "1.0.0" };
+  if (stage === "completed") return {
+    status: "complete",
+    engine: { name: "ALPINOSS Smart Conversion Engine", version: "1.1.0", mode: "deterministic", decision: "project_complete", project_stage: stage, decision_basis: ["stage:completed"] },
+    action: null,
+    explanation: "This project is marked completed.",
+    engine_version: "1.1.0"
+  };
   const blocked = tasks.filter(x => x && x.status === "blocked").sort((a,b) => (PRIORITY[a.priority] ?? 3) - (PRIORITY[b.priority] ?? 3))[0];
   if (blocked) return result("resolve_blocked_task", "Resolve the blocked task", "A task is blocked. Resolve or document the obstacle before adding more work.", "depends_on_blocker", "The task is unblocked or the obstacle is documented.", blocked.title, stage, ["blocked_task:" + String(blocked.id || blocked.title)]);
   const open = tasks.filter(x => x && ["todo","in_progress"].includes(x.status)).sort((a,b) => (PRIORITY[a.priority] ?? 3) - (PRIORITY[b.priority] ?? 3) || Number(a.position || 0) - Number(b.position || 0))[0];
