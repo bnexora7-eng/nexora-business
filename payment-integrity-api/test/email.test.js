@@ -298,7 +298,7 @@ test("SMTP fallback rejects malformed port and secure-mode configuration", async
   process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
   process.env.SMTP_PORT = "465garbage";
   delete process.env.SMTP_SECURE;
-  globalThis.fetch = async () => new Response(JSON.stringify({ messageId: "unexpected" }), { status: 201 });
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "unauthorized" }), { status: 401 });
   try {
     const { sendVerificationEmail } = await import("../src/email.js");
     await assert.rejects(
