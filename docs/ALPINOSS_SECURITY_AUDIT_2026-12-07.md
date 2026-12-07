@@ -52,7 +52,7 @@
 1. Earlier Android validation runs on PR #56/#57 failed the mobile audit on high-severity `cross-spawn` and `tar` findings. The newer Android validation workflow on PR #60 passed (run `47776193466`), so the current candidate branch has a successful validation signal; keep the narrow Expo/Metro exceptions under review and do not weaken the audit gate.
 2. Expo SDK 54's `tar@7.5.24` compatibility exception remains documented as a build-tool risk. Remove it when a compatible Expo CLI/SDK release or verified upstream fix is available.
 3. No independent external penetration test, threat-model review by a second security engineer, or formal vulnerability disclosure process was evidenced.
-4. Render preflight confirms a Resend API key is configured, but no production sender is configured: `sender_configured=false` and `uses_resend_test_sender=true`. The current `onboarding@resend.dev` test sender cannot be used for arbitrary customer verification/reset emails. A verified owner-controlled sending domain and end-to-end inbox test are still required.
+4. The deployed Render runtime was using Resend's test sender (`sender_configured=false`, `uses_resend_test_sender=true`), which cannot send arbitrary customer verification/reset emails. This security branch now implements authenticated SMTP fallback using the existing `SMTP_USER` and `SMTP_APP_PASSWORD` settings; Resend test-sender and Brevo 401 fallback tests pass in CI (35/35, run `47783715460`). The change is not deployed yet, and actual delivery to a controlled inbox must still be verified. A verified owner-controlled domain remains necessary if Resend is to be used as the primary sender.
 5. The current Render PostgreSQL Free instance is temporary and has an approaching expiry; durable production recovery must be arranged before that date.
 
 **Result:** source-level review completed; security sign-off remains open until the remaining external and operational controls are resolved.
@@ -100,7 +100,7 @@ Reasons:
 - the current candidate's Android validation passed (run `47776193466`), and the security branch API integration suite passed 33/33 (run `47778825338`);
 - 7 December backup and isolated restore are now verified (workflow runs `47782293384` and `47782788623`);
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
-- owner-controlled sending domain and real transactional email delivery are not verified; Netlify site access is currently SSO-restricted to the team;
+- transactional email is not yet verified end-to-end: SMTP fallback is implemented and CI-tested but not deployed; a controlled inbox delivery test remains open. A verified owner-controlled domain is still required for Resend. Netlify site access is currently SSO-restricted to the team;
 - Android validation APK was produced in workflow run `47776193466` (artifact `alpinoss-android-validation-apk`, APK extracted and SHA-256 verified locally); physical-device acceptance and Google Play publication remain incomplete;
 - business identity, tax/VAT, provider onboarding, legal terms and payment lifecycle gates remain open;
 - live payments and paid AI are correctly disabled and must stay disabled.
