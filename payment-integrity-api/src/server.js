@@ -1382,7 +1382,7 @@ async function handleRequestEmailChange(req,res) {
   try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
   const email=typeof input?.new_email==="string"?input.new_email.trim().toLowerCase():"";
   const password=typeof input?.password==="string"?input.password:"";
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254) return send(res,422,{error:"Enter a valid new email address"});
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254) return send(res,422,{error:"Enter a valid new email address"});
   if(password.length>128||!password) return send(res,401,{error:"Current password is incorrect"});
   if(email===user.email) return send(res,409,{error:"The new email address is already assigned to this account"});
   const account=await pool.query("SELECT password_hash FROM app_users WHERE id=$1",[user.id]);
@@ -1404,6 +1404,7 @@ async function handleRequestEmailChange(req,res) {
 
 async function handleConfirmEmailChange(req,res) {
   if(!pool) return send(res,503,{error:"Account service is not configured"});
+  if(await authRateLimited(req)) return send(res,429,{error:"Too many account attempts; try again in 15 minutes"});
   const raw=await readBody(req); let input;
   try { input=JSON.parse(raw.toString("utf8")); } catch { return send(res,400,{error:"Invalid JSON"}); }
   const token=input?.token;
