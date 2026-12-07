@@ -833,7 +833,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     headers: { authorization: "Bearer " + otherSession }
   });
   assert.equal((await otherProjectList.json()).projects.length, 0);
-  await pool.query("DELETE FROM app_users WHERE id=$1",[otherUserId]);
+  // Keep the buyer account until the integration database is discarded; its order has a restrictive FK.
 
   const paymentOrderId = randomUUID();
   await pool.query("INSERT INTO own_payments (order_id,user_id,amount,description,status) VALUES ($1,$2,25.00,$3,$4)", [paymentOrderId, accountId, "Integration test payment", "paid"]);
