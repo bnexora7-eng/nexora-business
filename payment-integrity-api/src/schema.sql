@@ -277,7 +277,7 @@ CREATE TABLE IF NOT EXISTS project_experiments (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (id,project_id,user_id),
   FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
-  FOREIGN KEY (assumption_id,project_id,user_id) REFERENCES project_assumptions(id,project_id,user_id) ON DELETE SET NULL
+  FOREIGN KEY (assumption_id,project_id,user_id) REFERENCES project_assumptions(id,project_id,user_id) ON DELETE SET NULL (assumption_id)
 );
 CREATE INDEX IF NOT EXISTS project_experiments_owner_idx
   ON project_experiments(user_id,project_id,created_at DESC);
@@ -296,7 +296,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='project_evidence_experiment_owner_fkey') THEN
     ALTER TABLE project_evidence ADD CONSTRAINT project_evidence_experiment_owner_fkey
       FOREIGN KEY (experiment_id,project_id,user_id)
-      REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL;
+      REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL (experiment_id);
   END IF;
 END $$;
 
@@ -313,7 +313,7 @@ CREATE TABLE IF NOT EXISTS project_interviews (
   consent_recorded BOOLEAN NOT NULL DEFAULT FALSE CHECK (consent_recorded=TRUE),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
-  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL
+  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL (experiment_id)
 );
 CREATE INDEX IF NOT EXISTS project_interviews_owner_idx
   ON project_interviews(user_id,project_id,interview_date DESC);
@@ -328,7 +328,7 @@ CREATE TABLE IF NOT EXISTS project_validation_decisions (
   evidence_summary TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   FOREIGN KEY (project_id,user_id) REFERENCES projects(id,user_id) ON DELETE CASCADE,
-  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL
+  FOREIGN KEY (experiment_id,project_id,user_id) REFERENCES project_experiments(id,project_id,user_id) ON DELETE SET NULL (experiment_id)
 );
 CREATE INDEX IF NOT EXISTS project_validation_decisions_owner_idx
   ON project_validation_decisions(user_id,project_id,created_at DESC);
