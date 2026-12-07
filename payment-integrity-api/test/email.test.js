@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import nodemailer from "nodemailer";
 import { createActionToken, hashActionToken } from "../src/email.js";
 
 test("account action tokens are high entropy and stored as one-way hashes", () => {
@@ -116,6 +117,93 @@ test("Brevo delivery failures are surfaced without leaking provider response det
 });
 
 
+
+test("Resend test sender falls back to authenticated SMTP without calling the test sender", async () => {
+  const keys = ["NODE_ENV", "RESEND_API_KEY", "RESEND_FROM", "RESEND_ALLOW_TEST_SENDER", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_FROM"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  const calls = [];
+  nodemailer.createTransport = options => ({
+    sendMail: async message => {
+      calls.push({ options, message });
+      return { messageId: "smtp-fallback-message-id" };
+    },
+    close: () => {}
+  });
+  process.env.NODE_ENV = "production";
+  process.env.RESEND_API_KEY = "unit-test-resend-key";
+  process.env.RESEND_FROM = "onboarding@resend.dev";
+  delete process.env.RESEND_ALLOW_TEST_SENDER;
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "465";
+  process.env.SMTP_SECURE = "true";
+  delete process.env.SMTP_FROM;
+  globalThis.fetch = async () => { throw new Error("Resend test sender must not be called"); };
+  try {
+    const { sendVerificationEmail } = await import("../src/email.js");
+    const result = await sendVerificationEmail("member@example.test", "smtp-fallback-token-12345678901234567890");
+    assert.equal(result.messageId, "smtp-fallback-message-id");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].options.host, "smtp.example.test");
+    assert.equal(calls[0].options.port, 465);
+    assert.equal(calls[0].options.secure, true);
+    assert.equal(calls[0].options.auth.user, "smtp-user@example.test");
+    assert.equal(calls[0].message.from, "ALPINOSS <smtp-user@example.test>");
+    assert.equal(calls[0].message.to, "member@example.test");
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+test("Brevo authentication failure falls back to configured authenticated SMTP", async () => {
+  const keys = ["NODE_ENV", "BREVO_API_KEY", "BREVO_FROM", "RESEND_API_KEY", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_FROM"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  const calls = [];
+  nodemailer.createTransport = options => ({
+    sendMail: async message => {
+      calls.push({ options, message });
+      return { messageId: "smtp-after-brevo-failure" };
+    },
+    close: () => {}
+  });
+  process.env.NODE_ENV = "production";
+  delete process.env.RESEND_API_KEY;
+  process.env.BREVO_API_KEY = "unit-test-brevo-key";
+  process.env.BREVO_FROM = "verified@example.test";
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "465";
+  process.env.SMTP_SECURE = "true";
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "unauthorized", message: "Private provider detail" }), {
+    status: 401, headers: { "content-type": "application/json" }
+  });
+  try {
+    const { sendPasswordResetEmail } = await import("../src/email.js");
+    const result = await sendPasswordResetEmail("member@example.test", "smtp-reset-token-12345678901234567890");
+    assert.equal(result.messageId, "smtp-after-brevo-failure");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].message.to, "member@example.test");
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
 test("production email fails closed when Brevo credentials or verified sender are missing", async () => {
   const previous = {
     nodeEnv: process.env.NODE_ENV,
@@ -149,5 +237,126 @@ test("production email fails closed when Brevo credentials or verified sender ar
     if (previous.brevoFrom === undefined) delete process.env.BREVO_FROM; else process.env.BREVO_FROM = previous.brevoFrom;
     if (previous.smtpUser === undefined) delete process.env.SMTP_USER; else process.env.SMTP_USER = previous.smtpUser;
     if (previous.smtpPassword === undefined) delete process.env.SMTP_APP_PASSWORD; else process.env.SMTP_APP_PASSWORD = previous.smtpPassword;
+  }
+});
+
+
+test("Brevo network failures fall back to authenticated SMTP without exposing network details", async () => {
+  const keys = ["NODE_ENV", "BREVO_API_KEY", "BREVO_FROM", "RESEND_API_KEY", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_FROM"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  const calls = [];
+  nodemailer.createTransport = options => ({
+    sendMail: async message => {
+      calls.push({ options, message });
+      return { messageId: "smtp-after-network-error" };
+    },
+    close: () => {}
+  });
+  process.env.NODE_ENV = "production";
+  delete process.env.RESEND_API_KEY;
+  process.env.BREVO_API_KEY = "unit-test-brevo-key";
+  process.env.BREVO_FROM = "verified@example.test";
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "465";
+  process.env.SMTP_SECURE = "true";
+  globalThis.fetch = async () => { throw new Error("private network diagnostic"); };
+  try {
+    const { sendVerificationEmail } = await import("../src/email.js");
+    const result = await sendVerificationEmail("member@example.test", "smtp-network-fallback-token-12345678901234567890");
+    assert.equal(result.messageId, "smtp-after-network-error");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].message.to, "member@example.test");
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+test("SMTP fallback rejects malformed port and secure-mode configuration", async () => {
+  const keys = ["NODE_ENV", "BREVO_API_KEY", "BREVO_FROM", "RESEND_API_KEY", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  let transportCreated = false;
+  nodemailer.createTransport = () => {
+    transportCreated = true;
+    throw new Error("transport must not be created for invalid configuration");
+  };
+  process.env.NODE_ENV = "production";
+  delete process.env.RESEND_API_KEY;
+  process.env.BREVO_API_KEY = "unit-test-brevo-key";
+  process.env.BREVO_FROM = "verified@example.test";
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_PORT = "465garbage";
+  delete process.env.SMTP_SECURE;
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "unauthorized" }), { status: 401 });
+  try {
+    const { sendVerificationEmail } = await import("../src/email.js");
+    await assert.rejects(
+      () => sendVerificationEmail("member@example.test", "smtp-invalid-port-token"),
+      error => error.statusCode === 503 && /configuration is invalid/.test(error.message)
+    );
+    assert.equal(transportCreated, false);
+    process.env.SMTP_PORT = "465";
+    process.env.SMTP_SECURE = "yes";
+    await assert.rejects(
+      () => sendVerificationEmail("member@example.test", "smtp-invalid-secure-token"),
+      error => error.statusCode === 503 && /configuration is invalid/.test(error.message)
+    );
+    assert.equal(transportCreated, false);
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+
+test("SMTP fallback requires encrypted transport when STARTTLS is used", async () => {
+  const keys = ["NODE_ENV", "BREVO_API_KEY", "BREVO_FROM", "RESEND_API_KEY", "SMTP_USER", "SMTP_APP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const previousFetch = globalThis.fetch;
+  const previousCreateTransport = nodemailer.createTransport;
+  let transportOptions;
+  nodemailer.createTransport = options => {
+    transportOptions = options;
+    return { sendMail: async () => ({ messageId: "smtp-starttls-required" }), close: () => {} };
+  };
+  process.env.NODE_ENV = "production";
+  delete process.env.RESEND_API_KEY;
+  process.env.BREVO_API_KEY = "unit-test-brevo-key";
+  process.env.BREVO_FROM = "verified@example.test";
+  process.env.SMTP_USER = "smtp-user@example.test";
+  process.env.SMTP_APP_PASSWORD = "unit-test-app-password";
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "587";
+  process.env.SMTP_SECURE = "false";
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "unauthorized" }), { status: 401 });
+  try {
+    const { sendVerificationEmail } = await import("../src/email.js");
+    const result = await sendVerificationEmail("member@example.test", "smtp-starttls-token-12345678901234567890");
+    assert.equal(result.messageId, "smtp-starttls-required");
+    assert.equal(transportOptions.secure, false);
+    assert.equal(transportOptions.requireTLS, true);
+    assert.equal(transportOptions.tls.minVersion, "TLSv1.2");
+  } finally {
+    nodemailer.createTransport = previousCreateTransport;
+    globalThis.fetch = previousFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
   }
 });

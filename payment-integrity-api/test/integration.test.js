@@ -147,6 +147,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       api_key_configured: false,
       sender_configured: false,
       uses_resend_test_sender: false,
+      smtp_fallback_configured: false,
       test_transport_enabled: true
     },
     ai: {
@@ -323,6 +324,19 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(createdQuote.status, "draft");
   assert.equal(Number(createdQuote.amount), 375);
   assert.equal(createdQuote.company_size_tier, "small_company");
+  const milestoneId = randomUUID();
+  await pool.query(
+    "INSERT INTO project_payment_milestones(id,quote_id,sequence_no,milestone_type,description,amount) VALUES($1,$2,1,'advance','Initial project advance',75.00)",
+    [milestoneId,createdQuote.id]
+  );
+  await pool.query(
+    "INSERT INTO project_billing_documents(id,quote_id,milestone_id,document_type,amount) VALUES($1,$2,$3,'advance_request',75.00)",
+    [randomUUID(),createdQuote.id,milestoneId]
+  );
+  await pool.query(
+    "INSERT INTO payment_settlement_ledger(quote_id,entry_type,amount,source_reference,description,occurred_at) VALUES($1,'adjustment',10.00,$2,'Unlinked retained audit record',NOW())",
+    [createdQuote.id,"account-delete-ledger-"+randomUUID()]
+  );
 
   const operatorList = await fetch(`http://127.0.0.1:${port}/internal/quotes`, {
     headers: { authorization: "Bearer integration-quote-admin-token-for-tests-only" }
@@ -746,6 +760,83 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   );
   const otherUserId = otherAccount.rows[0].id;
   await pool.query("INSERT INTO app_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')", [otherUserId,hashSessionToken(otherSession)]);
+
+  // Security boundary: private workspace and seller-profile data are isolated per account.
+  const otherWorkspace = await fetch(`http://127.0.0.1:${port}/v1/business/workspace`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(otherWorkspace.status, 200);
+  assert.equal((await otherWorkspace.json()).workspace.goals, "");
+  const otherSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/marketplace/seller-profile`, {
+    headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(otherSellerProfile.status, 200);
+  assert.equal((await otherSellerProfile.json()).profile, null);
+  const ownSellerProfile = await fetch(`http://127.0.0.1:${port}/v1/marketplace/seller-profile`, {
+    method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ display_name: "Account seller", description: "Private seller profile", country: "NL" })
+  });
+  assert.equal(ownSellerProfile.status, 200);
+  await pool.query("INSERT INTO marketplace_payout_requests(seller_id,amount,status) VALUES($1,10.00,'blocked')", [accountId]);
+
+  // Marketplace order actions are role-bound; outsiders must not learn that an order exists.
+  const outsiderSession = createSessionToken();
+  const outsiderAccount = await pool.query(
+    "INSERT INTO app_users(email,password_hash,email_verified_at) VALUES($1,'unused-test-hash',NOW()) RETURNING id",
+    [`outsider-${randomUUID()}@example.invalid`]
+  );
+  const outsiderUserId = outsiderAccount.rows[0].id;
+  await pool.query("INSERT INTO app_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')", [outsiderUserId,hashSessionToken(outsiderSession)]);
+  const sellerListing = await pool.query(
+    "INSERT INTO marketplace_listings(user_id,title,description,category,price) VALUES($1,'Role test listing','Private role-bound order test','service',10.00) RETURNING id",
+    [accountId]
+  );
+  const buyerOrderResponse = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + otherSession },
+    body: JSON.stringify({ listing_id: sellerListing.rows[0].id, quantity: 1 })
+  });
+  assert.equal(buyerOrderResponse.status, 201);
+  const buyerOrder = (await buyerOrderResponse.json()).order;
+  const outsiderOrderList = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders`, {
+    headers: { authorization: "Bearer " + outsiderSession }
+  });
+  assert.equal(outsiderOrderList.status, 200);
+  assert.equal((await outsiderOrderList.json()).orders.length, 0);
+  const outsiderAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + outsiderSession }
+  });
+  assert.equal(outsiderAccept.status, 404, "non-participants must not learn order existence");
+  const buyerCannotAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerCannotAccept.status, 409, "only the seller can accept an order");
+  const sellerAccept = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/accept`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(sellerAccept.status, 200);
+  const buyerCannotFulfill = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/fulfill`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerCannotFulfill.status, 409, "only the seller can mark an order fulfilled");
+  const sellerFulfill = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/fulfill`, {
+    method: "POST", headers: { authorization: "Bearer " + loggedIn.token }
+  });
+  assert.equal(sellerFulfill.status, 200);
+  const buyerConfirm = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/confirm`, {
+    method: "POST", headers: { authorization: "Bearer " + otherSession }
+  });
+  assert.equal(buyerConfirm.status, 200);
+  const outsiderReview = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/reviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + outsiderSession },
+    body: JSON.stringify({ rating: 5, body: "Unauthorized review attempt" })
+  });
+  assert.equal(outsiderReview.status, 404);
+  const buyerReview = await fetch(`http://127.0.0.1:${port}/v1/marketplace/orders/${buyerOrder.id}/reviews`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + otherSession },
+    body: JSON.stringify({ rating: 5, body: "Order completed successfully" })
+  });
+  assert.equal(buyerReview.status, 201);
+  await pool.query("DELETE FROM app_users WHERE id=$1",[outsiderUserId]);
   const crossAccountRead = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}`, {
     headers: { authorization: "Bearer " + otherSession }
   });
@@ -762,7 +853,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     headers: { authorization: "Bearer " + otherSession }
   });
   assert.equal((await otherProjectList.json()).projects.length, 0);
-  await pool.query("DELETE FROM app_users WHERE id=$1",[otherUserId]);
+  // Keep the buyer account until the integration database is discarded; its order has a restrictive FK.
 
   const paymentOrderId = randomUUID();
   await pool.query("INSERT INTO own_payments (order_id,user_id,amount,description,status) VALUES ($1,$2,25.00,$3,$4)", [paymentOrderId, accountId, "Integration test payment", "paid"]);
@@ -789,6 +880,12 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       (SELECT COUNT(*) FROM email_action_tokens WHERE user_id=$2)::int AS action_tokens,
       (SELECT COUNT(*) FROM community_posts WHERE user_id=$2)::int AS posts,
       (SELECT COUNT(*) FROM marketplace_listings WHERE user_id=$2)::int AS listings,
+      (SELECT COUNT(*) FROM marketplace_orders WHERE buyer_id=$2 OR seller_id=$2)::int AS marketplace_orders,
+      (SELECT COUNT(*) FROM marketplace_reviews WHERE reviewer_id=$2 OR seller_id=$2)::int AS marketplace_reviews,
+      (SELECT COUNT(*) FROM marketplace_disputes WHERE opened_by=$2)::int AS marketplace_disputes,
+      (SELECT COUNT(*) FROM marketplace_payout_requests WHERE seller_id=$2)::int AS marketplace_payouts,
+      (SELECT COUNT(*) FROM marketplace_seller_profiles WHERE user_id=$2)::int AS seller_profiles,
+      (SELECT COUNT(*) FROM project_quotes WHERE user_id=$2)::int AS project_quotes,
       (SELECT COUNT(*) FROM business_workspaces WHERE user_id=$2)::int AS workspaces,
       (SELECT COUNT(*) FROM projects WHERE user_id=$2)::int AS projects,
       (SELECT COUNT(*) FROM project_tasks WHERE user_id=$2)::int AS project_tasks,
@@ -801,11 +898,19 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     [accountEmail, accountId]
   );
   assert.deepEqual(deletedRows.rows[0], {
-    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, project_experiments: 0, project_interviews: 0, project_validation_decisions: 0, ai_usage: 0
+    users: 0, sessions: 0, action_tokens: 0, posts: 0, listings: 0, marketplace_orders: 0, marketplace_reviews: 0, marketplace_disputes: 0, marketplace_payouts: 0, seller_profiles: 0, project_quotes: 0, workspaces: 0, projects: 0, project_tasks: 0, project_assumptions: 0, project_evidence: 0, project_experiments: 0, project_interviews: 0, project_validation_decisions: 0, ai_usage: 0
   });
   const retainedPayment = await pool.query("SELECT user_id FROM own_payments WHERE order_id=$1", [paymentOrderId]);
   assert.equal(retainedPayment.rowCount, 1);
   assert.equal(retainedPayment.rows[0].user_id, null);
+  const retainedLedger = await pool.query("SELECT quote_id FROM payment_settlement_ledger WHERE source_reference LIKE 'account-delete-ledger-%'");
+  assert.equal(retainedLedger.rowCount, 1);
+  assert.equal(retainedLedger.rows[0].quote_id, null);
+  const deletedBillingRows = await pool.query(
+    "SELECT (SELECT COUNT(*) FROM project_payment_milestones WHERE id=$1)::int AS milestones, (SELECT COUNT(*) FROM project_billing_documents WHERE quote_id=$2)::int AS documents",
+    [milestoneId,createdQuote.id]
+  );
+  assert.deepEqual(deletedBillingRows.rows[0], { milestones: 0, documents: 0 });
 
   const accountDeletePreflight = await fetch(`http://127.0.0.1:${port}/v1/auth/account`, {
     method: "OPTIONS",

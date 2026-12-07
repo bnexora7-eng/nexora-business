@@ -363,17 +363,28 @@ async function handleBackupPreflight(req, res) {
   // sender addresses, customer data, or provider credentials in diagnostics.
   const resendKeyConfigured = Boolean(process.env.RESEND_API_KEY);
   const brevoKeyConfigured = Boolean(process.env.BREVO_API_KEY);
+  const resendSender = String(process.env.RESEND_FROM || "").trim();
+  const resendUsesTestSender = resendKeyConfigured &&
+    (!resendSender || resendSender === "onboarding@resend.dev");
+  const smtpFallbackConfigured = Boolean(
+    String(process.env.SMTP_USER || "").trim() && String(process.env.SMTP_APP_PASSWORD || "")
+  );
   const emailProvider = process.env.NODE_ENV === "test" && process.env.SMTP_TEST_MODE === "true"
     ? "test_stream"
-    : resendKeyConfigured ? "resend" : brevoKeyConfigured ? "brevo" : "none";
-  const resendSender = String(process.env.RESEND_FROM || "").trim();
-  const resendUsesTestSender = emailProvider === "resend" &&
-    (!resendSender || resendSender === "onboarding@resend.dev");
+    : resendKeyConfigured && !resendUsesTestSender
+      ? "resend"
+      : smtpFallbackConfigured
+        ? "smtp_fallback"
+        : resendKeyConfigured
+          ? "resend_test_sender"
+          : brevoKeyConfigured ? "brevo" : "none";
   const emailSenderConfigured = emailProvider === "resend"
     ? Boolean(resendSender) && !resendUsesTestSender
     : emailProvider === "brevo"
       ? Boolean(String(process.env.BREVO_FROM || "").trim())
-      : false;
+      : emailProvider === "smtp_fallback"
+        ? Boolean(String(process.env.SMTP_USER || "").trim())
+        : false;
   const mollieKey = String(process.env.MOLLIE_API_KEY || "");
   const runtimeConfiguration = {
     email: {
@@ -381,6 +392,7 @@ async function handleBackupPreflight(req, res) {
       api_key_configured: emailProvider === "resend" ? resendKeyConfigured : emailProvider === "brevo" ? brevoKeyConfigured : false,
       sender_configured: emailSenderConfigured,
       uses_resend_test_sender: resendUsesTestSender,
+      smtp_fallback_configured: smtpFallbackConfigured,
       test_transport_enabled: emailProvider === "test_stream"
     },
     ai: {
@@ -1677,6 +1689,38 @@ async function deleteUserAccount(userId) {
       }
     }
 
+    // Project billing tables intentionally restrict quote deletion. Current ALPINOSS
+    // checkout is disabled, so remove draft quote/milestone documents with the account,
+    // while detaching any settlement ledger reference that may be retained for audit.
+    const userQuotes = await client.query("SELECT id FROM project_quotes WHERE user_id=$1", [userId]);
+    const quoteIds = userQuotes.rows.map(row => row.id);
+    if (quoteIds.length) {
+      await client.query("UPDATE payment_settlement_ledger SET quote_id=NULL WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_billing_documents WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_payment_milestones WHERE quote_id = ANY($1::uuid[])", [quoteIds]);
+      await client.query("DELETE FROM project_quotes WHERE id = ANY($1::uuid[])", [quoteIds]);
+    }
+
+    // Marketplace currently has no live checkout, funded escrow or payouts.
+    // Remove this account's marketplace content and dependent order records before
+    // deleting the user, because those tables intentionally use restrictive FKs.
+    const relatedOrders = await client.query(
+      "SELECT id FROM marketplace_orders WHERE buyer_id=$1 OR seller_id=$1",
+      [userId]
+    );
+    const relatedOrderIds = relatedOrders.rows.map(row => row.id);
+    if (relatedOrderIds.length) {
+      await client.query("DELETE FROM marketplace_reviews WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+      await client.query("DELETE FROM marketplace_disputes WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+      await client.query("DELETE FROM marketplace_escrow_records WHERE order_id = ANY($1::uuid[])", [relatedOrderIds]);
+    }
+    await client.query("DELETE FROM marketplace_reviews WHERE reviewer_id=$1 OR seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_disputes WHERE opened_by=$1", [userId]);
+    await client.query("DELETE FROM marketplace_payout_requests WHERE seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_orders WHERE buyer_id=$1 OR seller_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_listings WHERE user_id=$1", [userId]);
+    await client.query("DELETE FROM marketplace_seller_profiles WHERE user_id=$1", [userId]);
+
     // Keep only legally required payment ledger fields; permanently detach them from the deleted account.
     await client.query("UPDATE own_payments SET user_id=NULL WHERE user_id=$1", [userId]);
     await client.query("DELETE FROM app_users WHERE id=$1", [userId]);
@@ -1830,7 +1874,12 @@ async function handleMarketplaceDomain(req,res,pathname) {
         if(action==="accept"&&String(o.seller_id)===String(user.id)&&o.status==="requested")status="accepted";
         if(action==="fulfill"&&String(o.seller_id)===String(user.id)&&o.status==="accepted")status="fulfilled";
         if(action==="confirm"&&String(o.buyer_id)===String(user.id)&&o.status==="fulfilled")status="completed";
-        if(!status){await c.query("ROLLBACK");return send(res,409,{error:"Order action is not permitted in its current state"});}
+        if(!status){
+          const isParticipant=String(o.buyer_id)===String(user.id)||String(o.seller_id)===String(user.id);
+          await c.query("ROLLBACK");
+          if(!isParticipant) return send(res,404,{error:"Order not found"});
+          return send(res,409,{error:"Order action is not permitted in its current state"});
+        }
         const updated=await c.query("UPDATE marketplace_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,updated_at",[id,status]);
         await c.query("COMMIT");return send(res,200,{order:updated.rows[0],escrow:{status:"not_funded",payments_enabled:false},message:"Order state updated; no money was moved."});
       }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
