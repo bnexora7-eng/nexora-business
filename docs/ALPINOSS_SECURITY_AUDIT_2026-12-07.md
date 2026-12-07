@@ -101,7 +101,7 @@ Reasons:
 - 7 December backup artifact is missing; the latest available 6 December snapshot was restored successfully in isolation;
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
 - owner-controlled sending domain and real transactional email delivery are not verified; Netlify site access is currently SSO-restricted to the team;
-- physical-device acceptance and Google Play publication remain incomplete;
+- Android validation APK was produced in workflow run `47776193466` (artifact `alpinoss-android-validation-apk`, APK extracted and SHA-256 verified locally); physical-device acceptance and Google Play publication remain incomplete;
 - business identity, tax/VAT, provider onboarding, legal terms and payment lifecycle gates remain open;
 - live payments and paid AI are correctly disabled and must stay disabled.
 
@@ -115,5 +115,6 @@ This decision does **not** authorize a production migration, paid infrastructure
 3. Obtain green API and mobile CI, including the new permission tests.
 4. Verify the email sender/domain and complete real inbox tests.
 5. Resolve durable database hosting before the current Free instance expires, with explicit cost approval.
-6. Complete physical-device acceptance and all business/legal/provider gates.
+6. Install the generated Android validation APK on a physical Android device, complete acceptance checks, then complete Google Play release preparation and submission after owner approval.
+7. Complete all business/legal/provider gates.
 7. Re-run this checklist and issue a new release decision based on current evidence.
