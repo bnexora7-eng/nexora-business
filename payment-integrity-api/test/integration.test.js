@@ -147,6 +147,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       api_key_configured: false,
       sender_configured: false,
       uses_resend_test_sender: false,
+      smtp_fallback_configured: false,
       test_transport_enabled: true
     },
     ai: {
