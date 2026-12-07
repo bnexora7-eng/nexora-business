@@ -243,6 +243,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 
+
+<style id="alpinoss-ai-visual">
+.ai-presence{position:relative;width:148px;height:148px;margin:18px auto 22px;display:grid;place-items:center;isolation:isolate}
+.ai-presence:before,.ai-presence:after{content:"";position:absolute;inset:8px;border:1px solid rgba(57,202,255,.55);border-radius:50%;box-shadow:0 0 24px rgba(39,191,255,.22),inset 0 0 22px rgba(39,191,255,.12);animation:aiOrbit 12s linear infinite}
+.ai-presence:after{inset:20px;border-color:rgba(242,197,110,.65);transform:rotateX(68deg) rotateZ(25deg);animation-duration:9s;animation-direction:reverse}
+.ai-core{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#e7fbff 0,#63dfff 13%,#147ebc 38%,#071c35 72%);box-shadow:0 0 22px #39caffaa,0 0 58px #087bff55,inset -8px -10px 20px #020712;animation:aiBreath 5s ease-in-out infinite}
+.ai-presence-label{text-align:center;color:#a9cce3;font-size:9px;letter-spacing:.2em;font-weight:800}
+@keyframes aiOrbit{to{transform:rotate(360deg)}}@keyframes aiBreath{0%,100%{transform:scale(.94);filter:brightness(.9)}50%{transform:scale(1.06);filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.ai-presence:before,.ai-presence:after,.ai-core{animation:none!important}}
+</style>
 </head>
 <body>
 <div id="alpinoss-intro" role="button" tabindex="0" aria-label="Kliknij logo ALPINOSS, aby otworzyć menu"><img src="../assets/alpinoss-logo.webp" alt="Oficjalne logo ALPINOSS" fetchpriority="high"></div>
@@ -257,7 +267,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <section id="tab-business">
 <div class="panel"><div class="eyebrow">YOUR PROJECT</div><h2>Your project details</h2><p class="muted">Save your business or project name, a short description and your goals.</p>
 <form id="workspace-form"><div class="field"><label for="business-name">BUSINESS NAME</label><input id="business-name" maxlength="100" placeholder="Your business or project"></div><div class="field"><label for="tagline">SHORT DESCRIPTION</label><input id="tagline" maxlength="180" placeholder="What do you offer?"></div><div class="field"><label for="goals">GOALS AND NOTES</label><textarea id="goals" maxlength="4000" placeholder="Describe what you want to build…"></textarea></div><button class="primary" type="submit">Save workspace</button></form><div id="workspace-status" class="status" role="status"></div></div>
-<div class="panel"><div class="eyebrow">AI PLANNING · NOT ACTIVE YET</div><h2>Plan a business idea</h2><p class="muted">This planning tool is not available yet. We will make it available only after the service has been configured and tested.</p>
+<div class="panel"><div class="eyebrow">AI PLANNING · NOT ACTIVE YET</div><div class="ai-presence" aria-hidden="true"><div class="ai-core"></div></div><div class="ai-presence-label">ALPINOSS INTELLIGENCE · STANDBY</div><h2>Plan a business idea</h2><p class="muted">This planning tool is not available yet. We will make it available only after the service has been configured and tested.</p>
 <div class="notice" role="status"><strong>Not available yet.</strong><p>Live AI planning is switched off. It will not send your information to an AI provider or make paid requests until the feature has been configured, tested and approved.</p></div></div>
 </section>
 <section id="tab-technology" class="hidden">
