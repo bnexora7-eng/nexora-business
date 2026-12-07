@@ -136,7 +136,7 @@ footer{display:none}
 @keyframes sectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
-.brand-logo{display:block;width:min(96%,1120px);max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 28px #007bff66)}.logo-stage{min-height:calc(100svh - 82px);padding:24px 12px}.brand-emblem,.wordmark,.brand-slogan,.brand-signature,.logo-orbit{display:none!important}
+.alpinoss-hero-art{position:absolute;width:min(92vw,900px);max-height:90%;object-fit:contain;opacity:.72;filter:drop-shadow(0 0 30px #087bff66);pointer-events:none;animation:heroCoreFloat 9s ease-in-out infinite}.brand-logo{position:relative;z-index:1;display:block;width:min(96%,1120px);max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 28px #007bff66)}@keyframes heroCoreFloat{0%,100%{transform:translateY(0) scale(.98)}50%{transform:translateY(-8px) scale(1.015)}}.logo-stage{min-height:calc(100svh - 82px);padding:24px 12px}.brand-emblem,.wordmark,.brand-slogan,.brand-signature,.logo-orbit{display:none!important}
 </style>
 <style id="alpinoss-luxury-cabin">
 :root{color-scheme:dark;--cabin-black:#02050b;--cabin-graphite:#080f1b;--cabin-carbon:#050a12;--cabin-blue:#075dff;--cabin-electric:#00aaff;--cabin-cyan:#48e5ff;--cabin-titanium:#dcecff;--cabin-ivory:#f6fbff}
@@ -241,7 +241,7 @@ header{background:rgba(3,9,20,.84)!important;border-bottom:1px solid #d5a74a66!i
 </div></details>
 </nav></div></header>
 <main>
-<section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage"><a class="brand-logo-link" href="app/" aria-label="Otwórz menu aplikacji ALPINOSS" title="Otwórz menu aplikacji ALPINOSS"><img class="brand-logo" src="assets/alpinoss-logo.webp" alt="ALPINOSS — oficjalne logo. Kliknij, aby otworzyć menu aplikacji."></a></div></section>
+<section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage"><img class="alpinoss-hero-art" src="assets/alpinoss-hero.svg" alt="" aria-hidden="true"><a class="brand-logo-link" href="app/" aria-label="Otwórz menu aplikacji ALPINOSS" title="Otwórz menu aplikacji ALPINOSS"><img class="brand-logo" src="assets/alpinoss-logo.webp" alt="ALPINOSS — oficjalne logo. Kliknij, aby otworzyć menu aplikacji."></a></div></section>
 
 <section class="section" id="about"><div class="wrap">
 <div class="section-head"><div class="kicker">01 / The ALPINOSS character</div><h2>Built to move ideas forward.</h2><p class="lead">ALPINOSS stands for purposeful progress: ambitious thinking, precise execution and technology that serves people. We connect tools, services and opportunities — then make the next step clear.</p></div>
