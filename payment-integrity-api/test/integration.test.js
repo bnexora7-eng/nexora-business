@@ -636,11 +636,6 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
     body: JSON.stringify({ status: "completed", outcome: "supported", result_summary: "One initial interview supports the problem hypothesis; more interviews are needed." })
   });
   assert.equal(finishExperiment.status, 200);
-  const updateAssumption = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/assumptions/${(await createAssumption.clone().json()).assumption.id}`, {
-    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
-    body: JSON.stringify({ status: "supported" })
-  });
-  assert.equal(updateAssumption.status, 200);
   const validationReport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/validation-report`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
@@ -677,6 +672,11 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const nextActionBody = await nextActionResponse.json();
   assert.equal(nextActionBody.action.code, "test_assumption");
   assert.match(nextActionBody.action.suggested_task, /low-cost test/i);
+  const updateAssumption = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/assumptions/${(await createAssumption.clone().json()).assumption.id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token },
+    body: JSON.stringify({ status: "supported" })
+  });
+  assert.equal(updateAssumption.status, 200);
   const projectExport = await fetch(`http://127.0.0.1:${port}/v1/projects/${createdProject.id}/export`, {
     headers: { authorization: "Bearer " + loggedIn.token }
   });
