@@ -1547,7 +1547,27 @@ async function handleMe(req, res) {
   );
   if (!result.rowCount) return send(res, 401, { error: "Session is invalid or expired" });
   const user = result.rows[0];
-  return send(res, 200, { user: { id: String(user.id), email: user.email, created_at: user.created_at, subscription_status: user.subscription_status } });
+  return send(res, 200, { user: { id: String(user.id), email: user.email, display_name: user.display_name, bio: user.bio, created_at: user.created_at, subscription_status: user.subscription_status } });
+}
+async function handleUpdateCommunityProfile(req, res) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) return send(res, 401, { error: "Authentication required" });
+  let input;
+  try { input = JSON.parse((await readBody(req)).toString("utf8")); }
+  catch { return send(res, 400, { error: "Invalid JSON" }); }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return send(res, 422, { error: "Profile must be an object" });
+  const displayName = typeof input.display_name === "string" ? input.display_name.trim().replace(/\\s+/g, " ") : "";
+  const bio = typeof input.bio === "string" ? input.bio.trim() : "";
+  if (displayName.length < 2 || displayName.length > 40) return send(res, 422, { error: "Display name must contain 2 to 40 characters" });
+  if (bio.length > 160) return send(res, 422, { error: "Profile description must not exceed 160 characters" });
+  if (/[<>]/.test(displayName + bio)) return send(res, 422, { error: "HTML is not allowed in profile fields" });
+  const result = await pool.query(
+    "UPDATE app_users SET display_name=$1,bio=$2,updated_at=NOW() WHERE id=$3 RETURNING id,email,display_name,bio,created_at",
+    [displayName,bio || null,user.id]
+  );
+  if (!result.rowCount) return send(res, 404, { error: "Account not found" });
+  const profile = result.rows[0];
+  return send(res, 200, { profile: { id: String(profile.id), email: profile.email, display_name: profile.display_name, bio: profile.bio, created_at: profile.created_at } });
 }
 async function handleLogout(req, res) {
   if (!pool) return send(res, 503, { error: "Account service is not configured; database is required" });
@@ -2272,6 +2292,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/request-password-reset") return await handleRequestPasswordReset(req,res);
     if (req.method === "POST" && pathname === "/v1/auth/reset-password") return await handleResetPassword(req,res);
     if (req.method === "GET" && pathname === "/v1/auth/me") return await handleMe(req, res);
+    if (req.method === "PATCH" && pathname === "/v1/profile") return await handleUpdateCommunityProfile(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/logout") return await handleLogout(req, res);
     if (req.method === "DELETE" && pathname === "/v1/auth/account") return await handleDeleteAccount(req, res);
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
