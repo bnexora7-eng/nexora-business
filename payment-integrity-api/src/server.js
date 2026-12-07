@@ -1830,7 +1830,12 @@ async function handleMarketplaceDomain(req,res,pathname) {
         if(action==="accept"&&String(o.seller_id)===String(user.id)&&o.status==="requested")status="accepted";
         if(action==="fulfill"&&String(o.seller_id)===String(user.id)&&o.status==="accepted")status="fulfilled";
         if(action==="confirm"&&String(o.buyer_id)===String(user.id)&&o.status==="fulfilled")status="completed";
-        if(!status){await c.query("ROLLBACK");return send(res,409,{error:"Order action is not permitted in its current state"});}
+        if(!status){
+          const isParticipant=String(o.buyer_id)===String(user.id)||String(o.seller_id)===String(user.id);
+          await c.query("ROLLBACK");
+          if(!isParticipant) return send(res,404,{error:"Order not found"});
+          return send(res,409,{error:"Order action is not permitted in its current state"});
+        }
         const updated=await c.query("UPDATE marketplace_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,updated_at",[id,status]);
         await c.query("COMMIT");return send(res,200,{order:updated.rows[0],escrow:{status:"not_funded",payments_enabled:false},message:"Order state updated; no money was moved."});
       }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
