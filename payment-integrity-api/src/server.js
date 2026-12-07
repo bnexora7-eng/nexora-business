@@ -363,17 +363,28 @@ async function handleBackupPreflight(req, res) {
   // sender addresses, customer data, or provider credentials in diagnostics.
   const resendKeyConfigured = Boolean(process.env.RESEND_API_KEY);
   const brevoKeyConfigured = Boolean(process.env.BREVO_API_KEY);
+  const resendSender = String(process.env.RESEND_FROM || "").trim();
+  const resendUsesTestSender = resendKeyConfigured &&
+    (!resendSender || resendSender === "onboarding@resend.dev");
+  const smtpFallbackConfigured = Boolean(
+    String(process.env.SMTP_USER || "").trim() && String(process.env.SMTP_APP_PASSWORD || "")
+  );
   const emailProvider = process.env.NODE_ENV === "test" && process.env.SMTP_TEST_MODE === "true"
     ? "test_stream"
-    : resendKeyConfigured ? "resend" : brevoKeyConfigured ? "brevo" : "none";
-  const resendSender = String(process.env.RESEND_FROM || "").trim();
-  const resendUsesTestSender = emailProvider === "resend" &&
-    (!resendSender || resendSender === "onboarding@resend.dev");
+    : resendKeyConfigured && !resendUsesTestSender
+      ? "resend"
+      : smtpFallbackConfigured
+        ? "smtp_fallback"
+        : resendKeyConfigured
+          ? "resend_test_sender"
+          : brevoKeyConfigured ? "brevo" : "none";
   const emailSenderConfigured = emailProvider === "resend"
     ? Boolean(resendSender) && !resendUsesTestSender
     : emailProvider === "brevo"
       ? Boolean(String(process.env.BREVO_FROM || "").trim())
-      : false;
+      : emailProvider === "smtp_fallback"
+        ? Boolean(String(process.env.SMTP_USER || "").trim())
+        : false;
   const mollieKey = String(process.env.MOLLIE_API_KEY || "");
   const runtimeConfiguration = {
     email: {
@@ -381,6 +392,7 @@ async function handleBackupPreflight(req, res) {
       api_key_configured: emailProvider === "resend" ? resendKeyConfigured : emailProvider === "brevo" ? brevoKeyConfigured : false,
       sender_configured: emailSenderConfigured,
       uses_resend_test_sender: resendUsesTestSender,
+      smtp_fallback_configured: smtpFallbackConfigured,
       test_transport_enabled: emailProvider === "test_stream"
     },
     ai: {
