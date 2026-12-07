@@ -40,6 +40,9 @@ async function sendViaSmtp(message) {
     host: config.host,
     port: config.port,
     secure: config.secure,
+    // Never transmit SMTP credentials or account messages over a plaintext connection.
+    requireTLS: !config.secure,
+    tls: { minVersion: "TLSv1.2" },
     auth: { user: config.user, pass: config.password },
     connectionTimeout: 10000,
     greetingTimeout: 10000,
