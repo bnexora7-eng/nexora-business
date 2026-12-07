@@ -1,0 +1,75 @@
+name: ALPINOSS foundation checks
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "payment-integrity-api/**"
+      - "mobile/**"
+      - ".github/workflows/foundation-check.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  architecture-and-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: alpinoss_test
+          POSTGRES_PASSWORD: local-ci-only-password
+          POSTGRES_DB: alpinoss_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U alpinoss_test -d alpinoss_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify architecture documents are linked from the project README
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in docs/ARCHITECTURE_BASELINE.md docs/MODULE_MAP.md docs/ENVIRONMENT_STANDARD.md; do
+            test -s "$file"
+            grep -Fq "$file" README.md
+          done
+          echo "PASS: architecture, module ownership and environment standards are present and discoverable."
+      - name: Install API dependencies from lockfile
+        working-directory: payment-integrity-api
+        run: npm ci --no-audit --no-fund
+      - name: Run API unit and PostgreSQL integration tests
+        working-directory: payment-integrity-api
+        env:
+          DATABASE_URL: postgres://alpinoss_test:local-ci-only-password@127.0.0.1:5432/alpinoss_test
+          RUN_INTEGRATION: "1"
+        run: npm test
+      - name: Validate OpenAPI document
+        working-directory: payment-integrity-api
+        run: ruby -e 'require "yaml"; YAML.parse_file("openapi.yaml"); puts "PASS: OpenAPI YAML syntax."'
+
+  mobile-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies from lockfile
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      - name: Type-check mobile client
+        working-directory: mobile
+        run: npm run typecheck
