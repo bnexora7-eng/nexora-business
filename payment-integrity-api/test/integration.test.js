@@ -265,7 +265,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   const nextEmail = "changed-" + accountEmail;
   const emailChange = await fetch(`http://127.0.0.1:${port}/v1/auth/change-email`, {
     method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + loggedIn.token, "cf-connecting-ip": "198.51.100.10" },
-    body: JSON.stringify({ new_email: nextEmail, password: "NEXORA-new-password-2026!" })
+    body: JSON.stringify({ new_email: nextEmail, password: accountPassword })
   });
   assert.equal(emailChange.status, 202);
   assert.equal((await pool.query("SELECT email,pending_email FROM app_users WHERE id=$1",[accountId])).rows[0].email, accountEmail);
@@ -286,7 +286,7 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
   assert.equal(oldSessionAfterEmailChange.status, 401);
   const loginWithNewEmail = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: nextEmail, password: "NEXORA-new-password-2026!" })
+    body: JSON.stringify({ email: nextEmail, password: accountPassword })
   });
   assert.equal(loginWithNewEmail.status, 200);
   loggedIn.token = (await loginWithNewEmail.json()).token;
