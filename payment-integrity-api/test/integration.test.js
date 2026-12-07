@@ -742,6 +742,9 @@ test("HTTP API persists minimized event data and rejects duplicates", { skip: !e
       (SELECT COUNT(*) FROM project_tasks WHERE user_id=$2)::int AS project_tasks,
       (SELECT COUNT(*) FROM project_assumptions WHERE user_id=$2)::int AS project_assumptions,
       (SELECT COUNT(*) FROM project_evidence WHERE user_id=$2)::int AS project_evidence,
+      (SELECT COUNT(*) FROM project_experiments WHERE user_id=$2)::int AS project_experiments,
+      (SELECT COUNT(*) FROM project_interviews WHERE user_id=$2)::int AS project_interviews,
+      (SELECT COUNT(*) FROM project_validation_decisions WHERE user_id=$2)::int AS project_validation_decisions,
       (SELECT COUNT(*) FROM ai_usage_windows WHERE user_id=$2)::int AS ai_usage`,
     [accountEmail, accountId]
   );
