@@ -100,7 +100,7 @@ Reasons:
 - the current candidate's Android validation passed (run `47776193466`), and the security branch API integration suite passed 33/33 (run `47777983510`);
 - 7 December backup artifact is missing; the latest available 6 December snapshot was restored successfully in isolation;
 - Render PostgreSQL Free expiry requires a separately approved continuity decision;
-- owner-controlled sending domain and real transactional email delivery are not verified;
+- owner-controlled sending domain and real transactional email delivery are not verified; Netlify site access is currently SSO-restricted to the team;
 - physical-device acceptance and Google Play publication remain incomplete;
 - business identity, tax/VAT, provider onboarding, legal terms and payment lifecycle gates remain open;
 - live payments and paid AI are correctly disabled and must stay disabled.
