@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import BusinessStudio from "./BusinessStudio";
 import { apiRequest } from "./api";
 
-const C = { bg:"#08111F", panel:"#111E30", line:"#263A53", text:"#F3F7FC", muted:"#91A4BA", cyan:"#4b8dff" };
+const C = { bg:"#030712", panel:"#0B1728", line:"#38516B", text:"#F4F7FF", muted:"#A9BCD0", cyan:"#F2C56E" };
 const styles = {
   card:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:16,padding:16,marginBottom:14},
   title:{fontSize:21,fontWeight:"800" as const,color:C.text,marginBottom:8},
