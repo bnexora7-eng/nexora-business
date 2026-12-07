@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createPlatformServer } from "./platform/http/create-server.js";
 import crypto from "node:crypto";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
@@ -1820,7 +1820,7 @@ async function handleBusinessAIPlan(req,res) {
   }
   finally { clearTimeout(timeout); }
 }
-const server = createServer(async (req, res) => {
+const server = createPlatformServer(async (req, res) => {
   try {
     cors(req, res);
     const pathname = (req.url || "/").split("?")[0].replace(/\/+$/, "") || "/";
@@ -1886,9 +1886,6 @@ const server = createServer(async (req, res) => {
     return send(res, error.statusCode || 500, { error: publicMessage });
   }
 });
-server.headersTimeout = 15_000;
-server.requestTimeout = 30_000;
-server.keepAliveTimeout = 5_000;
 server.listen(PORT, "0.0.0.0", () => console.log("NEXORA Payment Integrity API listening on port " + PORT));
 async function shutdown() {
   server.close(async () => {
