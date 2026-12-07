@@ -137,6 +137,42 @@ footer{display:none}
 @media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
 .brand-logo{display:block;width:min(96%,1120px);max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 28px #007bff66)}.logo-stage{min-height:calc(100svh - 82px);padding:24px 12px}.brand-emblem,.wordmark,.brand-slogan,.brand-signature,.logo-orbit{display:none!important}
+
+/* ALPINOSS approved cinematic visual system — dark glass and electric cyan */
+:root{color-scheme:dark;--ink:#eef8ff;--muted:#a9c2d6;--line:rgba(83,211,255,.28);--blue:#00bfe9;--cyan:#53dfff;--gold:#53dfff;--mint:#58e0c1}
+html,body{background:#030916;color:#eef8ff}
+body{background:radial-gradient(ellipse at 50% 0,rgba(0,142,205,.24),transparent 42%),radial-gradient(ellipse at 12% 72%,rgba(0,87,155,.16),transparent 38%),radial-gradient(ellipse at 88% 78%,rgba(20,176,220,.12),transparent 36%),#030916}
+.topline{background:linear-gradient(90deg,#087fa8,#53dfff 42%,#168a78)}
+header{background:rgba(3,9,22,.88);border-bottom:1px solid rgba(83,211,255,.25);box-shadow:0 8px 28px rgba(0,0,0,.32)}
+.navlinks>a,.menu summary{color:#c6e2ef}
+.menu summary{border-color:rgba(83,211,255,.42);background:rgba(5,24,42,.58)}
+.menu-panel{background:rgba(5,22,39,.96);border-color:rgba(83,211,255,.34);box-shadow:0 20px 55px rgba(0,0,0,.48)}
+.menu-panel a{color:#d7eff8}.menu-panel a:hover{background:#0d3652;color:#fff}
+.hero{border-color:#236b91;background:linear-gradient(118deg,rgba(4,17,32,.97),rgba(7,39,61,.93) 56%,rgba(3,16,30,.97));box-shadow:inset 0 0 48px rgba(0,142,205,.15),0 30px 85px rgba(0,0,0,.42)}
+.hero:before{background-image:linear-gradient(rgba(139,215,235,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(139,215,235,.07) 1px,transparent 1px)}
+.hero:after{border-color:rgba(91,222,255,.22);box-shadow:0 0 0 34px rgba(91,222,255,.04),0 0 0 75px rgba(91,222,255,.025),0 0 110px rgba(68,191,229,.18)}
+.kicker,.section .kicker{color:#73e4ff}
+.hero h1{color:#f3fbff}.slogan{color:#eafaff}.slogan span{color:#70e7ff}.hero-intro{color:#b9d5e4}.trustline{color:#b9d5e4}
+.section{border-bottom-color:rgba(83,211,255,.18)}
+.section h2{color:#eef8ff}.lead{color:#a9c2d6}
+.about-copy,.vision-card,.audience article,.area,.contact-panel{border:1px solid rgba(83,211,255,.30);border-radius:16px;background:linear-gradient(145deg,rgba(12,43,66,.90),rgba(4,17,31,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 36px rgba(0,0,0,.36);color:#eef8ff}
+.about-copy p,.vision-card p,.audience p,.area p,.area ul,.contact-panel p{color:#b4ccdc}
+.vision-card:after,.area:after{border-color:rgba(83,211,255,.22);box-shadow:0 0 0 22px rgba(83,211,255,.035),0 0 0 46px rgba(83,211,255,.02)}
+.audience strong,.area h3,.vision-card h3,.contact-panel h3{color:#eef8ff}
+.area:hover{border-color:#63dfff;box-shadow:inset 0 0 32px rgba(0,190,255,.12),0 22px 48px rgba(0,0,0,.5),0 0 22px rgba(0,190,255,.16)}
+.area-icon{background:rgba(7,48,72,.9);border-color:rgba(83,211,255,.45);color:#71e8ff}
+.area:nth-child(2) .area-icon,.area:nth-child(3) .area-icon{color:#71e8ff;background:rgba(7,48,72,.9);border-color:rgba(83,211,255,.45)}
+.area-index{color:#78e7ff}.area-link,.area:nth-child(2) .area-link,.area:nth-child(3) .area-link{color:#78e7ff}
+.pricing-band{border:1px solid rgba(83,211,255,.34);border-radius:16px;background:linear-gradient(105deg,rgba(7,42,66,.95),rgba(5,22,39,.96));box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.pricing-band h3{color:#eef8ff}.pricing-band p{color:#b4ccdc}
+.btn-primary{background:linear-gradient(110deg,#087eae,#32d4f4);color:#031421;box-shadow:0 12px 30px rgba(0,190,255,.18)}
+.btn-ghost{border-color:rgba(83,211,255,.52);color:#eafaff;background:rgba(3,20,35,.6)}
+.note{border-left-color:#53dfff;background:rgba(0,130,180,.12);color:#b9d5e4}
+.contact-email{color:#72e8ff}
+footer{color:#9db9ca}
+.footer-brand{color:#eef8ff}.footer-brand small{color:#72e8ff}
+@media(max-width:760px){header{background:rgba(3,9,22,.95)}}
+
 </style>
 <style id="alpinoss-luxury-cabin">
 :root{color-scheme:dark;--cabin-black:#02050b;--cabin-graphite:#080f1b;--cabin-carbon:#050a12;--cabin-blue:#075dff;--cabin-electric:#00aaff;--cabin-cyan:#48e5ff;--cabin-titanium:#dcecff;--cabin-ivory:#f6fbff}
