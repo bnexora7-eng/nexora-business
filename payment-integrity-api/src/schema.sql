@@ -352,3 +352,75 @@ CREATE INDEX IF NOT EXISTS project_validation_decisions_owner_idx
 INSERT INTO alpinoss_schema_migrations(version)
 VALUES ('project-validation-engine-v1')
 ON CONFLICT (version) DO NOTHING;
+
+ 
+-- Marketplace foundation: seller identity, order lifecycle, escrow state, payouts,
+-- disputes and verified post-completion reviews. Escrow is bookkeeping only:
+-- no funds are accepted, held, released or refunded by this schema.
+CREATE TABLE IF NOT EXISTS marketplace_seller_profiles (
+  user_id BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+  display_name VARCHAR(100) NOT NULL CHECK (length(trim(display_name)) BETWEEN 1 AND 100),
+  description VARCHAR(1000) NOT NULL DEFAULT '',
+  country VARCHAR(80) NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS marketplace_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  listing_id BIGINT NOT NULL REFERENCES marketplace_listings(id) ON DELETE RESTRICT,
+  buyer_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  seller_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
+  unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency='EUR'),
+  total_amount NUMERIC(14,2) NOT NULL CHECK (total_amount >= 0),
+  status TEXT NOT NULL DEFAULT 'requested'
+    CHECK (status IN ('requested','accepted','fulfilled','completed','cancelled','disputed')),
+  buyer_note VARCHAR(1000) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (buyer_id <> seller_id)
+);
+CREATE INDEX IF NOT EXISTS marketplace_orders_buyer_idx ON marketplace_orders(buyer_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS marketplace_orders_seller_idx ON marketplace_orders(seller_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS marketplace_escrow_records (
+  order_id UUID PRIMARY KEY REFERENCES marketplace_orders(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'not_funded'
+    CHECK (status IN ('not_funded','funding_disabled','released','refunded','disputed')),
+  provider_reference TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS marketplace_payout_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  seller_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  amount NUMERIC(14,2) NOT NULL CHECK (amount > 0),
+  currency CHAR(3) NOT NULL DEFAULT 'EUR' CHECK (currency='EUR'),
+  status TEXT NOT NULL DEFAULT 'blocked'
+    CHECK (status IN ('blocked','pending','paid','rejected')),
+  reason TEXT NOT NULL DEFAULT 'Payouts are disabled until payment compliance is approved',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS marketplace_disputes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES marketplace_orders(id) ON DELETE RESTRICT,
+  opened_by BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  reason VARCHAR(1000) NOT NULL CHECK (length(trim(reason)) BETWEEN 10 AND 1000),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','under_review','resolved','rejected')),
+  resolution_note VARCHAR(1000) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS marketplace_disputes_one_open_idx
+  ON marketplace_disputes(order_id) WHERE status IN ('open','under_review');
+CREATE TABLE IF NOT EXISTS marketplace_reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES marketplace_orders(id) ON DELETE RESTRICT,
+  reviewer_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  seller_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body VARCHAR(1000) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(order_id,reviewer_id)
+);
+CREATE INDEX IF NOT EXISTS marketplace_reviews_seller_idx ON marketplace_reviews(seller_id,created_at DESC);

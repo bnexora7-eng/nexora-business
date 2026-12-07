@@ -1745,6 +1745,108 @@ async function handleCommunity(req, res) {
   }
   return send(res,405,{error:"Method not allowed"});
 }
+
+async function handleMarketplaceDomain(req,res,pathname) {
+  const user=await requireUser(req,res); if(!user) return;
+  if(!pool) return send(res,503,{error:"Marketplace database is not configured"});
+  if(pathname==="/v1/marketplace/seller-profile") {
+    if(req.method==="GET") {
+      const r=await pool.query("SELECT display_name,description,country,status,created_at,updated_at FROM marketplace_seller_profiles WHERE user_id=$1",[user.id]);
+      return send(res,200,{profile:r.rows[0]||null});
+    }
+    if(req.method==="PUT") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const name=typeof input.display_name==="string"?input.display_name.trim():"";
+      const description=typeof input.description==="string"?input.description.trim():"";
+      const country=typeof input.country==="string"?input.country.trim():"";
+      if(!name||name.length>100||description.length>1000||country.length>80) return send(res,422,{error:"Invalid seller profile fields"});
+      const r=await pool.query("INSERT INTO marketplace_seller_profiles(user_id,display_name,description,country) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET display_name=EXCLUDED.display_name,description=EXCLUDED.description,country=EXCLUDED.country,updated_at=NOW() RETURNING display_name,description,country,status,created_at,updated_at",[user.id,name,description,country]);
+      return send(res,200,{profile:r.rows[0]});
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+  if(pathname==="/v1/marketplace/orders") {
+    if(req.method==="GET") {
+      const r=await pool.query("SELECT o.id,o.listing_id,o.buyer_id,o.seller_id,o.quantity,o.unit_price,o.total_amount,o.currency,o.status,o.buyer_note,o.created_at,o.updated_at,l.title AS listing_title,e.status AS escrow_status FROM marketplace_orders o JOIN marketplace_listings l ON l.id=o.listing_id LEFT JOIN marketplace_escrow_records e ON e.order_id=o.id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100",[user.id]);
+      return send(res,200,{orders:r.rows});
+    }
+    if(req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const listingId=Number(input.listing_id), quantity=input.quantity===undefined?1:Number(input.quantity), note=typeof input.note==="string"?input.note.trim():"";
+      if(!Number.isSafeInteger(listingId)||listingId<1||!Number.isInteger(quantity)||quantity<1||quantity>100||note.length>1000) return send(res,422,{error:"Invalid listing, quantity or note"});
+      const c=await pool.connect();
+      try {
+        await c.query("BEGIN");
+        const l=await c.query("SELECT id,user_id,price FROM marketplace_listings WHERE id=$1 AND status='active' FOR SHARE",[listingId]);
+        if(!l.rowCount){await c.query("ROLLBACK");return send(res,404,{error:"Listing not found"});}
+        if(String(l.rows[0].user_id)===String(user.id)){await c.query("ROLLBACK");return send(res,422,{error:"You cannot order your own listing"});}
+        const total=(Number(l.rows[0].price)*quantity).toFixed(2);
+        const o=await c.query("INSERT INTO marketplace_orders(listing_id,buyer_id,seller_id,quantity,unit_price,total_amount,buyer_note) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,listing_id,buyer_id,seller_id,quantity,unit_price,total_amount,currency,status,buyer_note,created_at",[listingId,user.id,l.rows[0].user_id,quantity,l.rows[0].price,total,note]);
+        await c.query("INSERT INTO marketplace_escrow_records(order_id,status) VALUES($1,'not_funded')",[o.rows[0].id]);
+        await c.query("COMMIT");
+        return send(res,201,{order:o.rows[0],escrow:{status:"not_funded",payments_enabled:false},message:"Order request created. No payment has been taken."});
+      } catch(e){await c.query("ROLLBACK");throw e;} finally{c.release();}
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+  const match=/^\/v1\/marketplace\/orders\/([0-9a-f-]{36})\/(accept|fulfill|confirm|disputes|reviews)$/.exec(pathname);
+  if(match) {
+    const id=match[1], action=match[2];
+    if(action==="disputes"&&req.method==="POST") {
+      const input=await readJsonBody(req,res); if(!input) return;
+      const reason=typeof input.reason==="string"?input.reason.trim():"";
+      if(reason.length<10||reason.length>1000) return send(res,422,{error:"Dispute reason must contain 10 to 1000 characters"});
+      const c=await pool.connect();
+      try{
+        await c.query("BEGIN");
+        const o=await c.query("SELECT buyer_id,seller_id,status FROM marketplace_orders WHERE id=$1 FOR UPDATE",[id]);
+        if(!o.rowCount){await c.query("ROLLBACK");return send(res,404,{error:"Order not found"});}
+        const row=o.rows[0];
+        if(String(row.buyer_id)!==String(user.id)&&String(row.seller_id)!==String(user.id)){await c.query("ROLLBACK");return send(res,404,{error:"Order not found"});}
+        if(!["accepted","fulfilled"].includes(row.status)){await c.query("ROLLBACK");return send(res,409,{error:"Disputes require an accepted or fulfilled order"});}
+        const d=await c.query("INSERT INTO marketplace_disputes(order_id,opened_by,reason) VALUES($1,$2,$3) RETURNING id,order_id,reason,status,created_at",[id,user.id,reason]);
+        await c.query("UPDATE marketplace_orders SET status='disputed',updated_at=NOW() WHERE id=$1",[id]);
+        await c.query("UPDATE marketplace_escrow_records SET status='disputed',updated_at=NOW() WHERE order_id=$1",[id]);
+        await c.query("COMMIT"); return send(res,201,{dispute:d.rows[0],escrow:{status:"disputed",payments_enabled:false}});
+      }catch(e){await c.query("ROLLBACK");if(e.code==="23505")return send(res,409,{error:"An open dispute already exists"});throw e;}finally{c.release();}
+    }
+    if(action==="reviews"&&req.method==="POST") {
+      const input=await readJsonBody(req,res);if(!input)return;
+      const rating=Number(input.rating),body=typeof input.body==="string"?input.body.trim():"";
+      if(!Number.isInteger(rating)||rating<1||rating>5||body.length>1000)return send(res,422,{error:"Rating must be 1–5 and review text no longer than 1000 characters"});
+      const o=await pool.query("SELECT buyer_id,seller_id,status FROM marketplace_orders WHERE id=$1",[id]);
+      if(!o.rowCount||String(o.rows[0].buyer_id)!==String(user.id))return send(res,404,{error:"Completed order not found"});
+      if(o.rows[0].status!=="completed")return send(res,409,{error:"Reviews are available only after order completion"});
+      try{const r=await pool.query("INSERT INTO marketplace_reviews(order_id,reviewer_id,seller_id,rating,body) VALUES($1,$2,$3,$4,$5) RETURNING id,order_id,rating,body,created_at",[id,user.id,o.rows[0].seller_id,rating,body]);return send(res,201,{review:r.rows[0]});}
+      catch(e){if(e.code==="23505")return send(res,409,{error:"You have already reviewed this order"});throw e;}
+    }
+    if(req.method==="POST"&&["accept","fulfill","confirm"].includes(action)) {
+      const c=await pool.connect();
+      try{
+        await c.query("BEGIN");
+        const r=await c.query("SELECT buyer_id,seller_id,status FROM marketplace_orders WHERE id=$1 FOR UPDATE",[id]);
+        if(!r.rowCount){await c.query("ROLLBACK");return send(res,404,{error:"Order not found"});}
+        const o=r.rows[0];let status=null;
+        if(action==="accept"&&String(o.seller_id)===String(user.id)&&o.status==="requested")status="accepted";
+        if(action==="fulfill"&&String(o.seller_id)===String(user.id)&&o.status==="accepted")status="fulfilled";
+        if(action==="confirm"&&String(o.buyer_id)===String(user.id)&&o.status==="fulfilled")status="completed";
+        if(!status){await c.query("ROLLBACK");return send(res,409,{error:"Order action is not permitted in its current state"});}
+        const updated=await c.query("UPDATE marketplace_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,updated_at",[id,status]);
+        await c.query("COMMIT");return send(res,200,{order:updated.rows[0],escrow:{status:"not_funded",payments_enabled:false},message:"Order state updated; no money was moved."});
+      }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+    }
+    return send(res,405,{error:"Method not allowed"});
+  }
+  if(pathname==="/v1/marketplace/payouts"&&req.method==="POST") return send(res,503,{code:"payouts_disabled",error:"Payouts are disabled until payment-provider, legal and reconciliation controls are approved."});
+  if(pathname==="/v1/marketplace/reviews"&&req.method==="GET") {
+    const sellerId=Number(new URL(req.url,"http://localhost").searchParams.get("seller_id"));
+    if(!Number.isSafeInteger(sellerId)||sellerId<1)return send(res,422,{error:"Valid seller_id is required"});
+    const r=await pool.query("SELECT id,order_id,rating,body,created_at FROM marketplace_reviews WHERE seller_id=$1 ORDER BY created_at DESC LIMIT 100",[sellerId]);
+    return send(res,200,{reviews:r.rows});
+  }
+  return send(res,404,{error:"Marketplace endpoint not found"});
+}
+
 async function handleMarketplace(req, res) {
   if (req.method === "GET") {
     if (!pool) return send(res,503,{error:"Marketplace database is not configured"});
@@ -2298,6 +2400,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/v1/auth/delete-request") return await handleWebAccountDeletion(req, res);
     if (pathname === "/v1/community/posts") return await handleCommunity(req,res);
     if (pathname === "/v1/marketplace/listings") return await handleMarketplace(req,res);
+    if (pathname.startsWith("/v1/marketplace/") && pathname !== "/v1/marketplace/listings") return await handleMarketplaceDomain(req,res,pathname);
     if (pathname === "/v1/projects") return await handleProjectsCollection(req,res);
     if (pathname.startsWith("/v1/projects/")) return await handleProjectRoute(req,res,pathname);
     if (pathname === "/v1/business/workspace") return await handleBusinessWorkspace(req,res);
