@@ -36,7 +36,7 @@ The Expo SDK 54 toolchain has reported lower-severity advisories for transitive 
 ## Revalidation checklist
 
 - [ ] Re-run the mobile dependency audit after each Expo/Metro upgrade.
-- [ ] Confirm PostCSS remains at `8.5.23` or later and verify the exact lockfile resolution.
+- [ ] Confirm PostCSS remains pinned to `8.5.33` in `mobile/package.json` and resolves to `8.5.33` in `mobile/package-lock.json`.
 - [ ] Confirm `image-size` remains only in Metro's build-time dependency path and the two exact advisories are still the only accepted pair.
 - [ ] Confirm `tar` remains only at `node_modules/expo/node_modules/tar` and only GHSA-25mm-r35j-6hgm is accepted.
 - [ ] Remove each exception as soon as its advisory is fixed or the dependency path is removed.
