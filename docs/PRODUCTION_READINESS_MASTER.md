@@ -1,6 +1,6 @@
 # ALPINOSS — Production Readiness Master Checklist
 
-**Last reviewed:** 5 December 2026  
+**Last reviewed:** 8 December 2026  
 **Release status:** **PRE-PRODUCTION — NOT CLEARED FOR PUBLIC PAID LAUNCH**  
 **Commercial model:** free accounts and individually scoped one-time project fees. No monthly membership or recurring platform fee.
 
@@ -20,6 +20,20 @@ This file is the current release-gate summary. A green CI check validates only t
 | Public Pages smoke check | Run 43620113826 checked homepage, account, verification, recovery, deletion and privacy pages plus API readiness | **PASS** |
 | Android target SDK and signing setup | Run 43619553655: Expo config, TypeScript, SDK 36 baseline and upload-key alias validation | **PASS; current signed AAB build 43619876826 completed successfully and artifact verification passed** |
 | Android billing safety | External Mollie checkout button disabled in the Android client until compliant Play billing is implemented | **PASS as a safety block** |
+
+### Security review update — 8 December 2026
+
+The seven-point Security backlog is assessed as follows:
+
+1. **Encrypted backups — PASS.** Scheduled backup run 47830305758 completed successfully on 7 December. Render's read-only preflight passed; the encrypted backup was uploaded and its private-repository read-back verification succeeded.
+2. **PostgreSQL 18 restore — PASS.** Private workflow run 47524872731 restored the 5 December encrypted backup into a disposable PostgreSQL 18 environment. Archive/decryption validation passed; 14 application tables and 34 indexes were confirmed. Production data was not overwritten.
+3. **Monitoring — PASS.** ALPINOSS SERVER GUARDIAN run 47993463117 passed on 8 December: API/PostgreSQL readiness HTTP 200, seven public routes, HTTPS certificate checks, privacy page and account-deletion route. The monitor is read-only. API first-byte response time was approximately 13.36 seconds, so cold-start latency remains an operational limitation.
+4. **API, session, webhook and dependency security — PASS in CI / code review.** Deployment run 48051729815 passed unit and PostgreSQL integration tests. Reviewed scrypt password hashing, hashed session/action tokens, session revocation after password reset, HMAC-SHA256 webhook signatures with a five-minute timestamp window, idempotent event storage, exact-origin CORS, security headers and PostgreSQL-backed authentication rate limiting. Mobile dependency audit run 47817360701 passed with no unapproved high/critical findings; only the documented exact build-tool exceptions remain. The PostCSS checklist was corrected to match the verified 8.5.33 package and lockfile resolution in commit 143507850a3e004d233bb01b7d3c06938a3cfc3d.
+5. **User permission boundaries — PASS in automated checks / code review.** Authenticated writes use the verified session's user ID; Business Workspace reads and writes are scoped to that user. Community posts and active Marketplace listings are public by product design; publishing requires a verified account. This is not an independent penetration test.
+6. **Account deletion and data protection — PASS in automated checks / public-page checks.** Web deletion requires the correct account password; authenticated deletion requires a valid session. Deletion fails closed when provider payment/subscription state cannot be reconciled, removes account-linked content through database relationships, and detaches legally required payment records. Integration and public-page checks passed in deployment run 48051729815 and its successful retry.
+7. **Production-readiness assessment — NO-GO.** The system is not cleared for public paid production. Independent penetration testing, independent legal/privacy review, verified real customer email delivery, physical-device acceptance, a durable database plan before the Free PostgreSQL expiry on 12 December, and business/provider onboarding remain outstanding.
+
+A documentation-only deployment triggered by the PostCSS checklist correction initially hit a GitHub Pages artifact lookup error. The failed deployment job was retried; API/PostgreSQL tests, Pages deployment, public-page checks and Render API/demo checks all passed on retry. This transient artifact lookup failure did not indicate an application or security-test failure.
 
 ## 2. Open production gates
 
