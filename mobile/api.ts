@@ -6,7 +6,7 @@ const configuredApiUrl = [
   .map((value) => (typeof value === "string" ? value.trim() : ""))
   .find((value) => value.length > 0) || "";
 
-export const API_BASE = configuredApiUrl.replace(/\\/+$/, "");
+export const API_BASE = configuredApiUrl.replace(/\/+$/, "");
 
 export type ApiRequestResult = {
   ok: boolean;
