@@ -1,9 +1,12 @@
-const configuredApiUrl =
-  process.env.EXPO_PUBLIC_ALPINOSS_API_URL ||
-  process.env.EXPO_PUBLIC_NEXORA_API_URL ||
-  "https://nexora-payment-integrity-api.onrender.com";
+const configuredApiUrl = [
+  process.env.EXPO_PUBLIC_ALPINOSS_API_URL,
+  process.env.EXPO_PUBLIC_NEXORA_API_URL,
+  "https://nexora-payment-integrity-api.onrender.com"
+]
+  .map((value) => (typeof value === "string" ? value.trim() : ""))
+  .find((value) => value.length > 0) || "";
 
-export const API_BASE = configuredApiUrl.trim().replace(/\/+$/, "");
+export const API_BASE = configuredApiUrl.replace(/\\/+$/, "");
 
 export type ApiRequestResult = {
   ok: boolean;
