@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_DB: nexora_test
           POSTGRES_USER: nexora
@@ -36,10 +36,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install API dependencies
         working-directory: payment-integrity-api
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run unit and PostgreSQL integration tests
         working-directory: payment-integrity-api
         env:

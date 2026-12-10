@@ -4,10 +4,18 @@ on:
     paths:
       - "payment-integrity-api/**"
       - ".github/workflows/api-tests.yml"
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/foundation-check.yml"
   pull_request:
     paths:
       - "payment-integrity-api/**"
       - ".github/workflows/api-tests.yml"
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/foundation-check.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,6 +49,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Verify architecture standards are present and linked
+        working-directory: .
+        run: |
+          for file in docs/ARCHITECTURE_BASELINE.md docs/MODULE_MAP.md docs/ENVIRONMENT_STANDARD.md; do
+            test -s "$file"
+            grep -Fq "$file" README.md
+          done
       - name: Validate OpenAPI YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file("openapi.yaml"); puts "OpenAPI YAML syntax valid."'
       - name: Preserve generated API dependency lock for review
@@ -57,3 +72,18 @@ jobs:
           node -e 'const a=require("/tmp/nexora-npm-audit.json"); const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,range:x.range,via:x.via.map(y=>typeof y==="string"?y:{title:y.title,url:y.url,range:y.range}),fixAvailable:x.fixAvailable})); console.log(JSON.stringify({counts:a.metadata?.vulnerabilities, vulnerablePackages:v},null,2))'
           if [ "${audit_status:-0}" -ne 0 ]; then exit "$audit_status"; fi
       - run: npm test
+  mobile-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      - name: Type-check mobile client
+        working-directory: mobile
+        run: npm run typecheck

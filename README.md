@@ -4,6 +4,12 @@
 
 **Engineering continuity and release gates:** [Production Readiness Master Record](docs/PRODUCTION_READINESS_MASTER.md).
 
+## Architecture and engineering standards
+
+- [Architecture baseline](docs/ARCHITECTURE_BASELINE.md) — system boundaries, target modular-monolith design and architecture decisions.
+- [Module map and ownership](docs/MODULE_MAP.md) — canonical module names, responsibilities and consolidation sequence.
+- [Environment standard](docs/ENVIRONMENT_STANDARD.md) — local/CI/staging/production separation, version baseline and secret-handling rules.
+
 ## Live links
 
 - **Payment Integrity demo:** https://bnexora7-eng.github.io/nexora-business/payment-integrity-demo/demo.html
