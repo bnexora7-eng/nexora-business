@@ -1,0 +1,77 @@
+name: ALPINOSS infrastructure contract checks
+
+on:
+  pull_request:
+    paths:
+      - "render.yaml"
+      - "payment-integrity-api/Dockerfile"
+      - "payment-integrity-api/package.json"
+      - "payment-integrity-api/package-lock.json"
+      - "payment-integrity-api/src/server.js"
+      - ".github/workflows/api-tests.yml"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/render-smoke-test.yml"
+      - ".github/workflows/backup-schedule.yml"
+      - ".github/workflows/infrastructure-contract-check.yml"
+      - "docs/INFRASTRUCTURE_READINESS.md"
+  push:
+    branches: [main]
+    paths:
+      - "render.yaml"
+      - "payment-integrity-api/Dockerfile"
+      - "payment-integrity-api/package.json"
+      - "payment-integrity-api/package-lock.json"
+      - "payment-integrity-api/src/server.js"
+      - ".github/workflows/api-tests.yml"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/render-smoke-test.yml"
+      - ".github/workflows/backup-schedule.yml"
+      - ".github/workflows/infrastructure-contract-check.yml"
+      - "docs/INFRASTRUCTURE_READINESS.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  infrastructure-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Render blueprint and runtime health contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'runtime: docker' render.yaml
+          grep -Fq 'healthCheckPath: /ready' render.yaml
+          grep -Fq 'FROM node:22-alpine' payment-integrity-api/Dockerfile
+          grep -Fq 'server.listen(PORT' payment-integrity-api/src/server.js
+          grep -Fq 'pathname === "/ready"' payment-integrity-api/src/server.js
+          grep -Fq 'status: "ready"' payment-integrity-api/src/server.js
+          grep -Fq 'database: "connected"' payment-integrity-api/src/server.js
+          echo "PASS: Render blueprint, Node 22 container and API readiness contract agree."
+
+      - name: Ensure CI and deployment use the same Node/PostgreSQL contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'node-version: 22' .github/workflows/api-tests.yml
+          grep -Fq 'image: postgres:18' .github/workflows/api-tests.yml
+          grep -Fq 'node-version: 22' .github/workflows/deploy.yml
+          grep -Fq 'image: postgres:18' .github/workflows/deploy.yml
+          grep -Fq 'npm ci --no-audit --no-fund' .github/workflows/deploy.yml
+          ! grep -Eq 'node-version: 20|image: postgres:16|npm install --no-audit' .github/workflows/deploy.yml
+          echo "PASS: API test and Pages deployment workflows both use Node 22, PostgreSQL 18 and npm ci."
+
+      - name: Validate scheduled backup and deployment smoke gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'cron: "17 3 * * *"' .github/workflows/backup-schedule.yml
+          grep -Fq 'preflight_passed' .github/workflows/backup-schedule.yml
+          grep -Fq 'curl' .github/workflows/render-smoke-test.yml
+          grep -Fq 'ready' .github/workflows/render-smoke-test.yml
+          grep -Fq 'database' .github/workflows/render-smoke-test.yml
+          echo "PASS: daily backup preflight and Render readiness smoke gate are configured."
