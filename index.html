@@ -136,7 +136,7 @@ footer{display:none}
 @keyframes sectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.hero{min-height:calc(100svh - 70px)}.logo-stage{min-height:calc(100svh - 70px)}.brand-emblem{width:min(75vw,330px);max-height:40vh}.wordmark{font-size:clamp(36px,10vw,58px);letter-spacing:.13em;padding-left:.13em}.brand-slogan{letter-spacing:.25em;padding-left:.25em}.menu-panel{right:-2px;grid-template-columns:1fr 1fr;padding:9px;gap:7px}.menu-tile{min-height:119px;padding:12px}.menu-tile strong{font-size:14px}.menu-tile small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem,.logo-stage:before,.logo-orbit{animation:none!important}}
-.brand-logo{display:block;width:min(96%,1120px);max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 28px #007bff66)}.logo-stage{min-height:calc(100svh - 82px);padding:24px 12px}.brand-emblem,.wordmark,.brand-slogan,.brand-signature,.logo-orbit{display:none!important}
+.alpinoss-hero-art{position:absolute;width:min(92vw,900px);max-height:90%;object-fit:contain;opacity:.72;filter:drop-shadow(0 0 30px #087bff66);pointer-events:none;animation:heroCoreFloat 9s ease-in-out infinite}.brand-logo{position:relative;z-index:1;display:block;width:min(96%,1120px);max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 28px #007bff66)}@keyframes heroCoreFloat{0%,100%{transform:translateY(0) scale(.98)}50%{transform:translateY(-8px) scale(1.015)}}.logo-stage{min-height:calc(100svh - 82px);padding:24px 12px}.brand-emblem,.wordmark,.brand-slogan,.brand-signature,.logo-orbit{display:none!important}
 </style>
 <style id="alpinoss-luxury-cabin">
 :root{color-scheme:dark;--cabin-black:#02050b;--cabin-graphite:#080f1b;--cabin-carbon:#050a12;--cabin-blue:#075dff;--cabin-electric:#00aaff;--cabin-cyan:#48e5ff;--cabin-titanium:#dcecff;--cabin-ivory:#f6fbff}
@@ -196,6 +196,70 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 @media(max-width:480px){.brand-signature{max-width:290px;line-height:1.9;letter-spacing:.12em}.brand-principles{grid-template-columns:1fr}.brand-principles article{min-height:0}}
 
 </style>
+
+<style id="alpinoss-cinematic-system">
+:root{color-scheme:dark;--space:#030712;--panel:rgba(8,19,37,.82);--glass:rgba(12,28,49,.78);--gold:#f2c56e;--gold-bright:#ffe3a0;--electric:#27bfff;--ice:#dff7ff}
+html,body{background:radial-gradient(ellipse at 50% 12%,#102d50 0%,#050d1c 48%,#02050b 100%)!important;color:var(--ice)!important}
+header{background:rgba(3,9,20,.84)!important;border-bottom:1px solid #d5a74a66!important;backdrop-filter:blur(22px)}
+.navlinks>a,.menu summary{color:#d8e9f8!important}
+.menu summary{border-color:#d5a74a99!important;background:linear-gradient(135deg,#17263b,#080f1c)!important;box-shadow:0 0 24px #d5a74a1c}
+.menu-panel{background:linear-gradient(145deg,#101d32,#030812)!important;border-color:#d5a74a88!important}
+.menu-tile,.tile-market,.tile-community,.tile-world,.tile-prices{background:linear-gradient(145deg,rgba(20,43,69,.96),rgba(4,11,23,.98))!important;border:1px solid #4e7897!important;box-shadow:inset 0 1px #fff2,0 12px 30px #0007!important}
+.menu-tile:hover{border-color:var(--gold-bright)!important;box-shadow:0 0 0 1px #f2c56e55,0 14px 36px #168bff38!important}
+.tile-icon,.menu-tile .tile-icon{color:var(--gold-bright)!important;text-shadow:0 0 12px #f2c56eaa,0 0 28px #168bff88!important}
+.section{background:transparent!important;color:var(--ice)!important;border-color:#d5a74a33!important}
+.section h2,.area h3,.contact-panel h3,.vision-card h3,.pricing-band h3{color:#f5f8ff!important}
+.lead,.about-copy p,.vision-card p,.area p,.area ul,.contact-panel p,.pricing-band p{color:#b8cce0!important}
+.about-copy,.vision-card,.audience article,.area,.contact-panel,.pricing-band{background:linear-gradient(145deg,rgba(17,34,57,.9),rgba(4,12,25,.94))!important;border:1px solid #6386a355!important;color:#eaf6ff!important;box-shadow:inset 0 1px #ffffff12,0 18px 48px #0006,0 0 24px #087bff12!important}
+.area{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s!important}
+.area:hover{transform:translateY(-7px) scale(1.012)!important;border-color:#f2c56eaa!important;box-shadow:0 20px 55px #0008,0 0 28px #168bff24!important}
+.area-icon{background:linear-gradient(145deg,#193c60,#09172a)!important;border-color:#d5a74a88!important;color:var(--gold-bright)!important;box-shadow:0 0 22px #168bff22}
+.area:nth-child(2) .area-icon,.area:nth-child(3) .area-icon{background:linear-gradient(145deg,#193c60,#09172a)!important;color:var(--gold-bright)!important;border-color:#d5a74a88!important}
+.area-index,.area-link,.area:nth-child(2) .area-link,.area:nth-child(3) .area-link{color:var(--gold-bright)!important}
+.btn-primary{background:linear-gradient(110deg,#f6d58e,#bd842e)!important;color:#111827!important;box-shadow:0 8px 28px #d5a74a42!important}
+.btn-ghost{border-color:#d5a74a99!important;color:#f8edda!important}
+.kicker,.hero .kicker{color:#f2cb7c!important}
+.note{background:#1b2634!important;color:#e8d7b4!important;border-left-color:#e0b45d!important}
+@keyframes cosmicReveal{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.section.is-open{animation:cosmicReveal .55s cubic-bezier(.2,.8,.2,1) both!important}
+@media(prefers-reduced-motion:reduce){.section.is-open{animation:none!important}.area{transition:none!important}}
+</style>
+
+<style id="alpinoss-cinematic-environment">
+:root{--alpinoss-space:#020712;--alpinoss-blue:#39caff;--alpinoss-gold:#f2c56e;--alpinoss-ice:#eaf7ff}
+html{background:#020712}
+body{background:#020712!important;background-image:linear-gradient(180deg,rgba(2,7,17,.16),rgba(2,7,17,.68)),url("assets/alpinoss-cinematic-environment.svg")!important;background-position:center top!important;background-size:cover!important;background-attachment:fixed!important;color:var(--alpinoss-ice)!important}
+header{background:rgba(3,10,22,.78)!important;border-bottom:1px solid rgba(242,197,110,.38)!important;backdrop-filter:blur(22px)!important}
+.menu summary{border:1px solid rgba(242,197,110,.72)!important;border-radius:14px!important;background:linear-gradient(135deg,rgba(15,43,69,.9),rgba(4,11,24,.94))!important;box-shadow:inset 0 1px #fff2,0 12px 30px #0008,0 0 24px #168bff22!important}
+.menu-panel{border:1px solid rgba(242,197,110,.52)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(13,34,57,.97),rgba(2,8,19,.98))!important;box-shadow:0 24px 70px #000b,0 0 34px #168bff22!important;backdrop-filter:blur(22px)!important}
+.menu-tile,.tile-market,.tile-community,.tile-world,.tile-prices{border:1px solid rgba(77,177,221,.5)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(18,49,76,.88),rgba(3,10,23,.94))!important;box-shadow:inset 0 1px #fff2,0 14px 34px #0008,0 0 22px #168bff16!important;transition:transform .32s ease,border-color .32s ease,box-shadow .32s ease!important}
+.menu-tile:hover{transform:translateY(-5px)!important;border-color:var(--alpinoss-gold)!important;box-shadow:0 20px 44px #000a,0 0 28px #168bff2c!important}
+.menu-tile .tile-icon,.tile-icon{color:#ffe3a0!important;text-shadow:0 0 18px #f2c56e88,0 0 30px #168bff66!important}
+.section{background:transparent!important}
+.about-copy,.vision-card,.audience article,.area,.contact-panel,.pricing-band{border:1px solid rgba(82,174,218,.42)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(13,37,62,.88),rgba(3,10,23,.94))!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 20px 54px rgba(0,0,0,.48),0 0 28px rgba(8,123,255,.1)!important;backdrop-filter:blur(16px)!important}
+.area{transition:transform .36s cubic-bezier(.2,.8,.2,1),border-color .36s,box-shadow .36s!important}
+.area:hover{transform:translateY(-7px) scale(1.012)!important;border-color:rgba(242,197,110,.8)!important;box-shadow:0 24px 58px #0009,0 0 32px #168bff2c!important}
+.area-icon{border-radius:16px!important;background:linear-gradient(145deg,#17456a,#07172b)!important;border:1px solid rgba(242,197,110,.62)!important;color:#ffe3a0!important;box-shadow:0 0 25px #168bff2c,inset 0 1px #fff3!important}
+.btn-primary{border-radius:12px!important;background:linear-gradient(110deg,#ffe6ad,#c28a37)!important;color:#111827!important;box-shadow:0 10px 28px rgba(213,167,74,.32)!important}
+.btn-ghost{border-radius:12px!important;border-color:rgba(242,197,110,.72)!important;color:#f8edda!important}
+a:focus-visible,button:focus-visible{outline:2px solid #39caff!important;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.area,.menu-tile{transition:none!important}.area:hover,.menu-tile:hover{transform:none!important}}
+</style>
+
+<style id="alpinoss-cinematic-interactions">
+/* Shared interaction layer: short, responsive and safe on touch devices */
+html{scroll-behavior:smooth}
+.menu-panel{transform-origin:top right;animation:alpinossMenuIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossMenuIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.menu-tile,.area,.btn,.menu summary{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s,background .28s!important}
+.menu-tile:active,.area:active,.btn:active,.menu summary:active{transform:scale(.985)!important}
+main>section.page-active{animation:alpinossPageIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossPageIn{from{opacity:0;transform:translateY(12px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #39caff!important;outline-offset:3px!important}
+@media(hover:none){.menu-tile:hover,.area:hover{transform:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+
 </head>
 <body>
 <div class="topline"></div>
@@ -212,10 +276,10 @@ header{background:linear-gradient(180deg,#101d30fa,#030711fa);border-bottom:1px 
 </div></details>
 </nav></div></header>
 <main>
-<section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage"><a class="brand-logo-link" href="app/" aria-label="Otwórz menu aplikacji ALPINOSS" title="Otwórz menu aplikacji ALPINOSS"><img class="brand-logo" src="assets/alpinoss-logo.webp" alt="ALPINOSS — oficjalne logo. Kliknij, aby otworzyć menu aplikacji."></a></div></section>
+<section class="wrap hero" aria-label="ALPINOSS brand"><div class="logo-stage"><img class="alpinoss-hero-art" src="assets/alpinoss-hero.svg" alt="" aria-hidden="true"><a class="brand-logo-link" href="app/" aria-label="Otwórz menu aplikacji ALPINOSS" title="Otwórz menu aplikacji ALPINOSS"><img class="brand-logo" src="assets/alpinoss-logo.webp" alt="ALPINOSS — oficjalne logo. Kliknij, aby otworzyć menu aplikacji."></a></div></section>
 
 <section class="section" id="about"><div class="wrap">
-<div class="section-head"><div class="kicker">01 / The ALPINOSS character</div><h2>Built to move ideas forward.</h2><p class="lead">ALPINOSS stands for purposeful progress: ambitious thinking, precise execution and technology that serves people. We connect tools, services and opportunities — then make the next step clear.</p></div>
+<div class="section-head"><div class="kicker">01 / The ALPINOSS character</div><h2>Built to move ideas forward.</h2><p class="lead">ALPINOSS stands for purposeful progress: ambitious thinking, precise execution and technology that serves people. We connect tools, services and opportunities — then make the next step clear. Useful ideas. Clear ways to get started.</p></div>
 <div class="about-grid">
 <div class="about-copy">
 <p>We believe progress should be bold in vision and disciplined in execution. Every useful idea deserves clarity, every detail deserves attention, and every promise must match what can actually be delivered.</p>

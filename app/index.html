@@ -190,6 +190,68 @@ body:before{
   .tabs button strong{font-size:11px;letter-spacing:.035em}
 }
 
+
+/* ALPINOSS cinematic workspace — shared visual direction */
+:root{--gold:#f2c56e;--paper:#eaf6ff;--muted:#a9c1d8;--line:rgba(91,177,226,.48);--space:#030712;--panel:rgba(8,19,37,.88);--electric:#27bfff}
+html,body{background:#030712!important;color:var(--paper)!important}
+body:before{background-image:linear-gradient(180deg,rgba(2,7,17,.32),rgba(2,7,17,.16) 52%,rgba(2,7,17,.55)),url("../assets/alpinoss-menu-background.webp")!important;background-color:#030712!important;background-size:cover!important}
+.tabs button{border:1px solid rgba(242,197,110,.78)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(12,35,59,.82),rgba(3,9,21,.9))!important;box-shadow:inset 0 1px #fff2,0 14px 34px #0009,0 0 24px #168bff22!important;backdrop-filter:blur(14px)!important;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s,border-color .32s!important}
+.tabs button:before{border-color:rgba(39,191,255,.25)!important;border-radius:8px}
+.tabs button strong{color:#ffe3a0!important;text-shadow:0 0 14px #f2c56e66,0 2px 6px #000!important}
+.tabs button:hover,.tabs button.active{transform:translateY(-5px) scale(1.015)!important;border-color:#ffe3a0!important;box-shadow:inset 0 0 28px #168bff1c,0 20px 42px #000b,0 0 28px #168bff3a!important}
+.panel{border:1px solid rgba(85,163,211,.48)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(12,30,51,.92),rgba(3,10,23,.94))!important;box-shadow:inset 0 1px #fff2,0 18px 48px #0008,0 0 26px #087bff17!important;backdrop-filter:blur(16px)!important}
+.panel h2,.panel h3{color:#f5f8ff!important}
+label,.eyebrow,.price{color:#f2c56e!important}
+input,textarea,select{border-color:#47718f!important;border-radius:10px!important;background:rgba(2,8,18,.78)!important;color:#eaf6ff!important}
+button.primary,.primary{border-radius:10px!important;background:linear-gradient(110deg,#ffe3a0,#bd842e)!important;box-shadow:0 8px 26px #d5a74a44!important}
+.page-back{border-radius:10px!important;background:linear-gradient(145deg,#102b45,#061326)!important;border-color:#d5a74a88!important}
+.section.is-open{animation:alpinossSpaceIn .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossSpaceIn{from{opacity:0;transform:translateY(14px) scale(.99);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.section.is-open{animation:none!important}.tabs button{transition:none!important}}
+
+/* ALPINOSS cinematic environment — unified blue / titanium / gold system */
+:root{--space:#020712;--space-blue:#0b2b49;--electric:#39caff;--gold:#f2c56e;--ice:#eaf7ff}
+html,body{background:#020712!important;color:var(--ice)!important}
+body:before{background-image:linear-gradient(180deg,rgba(2,7,17,.16),rgba(2,7,17,.32) 60%,rgba(2,7,17,.72)),url("../assets/alpinoss-cinematic-environment.svg"),url("../assets/alpinoss-menu-background.webp")!important;background-position:center,center,center!important;background-size:cover,cover,contain!important;background-repeat:no-repeat!important;background-color:#020712!important}
+body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,transparent 20%,rgba(1,5,13,.22) 70%,rgba(1,4,10,.64) 100%);opacity:.9}
+.tabs button{border:1px solid rgba(75,197,245,.56)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(13,42,68,.76),rgba(3,10,23,.9))!important;box-shadow:inset 0 1px 0 rgba(230,249,255,.2),inset 0 0 28px rgba(37,175,236,.08),0 18px 42px rgba(0,0,0,.58),0 0 25px rgba(31,157,225,.12)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+.tabs button:before{inset:7px;border:1px solid rgba(242,197,110,.28)!important;border-radius:12px!important}
+.tabs button:after{background:linear-gradient(transparent,var(--gold),transparent)!important}
+.tabs button strong{color:#fff0c9!important;text-shadow:0 0 16px rgba(242,197,110,.48),0 2px 8px #000!important}
+.tabs button:hover,.tabs button.active{transform:translateY(-5px) scale(1.015)!important;border-color:#f2c56e!important;box-shadow:inset 0 0 30px rgba(39,191,255,.13),0 24px 48px #000b,0 0 32px rgba(39,191,255,.25)!important}
+.panel{border:1px solid rgba(72,185,232,.48)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(10,30,51,.9),rgba(3,9,21,.94))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 52px #0009,0 0 30px rgba(8,123,255,.12)!important;backdrop-filter:blur(18px)!important}
+.panel h2,.panel h3{color:#f4f8ff!important}
+label,.eyebrow,.price{color:#f2c56e!important}
+input,textarea,select{border-color:rgba(71,171,215,.7)!important;border-radius:12px!important;background:rgba(2,8,18,.82)!important;color:#eaf6ff!important}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(39,191,255,.38)!important;border-color:#39caff!important}
+button.primary,.primary{border-radius:12px!important;background:linear-gradient(110deg,#ffe6ad,#c28a37)!important;box-shadow:0 9px 28px rgba(213,167,74,.32)!important}
+.page-back{border-radius:12px!important;background:linear-gradient(145deg,#102b45,#061326)!important;border-color:rgba(242,197,110,.65)!important}
+.section.is-open{animation:alpinossSpaceIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossSpaceIn{from{opacity:0;transform:translateY(14px) scale(.99);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.section.is-open{animation:none!important}.tabs button{transition:none!important}}
+
+</style>
+
+<style id="alpinoss-cinematic-interactions">
+/* Consistent motion and touch feedback across the member workspace */
+.tabs button,.panel,.page-back,button.primary{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s,background .28s!important}
+.tabs button:active,.page-back:active,button.primary:active{transform:scale(.985)!important}
+main>section.page-active{animation:alpinossWorkspaceIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes alpinossWorkspaceIn{from{opacity:0;transform:translateY(12px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #39caff!important;outline-offset:3px!important}
+@media(hover:none){.tabs button:hover{transform:none!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+
+<style id="alpinoss-ai-visual">
+.ai-presence{position:relative;width:148px;height:148px;margin:18px auto 22px;display:grid;place-items:center;isolation:isolate}
+.ai-presence:before,.ai-presence:after{content:"";position:absolute;inset:8px;border:1px solid rgba(57,202,255,.55);border-radius:50%;box-shadow:0 0 24px rgba(39,191,255,.22),inset 0 0 22px rgba(39,191,255,.12);animation:aiOrbit 12s linear infinite}
+.ai-presence:after{inset:20px;border-color:rgba(242,197,110,.65);transform:rotateX(68deg) rotateZ(25deg);animation-duration:9s;animation-direction:reverse}
+.ai-core{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#e7fbff 0,#63dfff 13%,#147ebc 38%,#071c35 72%);box-shadow:0 0 22px #39caffaa,0 0 58px #087bff55,inset -8px -10px 20px #020712;animation:aiBreath 5s ease-in-out infinite}
+.ai-presence-label{text-align:center;color:#a9cce3;font-size:9px;letter-spacing:.2em;font-weight:800}
+@keyframes aiOrbit{to{transform:rotate(360deg)}}@keyframes aiBreath{0%,100%{transform:scale(.94);filter:brightness(.9)}50%{transform:scale(1.06);filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.ai-presence:before,.ai-presence:after,.ai-core{animation:none!important}}
 </style>
 </head>
 <body>
@@ -205,7 +267,7 @@ body:before{
 <section id="tab-business">
 <div class="panel"><div class="eyebrow">YOUR PROJECT</div><h2>Your project details</h2><p class="muted">Save your business or project name, a short description and your goals.</p>
 <form id="workspace-form"><div class="field"><label for="business-name">BUSINESS NAME</label><input id="business-name" maxlength="100" placeholder="Your business or project"></div><div class="field"><label for="tagline">SHORT DESCRIPTION</label><input id="tagline" maxlength="180" placeholder="What do you offer?"></div><div class="field"><label for="goals">GOALS AND NOTES</label><textarea id="goals" maxlength="4000" placeholder="Describe what you want to build…"></textarea></div><button class="primary" type="submit">Save workspace</button></form><div id="workspace-status" class="status" role="status"></div></div>
-<div class="panel"><div class="eyebrow">AI PLANNING · NOT ACTIVE YET</div><h2>Plan a business idea</h2><p class="muted">This planning tool is not available yet. We will make it available only after the service has been configured and tested.</p>
+<div class="panel"><div class="eyebrow">AI PLANNING · NOT ACTIVE YET</div><div class="ai-presence" aria-hidden="true"><div class="ai-core"></div></div><div class="ai-presence-label">ALPINOSS INTELLIGENCE · STANDBY</div><h2>Plan a business idea</h2><p class="muted">This planning tool is not available yet. We will make it available only after the service has been configured and tested.</p>
 <div class="notice" role="status"><strong>Not available yet.</strong><p>Live AI planning is switched off. It will not send your information to an AI provider or make paid requests until the feature has been configured, tested and approved.</p></div></div>
 </section>
 <section id="tab-technology" class="hidden">
